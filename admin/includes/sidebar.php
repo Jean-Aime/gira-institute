@@ -100,6 +100,7 @@ $isAdmin = ($_SESSION['role'] === 'admin');
         <?php if ($isAdmin): ?>
         <li><a href="settings.php" <?php echo $current_page === 'settings.php' ? 'class="active"' : ''; ?>>⚙️ Settings</a></li>
         <li><a href="analytics.php" <?php echo $current_page === 'analytics.php' ? 'class="active"' : ''; ?>>📈 Analytics</a></li>
+        <li><a href="site-analytics.php" <?php echo $current_page === 'site-analytics.php' ? 'class="active"' : ''; ?>>🌐 Website Analytics</a></li>
         <?php endif; ?>
         
         <!-- Logout - Always visible -->

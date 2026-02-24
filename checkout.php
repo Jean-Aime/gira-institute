@@ -85,6 +85,7 @@ if ($_POST && isset($_POST['place_order'])) {
                 'customer_email' => $user['email'],
                 'amount' => $course['price'],
                 'type' => 'Course Enrollment',
+                'payment_method' => $payment_method,
                 'items' => [$course['title']]
             ]);
             
@@ -113,6 +114,7 @@ if ($_POST && isset($_POST['place_order'])) {
                 'customer_email' => $user['email'],
                 'amount' => $service_order['amount'],
                 'type' => 'Service Payment',
+                'payment_method' => $payment_method,
                 'items' => [$service_order['service_name']]
             ]);
             
@@ -161,6 +163,7 @@ if ($_POST && isset($_POST['place_order'])) {
                 'customer_email' => $user['email'],
                 'amount' => $total_amount,
                 'type' => 'Product Order',
+                'payment_method' => $payment_method,
                 'items' => $orderItems
             ]);
             
@@ -171,6 +174,16 @@ if ($_POST && isset($_POST['place_order'])) {
         }
         
         $conn->commit();
+        
+        // Clear cart for product orders
+        if (!$course_id && !$order_id) {
+            echo "<script>localStorage.removeItem('gira_cart');</script>";
+        }
+        
+        // Auto-open WhatsApp notification
+        if (isset($_SESSION['whatsapp_notify'])) {
+            echo "<script>window.open('{$_SESSION['whatsapp_notify']}', '_blank');</script>";
+        }
         
     } catch (Exception $e) {
         $conn->rollback();
@@ -202,13 +215,19 @@ if ($_POST && isset($_POST['place_order'])) {
             </h1>
             
             <?php if (isset($success)): ?>
-            <div class="alert alert-success"><?php echo $success; ?></div>
+            <div class="alert alert-success">
+                <h3 style="margin: 0 0 1rem 0;">✅ <?php echo $success; ?></h3>
+                <p style="margin: 0;">📧 Email notification sent to admin</p>
+                <p style="margin: 0;">💬 WhatsApp notification opened automatically</p>
+            </div>
             <div style="text-align: center; margin: 2rem 0;">
                 <?php if (isset($_SESSION['whatsapp_notify'])): ?>
-                <a href="<?php echo $_SESSION['whatsapp_notify']; ?>" target="_blank" class="btn" style="background: #25D366; margin-bottom: 1rem;">
-                    <i class="fab fa-whatsapp"></i> Notify Admin on WhatsApp
-                </a>
-                <br>
+                <div style="background: #d1fae5; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                    <p style="margin: 0; color: #065f46;">
+                        <i class="fab fa-whatsapp"></i> <strong>Didn't open WhatsApp?</strong> 
+                        <a href="<?php echo $_SESSION['whatsapp_notify']; ?>" target="_blank" style="color: #059669; text-decoration: underline;">Click here</a>
+                    </p>
+                </div>
                 <?php unset($_SESSION['whatsapp_notify']); endif; ?>
                 
                 <?php if ($course): ?>
@@ -520,7 +539,7 @@ if ($_POST && isset($_POST['place_order'])) {
                             <textarea name="notes" class="form-control" rows="2" placeholder="Any special instructions"></textarea>
                         </div>
                         
-                        <button type="submit" name="place_order" class="btn btn-primary" style="width: 100%;">
+                        <button type="submit" name="place_order" class="btn btn-primary" onclick="return showProductPaymentInfo()" style="width: 100%;">
                             <i class="fas fa-credit-card"></i> Place Order
                         </button>
                     </form>
@@ -620,10 +639,21 @@ if ($_POST && isset($_POST['place_order'])) {
         <?php endif; ?>
         
         function showPaymentModal(amount, type) {
-            const selectedMethod = document.querySelector('input[name="payment_method"]:checked');
-            if (!selectedMethod) {
-                alert('Please select a payment method first.');
-                return;
+            let selectedMethod;
+            
+            if (type === 'product') {
+                selectedMethod = document.querySelector('select[name="payment_method"]');
+                if (!selectedMethod || !selectedMethod.value) {
+                    alert('Please select a payment method first.');
+                    return;
+                }
+                selectedMethod = { value: selectedMethod.value };
+            } else {
+                selectedMethod = document.querySelector('input[name="payment_method"]:checked');
+                if (!selectedMethod) {
+                    alert('Please select a payment method first.');
+                    return;
+                }
             }
             
             let modalContent = '';
@@ -755,16 +785,33 @@ if ($_POST && isset($_POST['place_order'])) {
         }
         
         function confirmPayment(method, type) {
-            // Submit the payment form
-            const form = document.createElement('form');
-            form.method = 'POST';
-            form.innerHTML = `
-                <input type="hidden" name="payment_method" value="${method}">
-                <input type="hidden" name="total_amount" value="${document.querySelector('input[name="total_amount"]').value}">
-                <input type="hidden" name="place_order" value="1">
-            `;
-            document.body.appendChild(form);
-            form.submit();
+            if (type === 'product') {
+                // For products, submit the actual form
+                document.getElementById('checkoutForm').submit();
+            } else {
+                // For courses/services, submit via hidden form
+                const form = document.createElement('form');
+                form.method = 'POST';
+                form.innerHTML = `
+                    <input type="hidden" name="payment_method" value="${method}">
+                    <input type="hidden" name="total_amount" value="${document.querySelector('input[name="total_amount"]').value}">
+                    <input type="hidden" name="place_order" value="1">
+                `;
+                document.body.appendChild(form);
+                form.submit();
+            }
+        }
+        
+        function showProductPaymentInfo() {
+            const paymentMethod = document.querySelector('select[name="payment_method"]').value;
+            if (!paymentMethod) {
+                alert('Please select a payment method');
+                return false;
+            }
+            
+            const amount = document.getElementById('totalAmountInput').value;
+            showPaymentModal(amount, 'product');
+            return false;
         }
     </script>
     

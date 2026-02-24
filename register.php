@@ -1,96 +1,55 @@
 <?php
 session_start();
 require_once __DIR__ . '/config/database.php';
-require_once __DIR__ . '/includes/email.php';
 
 $error = '';
 $success = '';
-$step = $_SESSION['registration_step'] ?? 1;
 
 if ($_POST) {
     $database = new Database();
     $conn = $database->getConnection();
     
-    if ($step == 1) {
-        // Step 1: Initial registration
-        $full_name = $_POST['full_name'] ?? '';
-        $email = $_POST['email'] ?? '';
-        $password = $_POST['password'] ?? '';
-        $confirm_password = $_POST['confirm_password'] ?? '';
-        
-        if ($full_name && $email && $password && $confirm_password) {
-            if ($password !== $confirm_password) {
-                $error = 'Passwords do not match';
-            } else {
-                // Check if email exists
-                $stmt = $conn->prepare("SELECT id FROM users WHERE email = ?");
-                $stmt->execute([$email]);
-                
-                if ($stmt->fetch()) {
-                    $error = 'Email already exists';
-                } else {
-                    // Generate OTP and store registration data
-                    $otp = generateOTP();
-                    $otp_expires = date('Y-m-d H:i:s', strtotime('+10 minutes'));
-                    
-                    $_SESSION['registration_data'] = [
-                        'full_name' => $full_name,
-                        'email' => $email,
-                        'password' => password_hash($password, PASSWORD_DEFAULT),
-                        'otp' => $otp,
-                        'otp_expires' => $otp_expires
-                    ];
-                    
-                    // Send OTP email
-                    if (sendOTPEmail($email, $otp, $full_name)) {
-                        $_SESSION['registration_step'] = 2;
-                        $step = 2;
-                        $success = 'Verification code sent to your email!';
-                    } else {
-                        $_SESSION['registration_step'] = 2;
-                        $step = 2;
-                        $success = 'Email delivery failed. Your verification code is: <strong>' . $otp . '</strong>';
-                    }
-                }
-            }
+    $full_name = $_POST['full_name'] ?? '';
+    $email = $_POST['email'] ?? '';
+    $password = $_POST['password'] ?? '';
+    $confirm_password = $_POST['confirm_password'] ?? '';
+    
+    if ($full_name && $email && $password && $confirm_password) {
+        if ($password !== $confirm_password) {
+            $error = 'Passwords do not match';
+        } elseif (strlen($password) < 6) {
+            $error = 'Password must be at least 6 characters';
         } else {
-            $error = 'Please fill in all fields';
-        }
-    } elseif ($step == 2) {
-        // Step 2: OTP verification
-        $otp = $_POST['otp'] ?? '';
-        $reg_data = $_SESSION['registration_data'] ?? null;
-        
-        if ($otp && $reg_data) {
-            if (time() > strtotime($reg_data['otp_expires'])) {
-                $error = 'Verification code expired. Please register again.';
-                unset($_SESSION['registration_data'], $_SESSION['registration_step']);
-                $step = 1;
-            } elseif ($otp == $reg_data['otp']) {
-                // Create user account
-                $username = strtolower(str_replace(' ', '', $reg_data['full_name'])) . rand(100, 999);
-                $stmt = $conn->prepare("INSERT INTO users (full_name, email, username, password, role, is_active, email_verified, created_at) VALUES (?, ?, ?, ?, 'student', 1, 1, NOW())");
+            // Check if email exists
+            $stmt = $conn->prepare("SELECT id FROM users WHERE email = ?");
+            $stmt->execute([$email]);
+            
+            if ($stmt->fetch()) {
+                $error = 'Email already exists';
+            } else {
+                // Create user account directly
+                $username = strtolower(str_replace(' ', '', $full_name)) . rand(100, 999);
+                $hashed_password = password_hash($password, PASSWORD_DEFAULT);
                 
-                if ($stmt->execute([$reg_data['full_name'], $reg_data['email'], $username, $reg_data['password']])) {
+                $stmt = $conn->prepare("INSERT INTO users (full_name, email, username, password, role, is_active, created_at) VALUES (?, ?, ?, ?, 'student', 1, NOW())");
+                
+                if ($stmt->execute([$full_name, $email, $username, $hashed_password])) {
                     // Auto-login
                     $user_id = $conn->lastInsertId();
                     $_SESSION['user_id'] = $user_id;
-                    $_SESSION['email'] = $reg_data['email'];
-                    $_SESSION['full_name'] = $reg_data['full_name'];
+                    $_SESSION['email'] = $email;
+                    $_SESSION['full_name'] = $full_name;
                     $_SESSION['role'] = 'student';
                     
-                    unset($_SESSION['registration_data'], $_SESSION['registration_step']);
                     header('Location: student/dashboard.php');
                     exit;
                 } else {
                     $error = 'Registration failed. Please try again.';
                 }
-            } else {
-                $error = 'Invalid verification code';
             }
-        } else {
-            $error = 'Please enter verification code';
         }
+    } else {
+        $error = 'Please fill in all fields';
     }
 }
 ?>
@@ -351,14 +310,6 @@ if ($_POST) {
                 </div>
             <?php endif; ?>
             
-            <?php if ($success): ?>
-                <div class="alert alert-success">
-                    <i class="fas fa-check-circle" style="margin-right: 0.5rem;"></i>
-                    <?php echo $success; ?>
-                </div>
-            <?php endif; ?>
-            
-            <?php if ($step == 1): ?>
             <div class="form-section">
                 <h2 style="font-size: 1.5rem; font-weight: 700; color: #1e293b; margin-bottom: 2rem; text-align: center;">Create Your Account</h2>
                 
@@ -384,7 +335,7 @@ if ($_POST) {
                             <i class="fas fa-lock" style="margin-right: 0.5rem; color: #3b82f6;"></i>
                             Password
                         </label>
-                        <input type="password" id="password" name="password" class="form-input" placeholder="Create a strong password" required>
+                        <input type="password" id="password" name="password" class="form-input" placeholder="Create a strong password" required minlength="6">
                     </div>
                     
                     <div class="form-group">
@@ -392,7 +343,7 @@ if ($_POST) {
                             <i class="fas fa-lock" style="margin-right: 0.5rem; color: #3b82f6;"></i>
                             Confirm Password
                         </label>
-                        <input type="password" id="confirm_password" name="confirm_password" class="form-input" placeholder="Confirm your password" required>
+                        <input type="password" id="confirm_password" name="confirm_password" class="form-input" placeholder="Confirm your password" required minlength="6">
                     </div>
                     
                     <button type="submit" class="btn-auth">
@@ -401,36 +352,6 @@ if ($_POST) {
                     </button>
                 </form>
             </div>
-            <?php else: ?>
-            <div class="otp-section">
-                <h2 style="font-size: 1.5rem; font-weight: 700; color: #1e293b; margin-bottom: 1rem;">Verify Your Email</h2>
-                <p style="color: #64748b; margin-bottom: 2rem;">We sent a verification code to<br><strong style="color: #1e293b;"><?php echo htmlspecialchars($_SESSION['registration_data']['email'] ?? ''); ?></strong></p>
-                
-                
-                
-                <form method="POST">
-                    <div class="form-group">
-                        <label class="form-label" for="otp">
-                            <i class="fas fa-key" style="margin-right: 0.5rem; color: #3b82f6;"></i>
-                            Verification Code
-                        </label>
-                        <input type="text" id="otp" name="otp" class="form-input otp-input" placeholder="000000" maxlength="6" required>
-                    </div>
-                    
-                    <button type="submit" class="btn-auth">
-                        <i class="fas fa-check-circle" style="margin-right: 0.75rem;"></i>
-                        Verify & Continue
-                    </button>
-                </form>
-                
-                <div class="resend-section">
-                    <p style="margin-bottom: 1rem; color: #64748b;">Didn't receive the code?</p>
-                    <a href="?resend=1"><i class="fas fa-redo" style="margin-right: 0.5rem;"></i>Resend Code</a>
-                    <span style="margin: 0 1rem; color: #cbd5e1;">|</span>
-                    <a href="?"><i class="fas fa-arrow-left" style="margin-right: 0.5rem;"></i>Back to Registration</a>
-                </div>
-            </div>
-            <?php endif; ?>
             
             <div class="auth-footer">
                 <p style="color: #64748b;">Already have an account? <a href="login.php">Sign in here</a></p>

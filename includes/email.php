@@ -45,11 +45,14 @@ function sendOrderEmail($to, $details) {
 }
 
 function sendOrderWhatsApp($phone, $details) {
+    $paymentMethod = strtoupper(str_replace('_', ' ', $details['payment_method']));
+    
     $message = "🛒 *NEW ORDER RECEIVED*\n\n";
     $message .= "📋 Order: {$details['order_number']}\n";
     $message .= "👤 Customer: {$details['customer_name']}\n";
     $message .= "📧 Email: {$details['customer_email']}\n";
     $message .= "💰 Amount: RWF " . number_format($details['amount']) . "\n";
+    $message .= "💳 Payment: {$paymentMethod}\n";
     $message .= "📦 Type: {$details['type']}\n";
     if (!empty($details['items'])) {
         $message .= "\n📦 Items:\n";
@@ -57,6 +60,8 @@ function sendOrderWhatsApp($phone, $details) {
             $message .= "- {$item}\n";
         }
     }
+    $message .= "\n⚠️ *WAITING FOR PAYMENT SCREENSHOT*\n";
+    $message .= "Customer should send proof of payment\n";
     $message .= "\n⏰ " . date('M d, Y H:i');
     
     return "https://wa.me/{$phone}?text=" . urlencode($message);
@@ -70,6 +75,8 @@ function getOrderEmailTemplate($details) {
         }
     }
     
+    $paymentMethod = strtoupper(str_replace('_', ' ', $details['payment_method']));
+    
     return "
     <!DOCTYPE html>
     <html>
@@ -81,6 +88,7 @@ function getOrderEmailTemplate($details) {
             .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }
             .content { padding: 30px; }
             .order-box { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }
+            .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; }
             .footer { background: #f8f9fa; padding: 20px; text-align: center; font-size: 12px; color: #6b7280; }
         </style>
     </head>
@@ -96,10 +104,15 @@ function getOrderEmailTemplate($details) {
                     <p><strong>Customer:</strong> {$details['customer_name']}</p>
                     <p><strong>Email:</strong> {$details['customer_email']}</p>
                     <p><strong>Amount:</strong> RWF " . number_format($details['amount']) . "</p>
+                    <p><strong>Payment Method:</strong> {$paymentMethod}</p>
                     <p><strong>Type:</strong> {$details['type']}</p>
                     <p><strong>Date:</strong> " . date('M d, Y H:i') . "</p>
                 </div>
                 " . ($items ? "<h3>Order Items:</h3><ul style='list-style: none; padding: 0;'>$items</ul>" : "") . "
+                <div class='warning-box'>
+                    <strong>⚠️ WAITING FOR PAYMENT SCREENSHOT</strong><br>
+                    Customer should send payment proof via WhatsApp: +250788712679
+                </div>
                 <p style='margin-top: 20px;'><a href='http://localhost/gira-institute/admin/orders.php' style='background: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;'>View in Dashboard</a></p>
             </div>
             <div class='footer'>

@@ -1,112 +1,42 @@
 <?php
 session_start();
 require_once __DIR__ . '/config/database.php';
-require_once __DIR__ . '/includes/email.php';
 
 $error = '';
-$success = '';
-$step = $_SESSION['login_step'] ?? 1;
 
 if ($_POST) {
-    $database = new Database();
-    $conn = $database->getConnection();
+    $email = $_POST['email'] ?? '';
+    $password = $_POST['password'] ?? '';
     
-    if ($step == 1) {
-        // Step 1: Email and password verification
-        $email = $_POST['email'] ?? '';
-        $password = $_POST['password'] ?? '';
+    if ($email && $password) {
+        $database = new Database();
+        $conn = $database->getConnection();
         
-        if ($email && $password) {
-            $stmt = $conn->prepare("SELECT * FROM users WHERE email = ?");
-            $stmt->execute([$email]);
-            $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        $stmt = $conn->prepare("SELECT * FROM users WHERE email = ?");
+        $stmt->execute([$email]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        if ($user && password_verify($password, $user['password'])) {
+            // Login successful
+            $_SESSION['user_id'] = $user['id'];
+            $_SESSION['email'] = $user['email'];
+            $_SESSION['full_name'] = $user['full_name'];
+            $_SESSION['role'] = $user['role'] ?? 'student';
             
-            if ($user && password_verify($password, $user['password'])) {
-                // Check if email is verified
-                if (!isset($user['email_verified']) || !$user['email_verified']) {
-                    $error = 'Please verify your email first';
-                } else {
-                    // Generate login OTP
-                    $otp = generateOTP();
-                    $otp_expires = date('Y-m-d H:i:s', strtotime('+10 minutes'));
-                    
-                    $_SESSION['login_data'] = [
-                        'user' => $user,
-                        'otp' => $otp,
-                        'otp_expires' => $otp_expires
-                    ];
-                    
-                    // Send OTP email (with fallback display for testing)
-                    $emailSent = sendOTPEmailSimple($email, $otp, $user['full_name']);
-                    $_SESSION['login_step'] = 2;
-                    $step = 2;
-                    
-                    if ($emailSent) {
-                        $success = 'Verification code sent to your email!';
-                    } else {
-                        $success = 'Email delivery issue. Your verification code is: <strong>' . $otp . '</strong>';
-                    }
-                }
+            // Redirect based on role
+            if ($user['role'] === 'admin') {
+                header('Location: admin/dashboard.php');
+            } elseif ($user['role'] === 'manager') {
+                header('Location: admin/dashboard.php');
             } else {
-                $error = 'Invalid email or password';
+                header('Location: student/dashboard.php');
             }
+            exit;
         } else {
-            $error = 'Please fill in all fields';
+            $error = 'Invalid email or password';
         }
-    } elseif ($step == 2) {
-        // Step 2: OTP verification
-        $otp = $_POST['otp'] ?? '';
-        $login_data = $_SESSION['login_data'] ?? null;
-        
-        if ($otp && $login_data) {
-            if (time() > strtotime($login_data['otp_expires'])) {
-                $error = 'Verification code expired. Please login again.';
-                unset($_SESSION['login_data'], $_SESSION['login_step']);
-                $step = 1;
-            } elseif ($otp == $login_data['otp']) {
-                // Login successful
-                $user = $login_data['user'];
-                $_SESSION['user_id'] = $user['id'];
-                $_SESSION['email'] = $user['email'];
-                $_SESSION['full_name'] = $user['full_name'];
-                $_SESSION['username'] = $user['email']; // Store username
-                
-                // Determine role from user_type or role field
-                $role = $user['role'] ?? $user['user_type'] ?? 'client';
-                
-                // Normalize role names
-                if ($role === 'client' || $role === 'student') {
-                    $role = 'client'; // Student role
-                } elseif ($role === 'admin') {
-                    $role = 'admin';
-                } elseif ($role === 'manager') {
-                    $role = 'manager';
-                }
-                
-                $_SESSION['role'] = $role;
-                $_SESSION['user_type'] = $role; // Store both for compatibility
-                
-                unset($_SESSION['login_data'], $_SESSION['login_step']);
-                
-                // Redirect based on role
-                if ($role === 'admin') {
-                    header('Location: admin/dashboard.php');
-                    exit;
-                } elseif ($role === 'manager') {
-                    header('Location: admin/dashboard.php');
-                    exit;
-                } else {
-                    // Student/client
-                    header('Location: student/dashboard.php');
-                    exit;
-                }
-                exit;
-            } else {
-                $error = 'Invalid verification code';
-            }
-        } else {
-            $error = 'Please enter verification code';
-        }
+    } else {
+        $error = 'Please fill in all fields';
     }
 }
 ?>
@@ -367,14 +297,6 @@ if ($_POST) {
                 </div>
             <?php endif; ?>
             
-            <?php if ($success): ?>
-                <div class="alert alert-success">
-                    <i class="fas fa-check-circle" style="margin-right: 0.5rem;"></i>
-                    <?php echo $success; ?>
-                </div>
-            <?php endif; ?>
-            
-            <?php if ($step == 1): ?>
             <div class="form-section">
                 <h2 style="font-size: 1.5rem; font-weight: 700; color: #1e293b; margin-bottom: 2rem; text-align: center;">Welcome Back</h2>
                 
@@ -401,36 +323,6 @@ if ($_POST) {
                     </button>
                 </form>
             </div>
-            <?php else: ?>
-            <div class="otp-section">
-                <h2 style="font-size: 1.5rem; font-weight: 700; color: #1e293b; margin-bottom: 1rem;">Verify Your Identity</h2>
-                <p style="color: #64748b; margin-bottom: 2rem;">We sent a verification code to<br><strong style="color: #1e293b;"><?php echo htmlspecialchars($_SESSION['login_data']['user']['email'] ?? ''); ?></strong></p>
-                
-                
-                
-                <form method="POST">
-                    <div class="form-group">
-                        <label class="form-label" for="otp">
-                            <i class="fas fa-key" style="margin-right: 0.5rem; color: #3b82f6;"></i>
-                            Verification Code
-                        </label>
-                        <input type="text" id="otp" name="otp" class="form-input otp-input" placeholder="000000" maxlength="6" required>
-                    </div>
-                    
-                    <button type="submit" class="btn-auth">
-                        <i class="fas fa-check-circle" style="margin-right: 0.75rem;"></i>
-                        Verify & Sign In
-                    </button>
-                </form>
-                
-                <div class="resend-section">
-                    <p style="margin-bottom: 1rem; color: #64748b;">Didn't receive the code?</p>
-                    <a href="?resend=1"><i class="fas fa-redo" style="margin-right: 0.5rem;"></i>Resend Code</a>
-                    <span style="margin: 0 1rem; color: #cbd5e1;">|</span>
-                    <a href="?"><i class="fas fa-arrow-left" style="margin-right: 0.5rem;"></i>Back to Login</a>
-                </div>
-            </div>
-            <?php endif; ?>
             
             <div class="auth-footer">
                 <p style="color: #64748b;">Don't have an account? <a href="register.php">Create one here</a></p>
