@@ -1,0 +1,53 @@
+[11-Dec-2025 07:11:00 UTC] PHP Warning:  include(/home/elohrhaw/gira-institute.com/includes/../config/email.php): Failed to open stream: No such file or directory in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[11-Dec-2025 07:11:00 UTC] PHP Warning:  include(): Failed opening '/home/elohrhaw/gira-institute.com/includes/../config/email.php' for inclusion (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[11-Dec-2025 07:11:00 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 23
+[11-Dec-2025 07:11:00 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 25
+[11-Dec-2025 07:11:00 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 26
+[11-Dec-2025 07:11:00 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 28
+[11-Dec-2025 07:11:00 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[11-Dec-2025 07:11:00 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[11-Dec-2025 07:11:00 UTC] Email Error: Invalid address:  (From): 
+[13-Dec-2025 16:16:31 UTC] OTP for admin@gira.com: 151533
+[13-Dec-2025 16:44:30 UTC] OTP for admin@gira.com: 249456
+[21-Dec-2025 09:54:09 UTC] PHP Warning:  include(/home/elohrhaw/gira-institute.com/includes/../config/email.php): Failed to open stream: No such file or directory in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[21-Dec-2025 09:54:09 UTC] PHP Warning:  include(): Failed opening '/home/elohrhaw/gira-institute.com/includes/../config/email.php' for inclusion (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[21-Dec-2025 09:54:09 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 23
+[21-Dec-2025 09:54:09 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 25
+[21-Dec-2025 09:54:09 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 26
+[21-Dec-2025 09:54:09 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 28
+[21-Dec-2025 09:54:09 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[21-Dec-2025 09:54:09 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[21-Dec-2025 09:54:09 UTC] Email Error: Invalid address:  (From): 
+[24-Dec-2025 07:54:26 UTC] PHP Warning:  include(/home/elohrhaw/gira-institute.com/includes/../config/email.php): Failed to open stream: No such file or directory in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[24-Dec-2025 07:54:26 UTC] PHP Warning:  include(): Failed opening '/home/elohrhaw/gira-institute.com/includes/../config/email.php' for inclusion (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[24-Dec-2025 07:54:26 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 23
+[24-Dec-2025 07:54:26 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 25
+[24-Dec-2025 07:54:26 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 26
+[24-Dec-2025 07:54:26 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 28
+[24-Dec-2025 07:54:26 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[24-Dec-2025 07:54:26 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[24-Dec-2025 07:54:26 UTC] Email Error: Invalid address:  (From): 
+[08-Jan-2026 13:03:56 UTC] OTP for admin@gira.com: 236815
+[13-Jan-2026 08:18:08 UTC] OTP for admin@gira.com: 486536
+[16-Jan-2026 12:33:28 UTC] PHP Warning:  include(/home/elohrhaw/gira-institute.com/includes/../config/email.php): Failed to open stream: No such file or directory in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[16-Jan-2026 12:33:28 UTC] PHP Warning:  include(): Failed opening '/home/elohrhaw/gira-institute.com/includes/../config/email.php' for inclusion (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[16-Jan-2026 12:33:28 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 23
+[16-Jan-2026 12:33:28 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 25
+[16-Jan-2026 12:33:28 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 26
+[16-Jan-2026 12:33:28 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 28
+[16-Jan-2026 12:33:28 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[16-Jan-2026 12:33:28 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[16-Jan-2026 12:33:28 UTC] Email Error: Invalid address:  (From): 
+[27-Jan-2026 16:17:35 UTC] OTP for admin@gira.com: 415220
+[27-Jan-2026 16:48:41 UTC] OTP for admin@gira.com: 398234
+[28-Jan-2026 13:43:14 UTC] OTP for admin@gira.com: 571875
+[13-Feb-2026 17:06:13 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/publication-detail.php on line 43
+[13-Feb-2026 18:27:05 UTC] PHP Warning:  include(/home/elohrhaw/gira-institute.com/includes/../config/email.php): Failed to open stream: No such file or directory in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[13-Feb-2026 18:27:05 UTC] PHP Warning:  include(): Failed opening '/home/elohrhaw/gira-institute.com/includes/../config/email.php' for inclusion (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/elohrhaw/gira-institute.com/includes/email.php on line 17
+[13-Feb-2026 18:27:05 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 23
+[13-Feb-2026 18:27:05 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 25
+[13-Feb-2026 18:27:05 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 26
+[13-Feb-2026 18:27:05 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 28
+[13-Feb-2026 18:27:05 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[13-Feb-2026 18:27:05 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
+[13-Feb-2026 18:27:05 UTC] Email Error: Invalid address:  (From): 

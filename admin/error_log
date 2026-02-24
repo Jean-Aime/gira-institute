@@ -1,0 +1,241 @@
+[11-Dec-2025 15:30:53 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`elohrhaw_gira_elearning`.`orders`, CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)) in /home/elohrhaw/gira-institute.com/admin/services.php:25
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/services.php(25): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/services.php on line 25
+[11-Dec-2025 15:31:03 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`elohrhaw_gira_elearning`.`orders`, CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)) in /home/elohrhaw/gira-institute.com/admin/services.php:25
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/services.php(25): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/services.php on line 25
+[11-Dec-2025 15:31:08 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`elohrhaw_gira_elearning`.`orders`, CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)) in /home/elohrhaw/gira-institute.com/admin/services.php:25
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/services.php(25): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/services.php on line 25
+[11-Dec-2025 15:31:32 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`elohrhaw_gira_elearning`.`orders`, CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)) in /home/elohrhaw/gira-institute.com/admin/services.php:25
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/services.php(25): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/services.php on line 25
+[12-Dec-2025 11:37:25 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`elohrhaw_gira_elearning`.`orders`, CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)) in /home/elohrhaw/gira-institute.com/admin/services.php:25
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/services.php(25): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/services.php on line 25
+[12-Dec-2025 11:37:32 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`elohrhaw_gira_elearning`.`orders`, CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)) in /home/elohrhaw/gira-institute.com/admin/services.php:25
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/services.php(25): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/services.php on line 25
+[12-Dec-2025 11:39:05 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`elohrhaw_gira_elearning`.`orders`, CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)) in /home/elohrhaw/gira-institute.com/admin/services.php:25
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/services.php(25): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/services.php on line 25
+[12-Dec-2025 11:39:53 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`elohrhaw_gira_elearning`.`orders`, CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)) in /home/elohrhaw/gira-institute.com/admin/services.php:25
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/services.php(25): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/services.php on line 25
+[12-Dec-2025 11:41:14 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[23000]: Integrity constraint violation: 1451 Cannot delete or update a parent row: a foreign key constraint fails (`elohrhaw_gira_elearning`.`orders`, CONSTRAINT `orders_ibfk_2` FOREIGN KEY (`service_id`) REFERENCES `services` (`id`)) in /home/elohrhaw/gira-institute.com/admin/services.php:25
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/services.php(25): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/services.php on line 25
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[13-Dec-2025 16:30:32 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[13-Dec-2025 16:30:32 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Undefined variable $message in /home/elohrhaw/gira-institute.com/admin/settings.php on line 120
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Undefined variable $error in /home/elohrhaw/gira-institute.com/admin/settings.php on line 124
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 210
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 210
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 214
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 214
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 218
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 218
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 222
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 222
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Undefined variable $user in /home/elohrhaw/gira-institute.com/admin/settings.php on line 239
+[13-Dec-2025 17:52:43 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 239
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[13-Dec-2025 17:52:53 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[13-Dec-2025 17:52:53 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Undefined variable $message in /home/elohrhaw/gira-institute.com/admin/settings.php on line 120
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Undefined variable $error in /home/elohrhaw/gira-institute.com/admin/settings.php on line 124
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 210
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 210
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 214
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 214
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 218
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 218
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 222
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 222
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Undefined variable $user in /home/elohrhaw/gira-institute.com/admin/settings.php on line 239
+[27-Dec-2025 08:30:01 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 239
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Undefined variable $message in /home/elohrhaw/gira-institute.com/admin/settings.php on line 120
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Undefined variable $error in /home/elohrhaw/gira-institute.com/admin/settings.php on line 124
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 210
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 210
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 214
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 214
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 218
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 218
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/settings.php on line 222
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 222
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Undefined variable $user in /home/elohrhaw/gira-institute.com/admin/settings.php on line 239
+[05-Jan-2026 09:48:05 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/settings.php on line 239
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[08-Jan-2026 13:10:00 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[08-Jan-2026 13:10:00 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[08-Jan-2026 13:10:04 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[08-Jan-2026 13:10:04 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[08-Jan-2026 16:52:32 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[08-Jan-2026 16:52:32 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[16-Jan-2026 12:11:08 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[16-Jan-2026 12:11:08 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[16-Jan-2026 12:37:27 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[16-Jan-2026 12:37:27 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[16-Jan-2026 13:17:18 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[16-Jan-2026 13:17:18 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[16-Jan-2026 14:06:00 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[16-Jan-2026 14:06:00 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 90
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 95
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 101
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 102
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Undefined variable $stats in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Trying to access array offset on value of type null in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 108
+[30-Jan-2026 13:11:45 UTC] PHP Warning:  Undefined variable $revenue_data in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191
+[30-Jan-2026 13:11:45 UTC] PHP Fatal error:  Uncaught TypeError: array_reverse(): Argument #1 ($array) must be of type array, null given in /home/elohrhaw/gira-institute.com/admin/analytics.php:191
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/admin/analytics.php(191): array_reverse()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/admin/analytics.php on line 191

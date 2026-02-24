@@ -1,0 +1,5 @@
+/vendor/
+/uploads/
+/error_log
+*.log
+.env
