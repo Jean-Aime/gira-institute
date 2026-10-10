@@ -1,0 +1,89 @@
+import { lazy, Suspense } from 'react'
+import { Routes, Route } from 'react-router-dom'
+import ProtectedRoute  from '@/components/ProtectedRoute'
+import AdminRoute      from '@/components/AdminRoute'
+import ManagerRoute    from '@/components/ManagerRoute'
+import StudentLayout   from '@/components/StudentLayout'
+import AdminLayout     from '@/components/AdminLayout'
+import ManagerLayout   from '@/components/ManagerLayout'
+
+const CoursesPage        = lazy(() => import('@/pages/CoursesPage'))
+const CourseDetailPage   = lazy(() => import('@/pages/CourseDetailPage'))
+const LoginPage          = lazy(() => import('@/pages/LoginPage'))
+const RegisterPage       = lazy(() => import('@/pages/RegisterPage'))
+const DashboardPage      = lazy(() => import('@/pages/DashboardPage'))
+const MyCoursesPage      = lazy(() => import('@/pages/MyCoursesPage'))
+const CheckoutPage       = lazy(() => import('@/pages/CheckoutPage'))
+const ProfilePage        = lazy(() => import('@/pages/ProfilePage'))
+const CertificatesPage   = lazy(() => import('@/pages/CertificatesPage'))
+const StudentOrdersPage  = lazy(() => import('@/pages/StudentOrdersPage'))
+const NotFoundPage       = lazy(() => import('@/pages/NotFoundPage'))
+const AdminDashboardPage     = lazy(() => import('@/pages/admin/AdminDashboardPage'))
+const AdminOrdersPage        = lazy(() => import('@/pages/admin/AdminOrdersPage'))
+const AdminCoursesPage       = lazy(() => import('@/pages/admin/AdminCoursesPage'))
+const AdminCourseBuilderPage = lazy(() => import('@/pages/admin/AdminCourseBuilderPage'))
+const AdminStudentsPage      = lazy(() => import('@/pages/admin/AdminStudentsPage'))
+const AdminCategoriesPage    = lazy(() => import('@/pages/admin/AdminCategoriesPage'))
+const AdminAnalyticsPage     = lazy(() => import('@/pages/admin/AdminAnalyticsPage'))
+const AdminSettingsPage      = lazy(() => import('@/pages/admin/AdminSettingsPage'))
+const CoursePlayerPage       = lazy(() => import('@/pages/CoursePlayerPage'))
+const ManagerOrdersPage      = lazy(() => import('@/pages/manager/ManagerOrdersPage'))
+const ManagerStudentsPage    = lazy(() => import('@/pages/manager/ManagerStudentsPage'))
+
+function PageSpinner() {
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-[#f5f4f0]">
+      <div className="w-8 h-8 rounded-full border-2 border-primary-500 border-t-transparent animate-spin" />
+    </div>
+  )
+}
+
+function App() {
+  return (
+    <Suspense fallback={<PageSpinner />}>
+      <Routes>
+        <Route path="/"            element={<CoursesPage />}      />
+        <Route path="/courses"     element={<CoursesPage />}      />
+        <Route path="/courses/:id" element={<CourseDetailPage />} />
+        <Route path="/login"       element={<LoginPage />}        />
+        <Route path="/register"    element={<RegisterPage />}     />
+
+        <Route element={<ProtectedRoute />}>
+          <Route element={<StudentLayout />}>
+            <Route path="/dashboard"    element={<DashboardPage />}     />
+            <Route path="/my-courses"   element={<MyCoursesPage />}     />
+            <Route path="/profile"      element={<ProfilePage />}       />
+            <Route path="/certificates" element={<CertificatesPage />}  />
+            <Route path="/orders"       element={<StudentOrdersPage />} />
+          </Route>
+          <Route path="/checkout/:id"    element={<CheckoutPage />}     />
+          <Route path="/learn/:courseId" element={<CoursePlayerPage />} />
+
+          <Route element={<AdminRoute />}>
+            <Route element={<AdminLayout />}>
+              <Route path="/admin"               element={<AdminDashboardPage />}     />
+              <Route path="/admin/orders"         element={<AdminOrdersPage />}        />
+              <Route path="/admin/courses"        element={<AdminCoursesPage />}       />
+              <Route path="/admin/courses/:id"    element={<AdminCourseBuilderPage />} />
+              <Route path="/admin/students"       element={<AdminStudentsPage />}      />
+              <Route path="/admin/categories"     element={<AdminCategoriesPage />}    />
+              <Route path="/admin/analytics"      element={<AdminAnalyticsPage />}     />
+              <Route path="/admin/settings"       element={<AdminSettingsPage />}      />
+            </Route>
+          </Route>
+
+          <Route element={<ManagerRoute />}>
+            <Route element={<ManagerLayout />}>
+              <Route path="/manager/orders"   element={<ManagerOrdersPage />}   />
+              <Route path="/manager/students" element={<ManagerStudentsPage />} />
+            </Route>
+          </Route>
+        </Route>
+
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
+  )
+}
+
+export default App

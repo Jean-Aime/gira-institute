@@ -1,0 +1,45 @@
+import type { User } from '@/types/User'
+
+const BASE = '/gira-institute/backend/api/auth'
+
+export async function apiLogin(email: string, password: string): Promise<User> {
+  const res = await fetch(`${BASE}/login.php`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, password }),
+  })
+  const data = await res.json()
+  if (!data.success) throw new Error(data.message)
+  return data.user
+}
+
+export async function apiRegister(
+  full_name: string,
+  email: string,
+  password: string,
+  confirm_password: string,
+): Promise<User> {
+  const res = await fetch(`${BASE}/register.php`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ full_name, email, password, confirm_password }),
+  })
+  const data = await res.json()
+  if (!data.success) throw new Error(data.message)
+  return data.user
+}
+
+export async function apiMe(): Promise<User | null> {
+  const res = await fetch(`${BASE}/me.php`, { credentials: 'include' })
+  const data = await res.json()
+  return data.user ?? null
+}
+
+export async function apiLogout(): Promise<void> {
+  await fetch(`${BASE}/logout.php`, {
+    method: 'POST',
+    credentials: 'include',
+  })
+}

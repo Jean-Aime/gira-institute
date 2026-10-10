@@ -1,0 +1,10 @@
+[15-Mar-2026 04:22:04 UTC] PHP Warning:  require_once(/home/elohrhaw/gira-institute.com/includes/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/elohrhaw/gira-institute.com/includes/email.php on line 2
+[15-Mar-2026 04:22:04 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/elohrhaw/gira-institute.com/includes/../vendor/autoload.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/elohrhaw/gira-institute.com/includes/email.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/includes/email.php on line 2
+[15-Apr-2026 15:55:14 UTC] PHP Warning:  require_once(/home/elohrhaw/gira-institute.com/includes/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/elohrhaw/gira-institute.com/includes/email.php on line 2
+[15-Apr-2026 15:55:14 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/elohrhaw/gira-institute.com/includes/../vendor/autoload.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/elohrhaw/gira-institute.com/includes/email.php:2
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/includes/email.php on line 2

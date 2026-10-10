@@ -1,0 +1,405 @@
+const BASE = '/gira-institute/backend/api/admin'
+const opts = { credentials: 'include' as const }
+
+export interface AdminStats {
+  courses: number
+  students: number
+  active_enrollments: number
+  pending_orders: number
+  revenue: number
+}
+
+export interface RecentEnrollment {
+  full_name: string
+  course_title: string
+  enrollment_date: string
+  status: string
+}
+
+export interface TopCourse {
+  title: string
+  price: string
+  enrollments: number
+  revenue: number
+}
+
+export interface AdminDashboardData {
+  stats: AdminStats
+  recent: RecentEnrollment[]
+  top: TopCourse[]
+  role: string
+}
+
+export interface AdminOrder {
+  id: number
+  amount: string
+  payment_status: string
+  payment_method: string | null
+  order_date: string
+  full_name: string
+  email: string
+  course_title: string
+}
+
+export interface AdminOrdersData {
+  orders: AdminOrder[]
+  total: number
+  page: number
+  pages: number
+}
+
+export async function fetchAdminDashboard(): Promise<AdminDashboardData> {
+  const r = await fetch(`${BASE}/dashboard.php`, opts)
+  if (!r.ok) throw new Error('Unauthorized')
+  return r.json()
+}
+
+export async function fetchAdminOrders(params: {
+  search?: string; status?: string; page?: number
+}): Promise<AdminOrdersData> {
+  const q = new URLSearchParams()
+  if (params.search) q.set('search', params.search)
+  if (params.status) q.set('status', params.status)
+  if (params.page)   q.set('page', String(params.page))
+  const r = await fetch(`${BASE}/orders.php?${q}`, opts)
+  if (!r.ok) throw new Error('Unauthorized')
+  return r.json()
+}
+
+export async function updateOrderStatus(order_id: number, status: string): Promise<void> {
+  const r = await fetch(`${BASE}/orders.php`, {
+    ...opts,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order_id, status }),
+  })
+  if (!r.ok) throw new Error('Failed to update order')
+}
+
+/* ── Course Builder ──────────────────────────────────────── */
+export interface AdminCourse {
+  id: number
+  title: string
+  price: string
+  duration: string
+  course_level: string
+  delivery_mode: string
+  is_active: number
+  created_at: string
+  category_name: string | null
+  enrollments: number
+}
+
+export interface AdminLesson {
+  id: number
+  chapter_id: number
+  title: string
+  content: string | null
+  video_url: string | null
+  duration: number | null
+}
+
+export interface AdminChapter {
+  id: number
+  course_id: number
+  title: string
+  description: string | null
+  display_order: number
+  lessons: AdminLesson[]
+}
+
+export interface AdminCourseDetail {
+  id: number
+  title: string
+  description: string | null
+  detailed_description: string | null
+  category_id: number | null
+  price: string
+  duration: string
+  course_level: string
+  delivery_mode: string
+  prerequisites: string | null
+  target_audience: string | null
+  learning_objectives: string | null
+  is_active: number
+}
+
+export interface CourseContentData {
+  course: AdminCourseDetail
+  chapters: AdminChapter[]
+  categories: { id: number; name: string }[]
+}
+
+export async function fetchAdminCourses(search = ''): Promise<{ courses: AdminCourse[] }> {
+  const q = search ? `?search=${encodeURIComponent(search)}` : ''
+  const r = await fetch(`${BASE}/courses.php${q}`, opts)
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}
+
+export async function createCourse(data: Partial<AdminCourseDetail>): Promise<{ id: number }> {
+  const r = await fetch(`${BASE}/courses.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!r.ok) throw new Error('Failed to create course')
+  return r.json()
+}
+
+export async function updateCourse(data: Partial<AdminCourseDetail> & { id: number }): Promise<void> {
+  const r = await fetch(`${BASE}/courses.php`, {
+    ...opts, method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!r.ok) throw new Error('Failed to update course')
+}
+
+export async function toggleCourse(id: number): Promise<void> {
+  const r = await fetch(`${BASE}/courses.php?id=${id}`, { ...opts, method: 'DELETE' })
+  if (!r.ok) throw new Error('Failed')
+}
+
+export async function fetchCourseContent(courseId: number): Promise<CourseContentData> {
+  const r = await fetch(`${BASE}/course-content.php?course_id=${courseId}`, opts)
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}
+
+export async function createChapter(course_id: number, title: string): Promise<{ id: number }> {
+  const r = await fetch(`${BASE}/course-content.php?type=chapter`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ course_id, title }),
+  })
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}
+
+export async function updateChapter(data: { id: number; title: string; description?: string; display_order?: number }): Promise<void> {
+  const r = await fetch(`${BASE}/course-content.php?type=chapter`, {
+    ...opts, method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!r.ok) throw new Error('Failed')
+}
+
+export async function deleteChapter(id: number): Promise<void> {
+  const r = await fetch(`${BASE}/course-content.php?type=chapter&id=${id}`, { ...opts, method: 'DELETE' })
+  if (!r.ok) throw new Error('Failed')
+}
+
+export async function createLesson(chapter_id: number, title: string): Promise<{ id: number }> {
+  const r = await fetch(`${BASE}/course-content.php?type=lesson`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ chapter_id, title }),
+  })
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}
+
+export async function updateLesson(data: Partial<AdminLesson> & { id: number }): Promise<void> {
+  const r = await fetch(`${BASE}/course-content.php?type=lesson`, {
+    ...opts, method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!r.ok) throw new Error('Failed')
+}
+
+export async function deleteLesson(id: number): Promise<void> {
+  const r = await fetch(`${BASE}/course-content.php?type=lesson&id=${id}`, { ...opts, method: 'DELETE' })
+  if (!r.ok) throw new Error('Failed')
+}
+
+/* ── Students ────────────────────────────────────────────── */
+export interface AdminStudent {
+  id: number
+  full_name: string
+  email: string
+  phone: string | null
+  is_approved: number
+  created_at: string
+  enrollment_count: number
+  order_count: number
+  total_spent: string
+}
+
+export interface StudentEnrollment {
+  id: number
+  course_title: string
+  status: string
+  progress_percentage: number
+  enrollment_date: string
+  certificate_issued: number
+}
+
+export interface AdminStudentsData {
+  students: AdminStudent[]
+  total: number
+  page: number
+  pages: number
+}
+
+export async function fetchAdminStudents(params: {
+  search?: string; status?: string; page?: number
+}): Promise<AdminStudentsData> {
+  const q = new URLSearchParams()
+  if (params.search) q.set('search', params.search)
+  if (params.status !== undefined) q.set('status', params.status)
+  if (params.page)   q.set('page', String(params.page))
+  const r = await fetch(`${BASE}/students.php?${q}`, opts)
+  if (!r.ok) throw new Error('Unauthorized')
+  return r.json()
+}
+
+export async function fetchStudentEnrollments(userId: number): Promise<{ enrollments: StudentEnrollment[] }> {
+  const r = await fetch(`${BASE}/students.php?id=${userId}`, opts)
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}
+
+export async function toggleStudentApproval(user_id: number): Promise<{ is_approved: number }> {
+  const r = await fetch(`${BASE}/students.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ user_id }),
+  })
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}
+
+/* ── Categories ────────────────────────────────────────── */
+export interface AdminCategory {
+  id: number
+  name: string
+  description: string | null
+  display_order: number
+  is_active: number
+  course_count: number
+}
+
+export async function fetchAdminCategories(): Promise<{ categories: AdminCategory[] }> {
+  const r = await fetch(`${BASE}/categories.php`, opts)
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}
+
+export async function createCategory(data: { name: string; description?: string; display_order?: number }): Promise<{ id: number }> {
+  const r = await fetch(`${BASE}/categories.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}
+
+export async function updateCategory(data: { id: number; name: string; description?: string; display_order?: number }): Promise<void> {
+  const r = await fetch(`${BASE}/categories.php`, {
+    ...opts, method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  if (!r.ok) throw new Error('Failed')
+}
+
+export async function toggleCategory(id: number): Promise<{ is_active: number }> {
+  const r = await fetch(`${BASE}/categories.php?id=${id}`, { ...opts, method: 'DELETE' })
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}
+
+/* ── Analytics ───────────────────────────────────────── */
+export interface AnalyticsStats {
+  total_students: number
+  total_courses: number
+  total_enrollments: number
+  completions: number
+  total_revenue: number
+  pending_orders: number
+}
+
+export interface RevenueSeries {
+  day: string
+  revenue: number
+  orders: number
+}
+
+export interface UserSeries {
+  day: string
+  new_users: number
+}
+
+export interface AnalyticsCourse {
+  title: string
+  price: string
+  enrollments: number
+  completions: number
+  revenue: string
+}
+
+export interface AnalyticsData {
+  stats: AnalyticsStats
+  revenue_series: RevenueSeries[]
+  user_series: UserSeries[]
+  courses: AnalyticsCourse[]
+}
+
+export async function fetchAnalytics(): Promise<AnalyticsData> {
+  const r = await fetch(`${BASE}/analytics.php`, opts)
+  if (!r.ok) throw new Error('Unauthorized')
+  return r.json()
+}
+
+/* ── Settings ────────────────────────────────────────── */
+export interface AdminProfile {
+  id: number
+  full_name: string
+  email: string
+  created_at: string
+}
+
+export interface SettingsData {
+  profile: AdminProfile
+  stats: {
+    total_students: number
+    total_courses: number
+    total_enrollments: number
+    total_revenue: number
+  }
+  server: {
+    php_version: string
+    server_time: string
+  }
+}
+
+export async function fetchAdminSettings(): Promise<SettingsData> {
+  const r = await fetch(`${BASE}/settings.php`, opts)
+  if (!r.ok) throw new Error('Unauthorized')
+  return r.json()
+}
+
+export async function updateAdminProfile(data: { full_name: string; email: string }): Promise<{ full_name: string; email: string }> {
+  const r = await fetch(`${BASE}/settings.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'profile', ...data }),
+  })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed')
+  return json
+}
+
+export async function changeAdminPassword(current_password: string, new_password: string): Promise<void> {
+  const r = await fetch(`${BASE}/settings.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'password', current_password, new_password }),
+  })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed')
+}

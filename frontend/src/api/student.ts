@@ -1,0 +1,232 @@
+const BASE = '/gira-institute/backend/api/student'
+
+export interface DashboardStats {
+  total: number
+  completed: number
+  in_progress: number
+  avg_progress: number
+  streak: number
+}
+
+export interface Enrollment {
+  course_id: number
+  title: string
+  image_url: string | null
+  duration: string | null
+  status: string
+  progress_percentage: number
+  enrollment_date: string
+}
+
+export interface DashboardData {
+  stats: DashboardStats
+  enrollments: Enrollment[]
+}
+
+export async function fetchDashboard(): Promise<DashboardData> {
+  const res = await fetch(`${BASE}/dashboard.php`, { credentials: 'include' })
+  if (!res.ok) throw new Error('Failed to load dashboard')
+  return res.json()
+}
+
+export interface MyCoursesEnrollment {
+  course_id: number
+  title: string
+  image_url: string | null
+  duration: string | null
+  course_level: string | null
+  category_name: string | null
+  status: string
+  progress_percentage: number
+  enrollment_date: string
+  last_accessed: string | null
+  total_chapters: number
+  total_lessons: number
+}
+
+export interface MyCoursesData {
+  enrollments: MyCoursesEnrollment[]
+  counts: { total: number; active: number; completed: number }
+}
+
+export async function fetchMyCourses(filter = 'all', search = ''): Promise<MyCoursesData> {
+  const q = new URLSearchParams({ filter })
+  if (search) q.set('search', search)
+  const res = await fetch(`${BASE}/my-courses.php?${q}`, { credentials: 'include' })
+  if (!res.ok) throw new Error('Failed to load courses')
+  return res.json()
+}
+
+/* ── Profile ─────────────────────────────────────────────── */
+export interface ProfileUser {
+  id: number
+  full_name: string
+  email: string
+  phone: string | null
+  address: string | null
+  bio: string | null
+  created_at: string
+}
+
+export interface ProfileStats {
+  total_courses: number
+  completed_courses: number
+  active_courses: number
+  avg_progress: number
+  total_spent: number
+  certificates: number
+}
+
+export interface ActivityItem {
+  type: 'course' | 'order'
+  item: string
+  at: string
+}
+
+export interface ProfileData {
+  user: ProfileUser
+  stats: ProfileStats
+  activity: ActivityItem[]
+}
+
+export async function fetchProfile(): Promise<ProfileData> {
+  const res = await fetch(`${BASE}/profile.php`, { credentials: 'include' })
+  if (!res.ok) throw new Error('Failed to load profile')
+  return res.json()
+}
+
+export async function updateProfile(data: Partial<ProfileUser>): Promise<{ success: boolean; full_name?: string }> {
+  const res = await fetch(`${BASE}/profile.php`, {
+    method: 'POST', credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'update_profile', ...data }),
+  })
+  const json = await res.json()
+  if (!res.ok) throw new Error(json.error ?? 'Update failed')
+  return json
+}
+
+export async function changePassword(current_password: string, new_password: string, confirm_password: string): Promise<void> {
+  const res = await fetch(`${BASE}/profile.php`, {
+    method: 'POST', credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'change_password', current_password, new_password, confirm_password }),
+  })
+  const json = await res.json()
+  if (!res.ok) throw new Error(json.error ?? 'Password change failed')
+}
+
+/* ── Certificates ───────────────────────────────────────── */
+export interface Certificate {
+  id: number
+  course_id: number
+  certificate_number: string
+  course_title: string
+  image_url: string | null
+  duration: string | null
+  course_level: string | null
+  category_name: string | null
+  completion_date: string
+  total_lessons: number
+}
+
+export interface CertificatesData {
+  certificates: Certificate[]
+  stats: { total: number; this_year: number; this_month: number }
+}
+
+export async function fetchCertificates(): Promise<CertificatesData> {
+  const res = await fetch(`${BASE}/certificates.php`, { credentials: 'include' })
+  if (!res.ok) throw new Error('Failed to load certificates')
+  return res.json()
+}
+
+/* ── Course Player ──────────────────────────────────────── */
+export interface PlayerLesson {
+  id: number
+  title: string
+  content: string | null
+  video_url: string | null
+  duration: number | null
+  is_completed: boolean
+}
+
+export interface PlayerChapter {
+  id: number
+  title: string
+  description: string | null
+  display_order: number
+  lessons: PlayerLesson[]
+  lesson_count: number
+  completed_count: number
+}
+
+export interface PlayerCourse {
+  title: string
+  description: string | null
+  image_url: string | null
+  duration: string | null
+  progress_percentage: number
+  status: string
+  current_lesson_id: number | null
+}
+
+export interface CoursePlayerData {
+  course: PlayerCourse
+  course_id: number
+  chapters: PlayerChapter[]
+}
+
+export async function fetchCoursePlayer(courseId: number): Promise<CoursePlayerData> {
+  const res = await fetch(`${BASE}/course-player.php?course_id=${courseId}`, { credentials: 'include' })
+  if (!res.ok) throw new Error('Not enrolled or course not found')
+  return res.json()
+}
+
+export async function markLessonComplete(
+  courseId: number, lessonId: number
+): Promise<{ progress: number; status: string }> {
+  const res = await fetch(`${BASE}/course-player.php`, {
+    method: 'POST', credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ course_id: courseId, lesson_id: lessonId }),
+  })
+  if (!res.ok) throw new Error('Failed to mark complete')
+  return res.json()
+}
+
+/* ── Orders ────────────────────────────────────────────── */
+export interface StudentOrder {
+  id: number
+  order_number: string
+  amount: string
+  payment_status: string
+  payment_method: string | null
+  order_date: string
+  course_title: string
+  course_id: number | null
+  image_url: string | null
+  enrollment_status: string | null
+  progress_percentage: number
+}
+
+export interface StudentOrdersData {
+  orders: StudentOrder[]
+  total: number
+  page: number
+  pages: number
+  summary: {
+    total: number
+    paid: number
+    pending: number
+    total_spent: string
+  }
+}
+
+export async function fetchStudentOrders(status = '', page = 1): Promise<StudentOrdersData> {
+  const q = new URLSearchParams({ page: String(page) })
+  if (status) q.set('status', status)
+  const res = await fetch(`${BASE}/orders.php?${q}`, { credentials: 'include' })
+  if (!res.ok) throw new Error('Failed to load orders')
+  return res.json()
+}
