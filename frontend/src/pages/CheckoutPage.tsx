@@ -58,14 +58,14 @@ const PAYMENT_METHODS = [
 ]
 
 /* ── success screen ─────────────────────────────────────── */
-function SuccessScreen({ orderNumber, courseTitle, courseId }: { orderNumber: string; courseTitle: string; courseId: number }) {
+function SuccessScreen({ orderNumber, courseTitle }: { orderNumber: string; courseTitle: string }) {
   return (
     <div className="min-h-screen bg-[#f5f4f0] flex items-center justify-center p-6">
       <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-12 max-w-md w-full text-center">
-        <div className="w-20 h-20 rounded-full bg-emerald-50 border-2 border-emerald-200 flex items-center justify-center mx-auto mb-6">
-          <span className="text-4xl">✓</span>
+        <div className="w-20 h-20 rounded-full bg-orange-50 border-2 border-orange-200 flex items-center justify-center mx-auto mb-6">
+          <span className="text-4xl">⏳</span>
         </div>
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-emerald-500 mb-2">Enrollment confirmed</p>
+        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-orange-500 mb-2">Order placed</p>
         <h1 className="text-2xl font-black text-gray-900 mb-3">{courseTitle}</h1>
         <p className="text-gray-400 text-sm mb-2">Order number</p>
         <p className="font-mono font-bold text-gray-700 text-lg mb-8">{orderNumber}</p>
@@ -74,13 +74,13 @@ function SuccessScreen({ orderNumber, courseTitle, courseId }: { orderNumber: st
         </p>
         <div className="flex flex-col gap-3">
           <Link
-            to={`/learn/${courseId}`}
+            to="/orders"
             className="block bg-gray-900 hover:bg-gray-800 text-white font-bold py-3.5 rounded-xl text-sm transition-colors text-center"
           >
-            Go to course
+            View my orders
           </Link>
-          <Link to="/my-courses" className="block bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold py-3.5 rounded-xl text-sm transition-colors">
-            My courses
+          <Link to="/courses" className="block bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold py-3.5 rounded-xl text-sm transition-colors">
+            Browse more courses
           </Link>
         </div>
       </div>
@@ -139,7 +139,7 @@ export default function CheckoutPage() {
   )
 
   if (step === 'done' && course) return (
-    <SuccessScreen orderNumber={orderNum} courseTitle={course.title} courseId={course.id} />
+    <SuccessScreen orderNumber={orderNum} courseTitle={course.title} />
   )
 
   if (!course) return (

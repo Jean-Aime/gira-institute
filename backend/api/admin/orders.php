@@ -32,14 +32,66 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $conn->prepare("UPDATE orders SET payment_status = ? WHERE id = ?")->execute([$status, $id]);
 
-    // If marking paid, also activate enrollment
+    // If marking paid, activate enrollment + inject notifications
     if ($status === 'paid') {
-        $conn->prepare(
-            "UPDATE enrollments e
-             JOIN orders o ON e.course_id = o.course_id AND e.user_id = o.user_id
-             SET e.status = 'active'
-             WHERE o.id = ?"
-        )->execute([$id]);
+        // Get order details for notification
+        $oStmt = $conn->prepare(
+            "SELECT o.user_id, o.order_number, COALESCE(c.title,'your course') AS course_title, c.id AS course_id
+             FROM orders o LEFT JOIN courses c ON c.id = o.course_id WHERE o.id = ?"
+        );
+        $oStmt->execute([$id]);
+        $order = $oStmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($order) {
+            $uid        = (int)$order['user_id'];
+            $courseTitle = $order['course_title'];
+            $courseId    = (int)$order['course_id'];
+            $orderNum    = $order['order_number'];
+
+            // Activate enrollment
+            $conn->prepare(
+                "UPDATE enrollments e
+                 JOIN orders o ON e.course_id = o.course_id AND e.user_id = o.user_id
+                 SET e.status = 'active'
+                 WHERE o.id = ?"
+            )->execute([$id]);
+
+            // Auto-create notifications table if missing
+            $conn->exec("
+                CREATE TABLE IF NOT EXISTS `notifications` (
+                    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                    `user_id` INT UNSIGNED NOT NULL,
+                    `type` VARCHAR(50) NOT NULL,
+                    `title` VARCHAR(255) NOT NULL,
+                    `body` VARCHAR(500) NOT NULL DEFAULT '',
+                    `link` VARCHAR(255) NOT NULL DEFAULT '',
+                    `is_read` TINYINT(1) NOT NULL DEFAULT 0,
+                    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (`id`),
+                    KEY `idx_user_read` (`user_id`, `is_read`)
+                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+            ");
+
+            // Inject order_approved notification
+            $conn->prepare(
+                "INSERT INTO notifications (user_id, type, title, body, link)
+                 VALUES (?, 'order_approved', ?, ?, '/orders')"
+            )->execute([
+                $uid,
+                "Payment confirmed for \"$courseTitle\"",
+                "Order #$orderNum has been marked as paid.",
+            ]);
+
+            // Inject enrollment_active notification
+            $conn->prepare(
+                "INSERT INTO notifications (user_id, type, title, body, link)
+                 VALUES (?, 'enrollment_active', ?, 'Your enrollment is active. Start learning now!', ?)"
+            )->execute([
+                $uid,
+                "You are now enrolled in \"$courseTitle\"",
+                "/learn/$courseId",
+            ]);
+        }
     }
 
     echo json_encode(['ok' => true]);

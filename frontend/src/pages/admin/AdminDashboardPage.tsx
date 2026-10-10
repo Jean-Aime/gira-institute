@@ -73,9 +73,9 @@ export default function AdminDashboardPage() {
         <div className="bg-white/5 border border-white/8 rounded-2xl overflow-hidden">
           <div className="px-6 py-5 border-b border-white/5 flex items-center justify-between">
             <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/30">Top courses</p>
-            <a href="/gira-institute/backend/admin/courses.php" className="text-[10px] font-bold text-orange-400 hover:text-orange-300 uppercase tracking-widest">
+            <Link to="/admin/courses" className="text-[10px] font-bold text-orange-400 hover:text-orange-300 uppercase tracking-widest">
               Manage →
-            </a>
+            </Link>
           </div>
           {!data ? (
             <div className="p-6 space-y-3">

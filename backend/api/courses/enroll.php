@@ -63,7 +63,7 @@ try {
     $stmt->execute([$uid, $course_id, $course['price'], $payment_method, $order_number]);
 
     $stmt = $db->prepare("INSERT INTO enrollments (user_id, course_id, enrollment_date, status)
-                          VALUES (?, ?, NOW(), 'active')");
+                          VALUES (?, ?, NOW(), 'pending')");
     $stmt->execute([$uid, $course_id]);
 
     $db->commit();

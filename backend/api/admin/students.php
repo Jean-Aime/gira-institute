@@ -27,9 +27,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$id) { http_response_code(400); echo json_encode(['error' => 'Invalid input']); exit; }
 
     $conn->prepare("UPDATE users SET is_approved = NOT is_approved WHERE id = ? AND user_type = 'client'")->execute([$id]);
-    $row = $conn->prepare("SELECT is_approved FROM users WHERE id = ?");
+    $row = $conn->prepare("SELECT is_approved, full_name FROM users WHERE id = ?");
     $row->execute([$id]);
-    echo json_encode(['ok' => true, 'is_approved' => (int)$row->fetchColumn()]);
+    $user = $row->fetch(PDO::FETCH_ASSOC);
+    $isApproved = (int)$user['is_approved'];
+
+    // Inject welcome notification when newly approved
+    if ($isApproved === 1) {
+        $conn->exec("
+            CREATE TABLE IF NOT EXISTS `notifications` (
+                `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+                `user_id` INT UNSIGNED NOT NULL,
+                `type` VARCHAR(50) NOT NULL,
+                `title` VARCHAR(255) NOT NULL,
+                `body` VARCHAR(500) NOT NULL DEFAULT '',
+                `link` VARCHAR(255) NOT NULL DEFAULT '',
+                `is_read` TINYINT(1) NOT NULL DEFAULT 0,
+                `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                PRIMARY KEY (`id`),
+                KEY `idx_user_read` (`user_id`, `is_read`)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        ");
+        $conn->prepare(
+            "INSERT INTO notifications (user_id, type, title, body, link)
+             VALUES (?, 'welcome', 'Your account has been approved! 🎉', 'You can now browse and enroll in courses.', '/courses')"
+        )->execute([$id]);
+    }
+
+    echo json_encode(['ok' => true, 'is_approved' => $isApproved]);
     exit;
 }
 

@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { fetchAdminCourses, createCourse, toggleCourse } from '@/api/admin'
 import type { AdminCourse } from '@/api/admin'
 
@@ -88,6 +88,7 @@ function CreateModal({ onClose, onCreate }: { onClose: () => void; onCreate: (id
 }
 
 export default function AdminCoursesPage() {
+  const navigate   = useNavigate()
   const [courses,  setCourses]  = useState<AdminCourse[]>([])
   const [loading,  setLoading]  = useState(true)
   const [search,   setSearch]   = useState('')
@@ -194,7 +195,7 @@ export default function AdminCoursesPage() {
       {showNew && (
         <CreateModal
           onClose={() => setShowNew(false)}
-          onCreate={id => { setShowNew(false); window.location.href = `/admin/courses/${id}` }}
+          onCreate={id => { setShowNew(false); navigate(`/admin/courses/${id}`) }}
         />
       )}
     </div>
