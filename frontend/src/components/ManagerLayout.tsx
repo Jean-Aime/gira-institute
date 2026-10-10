@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import NotificationBell from '@/components/NotificationBell'
 
 const NAV = [
   { icon: '◉', label: 'Orders',   to: '/manager/orders'   },
@@ -45,6 +46,10 @@ export default function ManagerLayout() {
         </nav>
 
         <div className="px-3 pb-5 border-t border-white/5 pt-3">
+          <div className="flex items-center justify-between px-3 py-2.5 mb-1">
+            <span className="text-white/25 text-xs font-medium">Notifications</span>
+            <NotificationBell theme="dark" />
+          </div>
           <button
             onClick={logout}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/25 hover:text-red-400 hover:bg-red-500/10 text-xs font-medium transition-all"

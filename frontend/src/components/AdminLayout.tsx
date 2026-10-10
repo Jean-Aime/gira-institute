@@ -1,5 +1,6 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import NotificationBell from '@/components/NotificationBell'
 
 const NAV: { icon: string; label: string; to: string; external?: boolean }[] = [
   { icon: '▣', label: 'Dashboard', to: '/admin'         },
@@ -51,9 +52,12 @@ export default function AdminLayout() {
         </nav>
 
         <div className="px-3 pb-5 border-t border-white/5 pt-3">
-          <Link to="/dashboard" className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/30 hover:text-white/60 hover:bg-white/5 text-xs font-medium transition-all mb-1">
-            <span>◈</span> Student view
-          </Link>
+          <div className="flex items-center justify-between px-3 py-2.5 mb-1">
+            <Link to="/dashboard" className="flex items-center gap-3 text-white/30 hover:text-white/60 text-xs font-medium transition-all">
+              <span>◈</span> Student view
+            </Link>
+            <NotificationBell theme="dark" />
+          </div>
           <button
             onClick={logout}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/25 hover:text-red-400 hover:bg-red-500/10 text-xs font-medium transition-all"

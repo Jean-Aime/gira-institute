@@ -1,13 +1,14 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import NotificationBell from '@/components/NotificationBell'
 
 const NAV = [
-  { icon: '▣',  label: 'Dashboard',    to: '/dashboard',                        internal: true  },
-  { icon: '◈',  label: 'My Courses',   to: '/my-courses',                       internal: true  },
-  { icon: '◎',  label: 'Certificates', to: '/certificates',                      internal: true  },
-  { icon: '◉',  label: 'Orders',       to: '/orders',   internal: true  },
-  { icon: '◐',  label: 'Profile',      to: '/profile',                          internal: true  },
-  { icon: '⊕',  label: 'Browse',       to: '/courses',                          internal: true  },
+  { icon: '▣',  label: 'Dashboard',    to: '/dashboard'    },
+  { icon: '◈',  label: 'My Courses',   to: '/my-courses'   },
+  { icon: '◎',  label: 'Certificates', to: '/certificates' },
+  { icon: '◉',  label: 'Orders',       to: '/orders'       },
+  { icon: '◐',  label: 'Profile',      to: '/profile'      },
+  { icon: '⊕',  label: 'Browse',       to: '/courses'      },
 ]
 
 export default function StudentSidebar() {
@@ -30,30 +31,34 @@ export default function StudentSidebar() {
 
       {/* nav */}
       <nav className="flex-1 px-3 py-5 space-y-0.5">
-        {NAV.map(({ icon, label, to, internal }) => {
-          const active = internal && pathname === to
-          const cls = `flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
-            active
-              ? 'bg-white/10 text-white'
-              : 'text-white/40 hover:text-white/80 hover:bg-white/5'
-          }`
-          return internal ? (
-            <Link key={label} to={to} className={cls}>
+        {NAV.map(({ icon, label, to }) => {
+          const active = pathname === to
+          return (
+            <Link
+              key={label}
+              to={to}
+              className={`flex items-center gap-3 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-150 ${
+                active
+                  ? 'bg-white/10 text-white'
+                  : 'text-white/40 hover:text-white/80 hover:bg-white/5'
+              }`}
+            >
               <span className={`text-base ${active ? 'text-primary-400' : ''}`}>{icon}</span>
               {label}
               {active && <span className="ml-auto w-1.5 h-1.5 rounded-full bg-primary-400" />}
             </Link>
-          ) : (
-            <a key={label} href={to} className={cls}>
-              <span className="text-base">{icon}</span>
-              {label}
-            </a>
           )
         })}
       </nav>
 
-      {/* user footer */}
-      <div className="px-3 pb-6 border-t border-white/5 pt-4">
+      {/* footer */}
+      <div className="px-3 pb-6 border-t border-white/5 pt-4 space-y-1">
+        {/* notification row */}
+        <div className="flex items-center justify-between px-4 py-2.5">
+          <span className="text-white/30 text-sm font-medium">Notifications</span>
+          <NotificationBell theme="dark" />
+        </div>
+
         <button
           onClick={logout}
           className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-white/30 hover:text-red-400 hover:bg-red-500/10 text-sm font-medium transition-all"

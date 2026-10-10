@@ -230,3 +230,34 @@ export async function fetchStudentOrders(status = '', page = 1): Promise<Student
   if (!res.ok) throw new Error('Failed to load orders')
   return res.json()
 }
+
+/* ── Notifications ─────────────────────────────────────── */
+export interface Notification {
+  id: number
+  type: 'order_approved' | 'enrollment_active' | 'course_completed' | 'welcome' | string
+  title: string
+  body: string
+  link: string
+  is_read: boolean
+  created_at: string
+}
+
+export interface NotificationsData {
+  notifications: Notification[]
+  unread: number
+}
+
+export async function fetchNotifications(): Promise<NotificationsData> {
+  const res = await fetch(`${BASE}/notifications.php`, { credentials: 'include' })
+  if (!res.ok) throw new Error('Failed')
+  return res.json()
+}
+
+export async function markNotificationsRead(ids: number[] | 'all'): Promise<void> {
+  await fetch(`${BASE}/notifications.php`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ids }),
+  })
+}
