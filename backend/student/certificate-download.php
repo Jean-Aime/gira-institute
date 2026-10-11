@@ -1,192 +1,138 @@
 <?php
-session_start();
-require_once '../includes/auth.php';
 require_once '../config/database.php';
+require_once '../includes/session.php';
 
-$auth = new Auth();
-if (!$auth->isLoggedIn()) {
-    header('Location: ../login.php');
-    exit();
+if (!isLoggedIn()) {
+    header('Location: ../login.php'); exit;
 }
 
-$database = new Database();
-$conn = $database->getConnection();
+$cert_number = trim($_GET['cert'] ?? '');
+if (!$cert_number) { header('Location: ../student/certificates.php'); exit; }
 
-$cert_id = $_GET['id'] ?? 0;
+$db   = (new Database())->getConnection();
+$stmt = $db->prepare(
+    "SELECT e.id, e.completion_date, u.full_name,
+            c.title AS course_title, c.duration, c.course_level,
+            sc.name AS category_name,
+            CONCAT('CERT-', YEAR(e.completion_date), '-', LPAD(e.id, 6, '0')) AS certificate_number
+     FROM enrollments e
+     JOIN courses c ON c.id = e.course_id
+     JOIN users   u ON u.id = e.user_id
+     LEFT JOIN service_categories sc ON sc.id = c.category_id
+     WHERE CONCAT('CERT-', YEAR(e.completion_date), '-', LPAD(e.id, 6, '0')) = ?
+       AND e.user_id = ? AND e.status = 'completed' AND e.certificate_issued = 1"
+);
+$stmt->execute([$cert_number, getUserId()]);
+$cert = $stmt->fetch(PDO::FETCH_ASSOC);
 
-// Get certificate details
-$certificate = null;
-try {
-    $query = "SELECT e.*, c.title as course_title, e.completion_date, u.full_name,
-                     CONCAT('CERT-', YEAR(e.completion_date), '-', LPAD(e.id, 6, '0')) as certificate_number,
-                     e.completion_date as issue_date
-              FROM enrollments e 
-              JOIN courses c ON e.course_id = c.id
-              JOIN users u ON e.user_id = u.id
-              WHERE e.id = ? AND e.user_id = ? AND e.status = 'completed' AND e.certificate_issued = 1";
-    $stmt = $conn->prepare($query);
-    $stmt->execute([$cert_id, $_SESSION['user_id']]);
-    $certificate = $stmt->fetch(PDO::FETCH_ASSOC);
-} catch (PDOException $e) {
-    $certificate = null;
-}
+if (!$cert) { header('Location: ../student/certificates.php'); exit; }
 
-if (!$certificate) {
-    header('Location: certificates.php');
-    exit();
-}
+$issued = date('F j, Y', strtotime($cert['completion_date']));
+$verifyUrl = (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST']
+           . '/gira-institute/backend/student/certificate-verify.php?cert=' . urlencode($cert['certificate_number']);
 
-// Simple HTML to PDF conversion (for demonstration)
-// In production, you would use a proper PDF library like TCPDF or FPDF
-
-header('Content-Type: application/pdf');
-header('Content-Disposition: attachment; filename="GIRA_Certificate_' . $certificate['certificate_number'] . '.pdf"');
-
-// For now, we'll create a simple HTML version that browsers can save as PDF
-?>
-<!DOCTYPE html>
-<html>
+header('Content-Type: text/html; charset=UTF-8');
+?><!DOCTYPE html>
+<html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Certificate - <?php echo htmlspecialchars($certificate['course_title']); ?></title>
-    <style>
-    body {
-        font-family: Arial, sans-serif;
-        margin: 0;
-        padding: 20px;
-        background: white;
-    }
-    .certificate {
-        max-width: 800px;
-        margin: 0 auto;
-        border: 3px solid #1e40af;
-        border-radius: 15px;
-        padding: 40px;
-        text-align: center;
-        position: relative;
-    }
-    .inner-border {
-        position: absolute;
-        top: 20px;
-        left: 20px;
-        right: 20px;
-        bottom: 20px;
-        border: 2px solid #059669;
-        border-radius: 10px;
-    }
-    .content {
-        position: relative;
-        z-index: 2;
-    }
-    .logo {
-        font-size: 48px;
-        color: #1e40af;
-        margin-bottom: 20px;
-    }
-    .title {
-        font-size: 36px;
-        color: #1e40af;
-        margin-bottom: 30px;
-        font-weight: bold;
-    }
-    .subtitle {
-        font-size: 18px;
-        color: #666;
-        margin-bottom: 30px;
-    }
-    .name {
-        font-size: 32px;
-        color: #059669;
-        margin-bottom: 30px;
-        font-weight: bold;
-        text-decoration: underline;
-    }
-    .course {
-        font-size: 24px;
-        color: #1e40af;
-        margin-bottom: 30px;
-        font-weight: bold;
-    }
-    .date {
-        font-size: 16px;
-        color: #666;
-        margin-bottom: 40px;
-    }
-    .footer {
-        display: flex;
-        justify-content: space-between;
-        align-items: end;
-        margin-top: 50px;
-    }
-    .signature {
-        text-align: left;
-    }
-    .seal {
-        text-align: center;
-    }
-    .issue-date {
-        text-align: right;
-    }
-    .cert-number {
-        font-size: 12px;
-        color: #999;
-        font-family: monospace;
-        margin-top: 30px;
-    }
-    </style>
+<meta charset="UTF-8">
+<title>Certificate — <?= htmlspecialchars($cert['course_title']) ?></title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  @page { size: A4 landscape; margin: 1cm; }
+  body { background: #fff; font-family: 'Georgia', serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+
+  .cert-wrap {
+    width: 100%; max-width: 900px;
+    background: #0f1117;
+    border-radius: 1.25rem;
+    padding: 3px;
+  }
+  .cert-inner {
+    background: linear-gradient(135deg, #0f1117 0%, #1a1d27 100%);
+    border-radius: calc(1.25rem - 3px);
+    padding: 3rem 4rem;
+    position: relative; overflow: hidden; text-align: center;
+  }
+  .cert-inner::before {
+    content: ''; position: absolute; top: -80px; right: -80px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(99,102,241,.18) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .cert-inner::after {
+    content: ''; position: absolute; bottom: -60px; left: -60px;
+    width: 220px; height: 220px;
+    background: radial-gradient(circle, rgba(16,185,129,.12) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .corner { position: absolute; width: 24px; height: 24px; }
+  .corner.tl { top: 16px; left: 16px; border-top: 2px solid rgba(251,191,36,.5); border-left: 2px solid rgba(251,191,36,.5); }
+  .corner.tr { top: 16px; right: 16px; border-top: 2px solid rgba(251,191,36,.5); border-right: 2px solid rgba(251,191,36,.5); }
+  .corner.bl { bottom: 16px; left: 16px; border-bottom: 2px solid rgba(251,191,36,.5); border-left: 2px solid rgba(251,191,36,.5); }
+  .corner.br { bottom: 16px; right: 16px; border-bottom: 2px solid rgba(251,191,36,.5); border-right: 2px solid rgba(251,191,36,.5); }
+
+  .cert-content { position: relative; z-index: 2; }
+  .seal {
+    width: 56px; height: 56px; border-radius: .875rem;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 1.25rem;
+    font-size: 1.25rem; font-weight: 900; color: #fff; font-family: system-ui, sans-serif;
+  }
+  .label { font-family: system-ui, sans-serif; font-size: .6rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: rgba(255,255,255,.3); margin-bottom: .4rem; }
+  .cert-title { font-size: 1.5rem; font-weight: 700; color: #fff; letter-spacing: .05em; margin-bottom: 1.75rem; }
+  .certifies { font-size: .85rem; color: rgba(255,255,255,.35); margin-bottom: .6rem; }
+  .student-name { font-size: 2rem; font-weight: 700; color: #fff; margin-bottom: .6rem; }
+  .completed-text { font-size: .85rem; color: rgba(255,255,255,.35); margin-bottom: .6rem; }
+  .course-title { font-size: 1.1rem; font-weight: 700; color: #fbbf24; margin-bottom: 2rem; line-height: 1.4; }
+  .divider { width: 60px; height: 2px; background: rgba(255,255,255,.1); margin: 0 auto 2rem; }
+  .footer-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 1.5rem; }
+  .footer-col { text-align: center; flex: 1; }
+  .sig-line { width: 120px; height: 1px; background: rgba(255,255,255,.2); margin: 0 auto .4rem; }
+  .footer-label { font-family: system-ui, sans-serif; font-size: .6rem; font-weight: 700; letter-spacing: .15em; text-transform: uppercase; color: rgba(255,255,255,.3); }
+  .footer-value { font-family: system-ui, sans-serif; font-size: .75rem; color: rgba(255,255,255,.6); margin-top: .15rem; }
+  .cert-id { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid rgba(255,255,255,.07); font-family: 'Courier New', monospace; font-size: .65rem; color: rgba(255,255,255,.2); }
+  .verify-url { font-size: .6rem; color: rgba(99,102,241,.5); margin-top: .25rem; }
+</style>
 </head>
 <body>
-    <div class="certificate">
-        <div class="inner-border"></div>
-        <div class="content">
-            <div class="logo">🏆</div>
-            
-            <h1 class="title">CERTIFICATE OF COMPLETION</h1>
-            
-            <p class="subtitle">This is to certify that</p>
-            
-            <h2 class="name"><?php echo htmlspecialchars($certificate['full_name']); ?></h2>
-            
-            <p class="subtitle">has successfully completed the course</p>
-            
-            <h3 class="course"><?php echo htmlspecialchars($certificate['course_title']); ?></h3>
-            
-            <p class="date">
-                Completed on <?php echo date('F j, Y', strtotime($certificate['completion_date'])); ?>
-            </p>
-            
-            <div class="footer">
-                <div class="signature">
-                    <div style="border-top: 2px solid #1e40af; width: 200px; margin-bottom: 10px;"></div>
-                    <p style="margin: 0; font-weight: bold; color: #1e40af;">GIRA E-Learning</p>
-                    <p style="margin: 0; font-size: 14px; color: #666;">Authorized Signature</p>
-                </div>
-                
-                <div class="seal">
-                    <div style="width: 80px; height: 80px; background: #1e40af; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 24px; font-weight: bold; margin: 0 auto 10px auto;">
-                        GIRA
-                    </div>
-                    <p style="margin: 0; font-size: 14px; color: #666;">Official Seal</p>
-                </div>
-                
-                <div class="issue-date">
-                    <div style="border-top: 2px solid #059669; width: 200px; margin-bottom: 10px;"></div>
-                    <p style="margin: 0; font-weight: bold; color: #059669;">Issue Date</p>
-                    <p style="margin: 0; font-size: 14px; color: #666;"><?php echo date('F j, Y', strtotime($certificate['issue_date'])); ?></p>
-                </div>
-            </div>
-            
-            <div class="cert-number">
-                Certificate ID: <?php echo htmlspecialchars($certificate['certificate_number']); ?>
-            </div>
+<div class="cert-wrap">
+  <div class="cert-inner">
+    <div class="corner tl"></div><div class="corner tr"></div>
+    <div class="corner bl"></div><div class="corner br"></div>
+    <div class="cert-content">
+      <div class="seal">G</div>
+      <p class="label">Global Institute of Research &amp; Advisory</p>
+      <h1 class="cert-title">Certificate of Completion</h1>
+      <p class="certifies">This certifies that</p>
+      <h2 class="student-name"><?= htmlspecialchars($cert['full_name']) ?></h2>
+      <p class="completed-text">has successfully completed</p>
+      <h3 class="course-title"><?= htmlspecialchars($cert['course_title']) ?></h3>
+      <div class="divider"></div>
+      <div class="footer-row">
+        <div class="footer-col">
+          <div class="sig-line"></div>
+          <p class="footer-label">Issued by</p>
+          <p class="footer-value">GIRA Institute</p>
         </div>
+        <div class="footer-col">
+          <div class="seal" style="width:40px;height:40px;font-size:.9rem;margin-bottom:.4rem;">G</div>
+          <p class="footer-label">Official Seal</p>
+        </div>
+        <div class="footer-col">
+          <div class="sig-line"></div>
+          <p class="footer-label">Date Issued</p>
+          <p class="footer-value"><?= $issued ?></p>
+        </div>
+      </div>
+      <div class="cert-id">
+        Certificate ID: <?= htmlspecialchars($cert['certificate_number']) ?>
+        <div class="verify-url">Verify: <?= htmlspecialchars($verifyUrl) ?></div>
+      </div>
     </div>
-
-    <script>
-    // Auto-trigger print dialog for PDF generation
-    window.onload = function() {
-        window.print();
-    }
-    </script>
+  </div>
+</div>
+<script>window.addEventListener('load', () => window.print())</script>
 </body>
 </html>
