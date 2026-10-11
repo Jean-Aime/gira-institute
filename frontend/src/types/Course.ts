@@ -28,6 +28,7 @@ export interface CourseDetailResponse {
   course: Course
   chapters: Chapter[]
   is_enrolled: boolean
+  enrollment_status: 'pending' | 'active' | 'completed' | null
 }
 
 export interface Category {

@@ -42,15 +42,17 @@ foreach ($chapters as &$ch) {
 }
 
 // Enrollment status
-$is_enrolled = false;
+$enrollment_status = null;
 if (isLoggedIn()) {
-    $stmt = $db->prepare("SELECT id FROM enrollments WHERE user_id = ? AND course_id = ? AND status = 'active'");
+    $stmt = $db->prepare("SELECT status FROM enrollments WHERE user_id = ? AND course_id = ? ORDER BY enrollment_date DESC LIMIT 1");
     $stmt->execute([getUserId(), $id]);
-    $is_enrolled = (bool)$stmt->fetch();
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    if ($row) $enrollment_status = $row['status']; // 'pending' | 'active' | 'completed'
 }
 
 echo json_encode([
-    'course'      => $course,
-    'chapters'    => $chapters,
-    'is_enrolled' => $is_enrolled,
+    'course'            => $course,
+    'chapters'          => $chapters,
+    'is_enrolled'       => $enrollment_status === 'active' || $enrollment_status === 'completed',
+    'enrollment_status' => $enrollment_status,
 ]);

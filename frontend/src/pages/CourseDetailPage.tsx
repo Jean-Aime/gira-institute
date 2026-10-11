@@ -81,7 +81,7 @@ export default function CourseDetailPage() {
 
   const [course,     setCourse]     = useState<Course | null>(null)
   const [chapters,   setChapters]   = useState<Chapter[]>([])
-  const [enrolled,   setEnrolled]   = useState(false)
+  const [enrollStatus, setEnrollStatus] = useState<'pending' | 'active' | 'completed' | null>(null)
   const [loading,    setLoading]    = useState(true)
   const [error,      setError]      = useState('')
   const [imgLoaded,  setImgLoaded]  = useState(false)
@@ -89,7 +89,11 @@ export default function CourseDetailPage() {
   useEffect(() => {
     if (!id) return
     fetchCourseDetail(Number(id))
-      .then(d => { setCourse(d.course); setChapters(d.chapters); setEnrolled(d.is_enrolled) })
+      .then(d => {
+        setCourse(d.course)
+        setChapters(d.chapters)
+        setEnrollStatus(d.enrollment_status)
+      })
       .catch(() => setError('Course not found.'))
       .finally(() => setLoading(false))
   }, [id])
@@ -250,13 +254,25 @@ export default function CourseDetailPage() {
               </div>
 
               {/* CTA */}
-              {enrolled ? (
+              {(enrollStatus === 'active' || enrollStatus === 'completed') ? (
                 <Link
                   to={`/learn/${course.id}`}
                   className="block w-full text-center bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-emerald-200 hover:shadow-emerald-300 hover:-translate-y-0.5 text-base"
                 >
                   ▶️ Continue Learning
                 </Link>
+              ) : enrollStatus === 'pending' ? (
+                <div className="space-y-3">
+                  <div className="w-full text-center bg-orange-50 border-2 border-orange-200 text-orange-700 font-bold py-4 rounded-2xl text-sm">
+                    ⏳ Awaiting payment confirmation
+                  </div>
+                  <Link
+                    to="/orders"
+                    className="block w-full text-center bg-white border border-gray-200 hover:border-gray-400 text-gray-600 font-semibold py-3 rounded-2xl text-sm transition-all"
+                  >
+                    View order status →
+                  </Link>
+                </div>
               ) : user ? (
                 <Link
                   to={`/checkout/${course.id}`}
