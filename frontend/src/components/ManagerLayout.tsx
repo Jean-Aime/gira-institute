@@ -3,6 +3,7 @@ import { useAuth } from '@/contexts/AuthContext'
 import NotificationBell from '@/components/NotificationBell'
 
 const NAV = [
+  { icon: '▣', label: 'Dashboard', to: '/manager'          },
   { icon: '◉', label: 'Orders',   to: '/manager/orders'   },
   { icon: '◎', label: 'Students', to: '/manager/students' },
 ]
@@ -28,7 +29,7 @@ export default function ManagerLayout() {
 
         <nav className="flex-1 px-3 py-4 space-y-0.5">
           {NAV.map(({ icon, label, to }) => {
-            const active = pathname === to || pathname.startsWith(to)
+            const active = to === '/manager' ? pathname === '/manager' : pathname === to || pathname.startsWith(to)
             return (
               <Link
                 key={label}

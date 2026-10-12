@@ -66,7 +66,7 @@ export default function PublicLayout() {
 
   const dashboardPath =
     user?.role === 'admin'   ? '/admin' :
-    user?.role === 'manager' ? '/manager/orders' : '/dashboard'
+    user?.role === 'manager' ? '/manager' : '/dashboard'
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
