@@ -43,6 +43,8 @@ const AdminBannersPage       = lazy(() => import('@/pages/admin/AdminBannersPage
 const AdminServicesPage           = lazy(() => import('@/pages/admin/AdminServicesPage'))
 const AdminContactMessagesPage    = lazy(() => import('@/pages/admin/AdminContactMessagesPage'))
 const AdminServiceRequestsPage    = lazy(() => import('@/pages/admin/AdminServiceRequestsPage'))
+const AdminManagersPage           = lazy(() => import('@/pages/admin/AdminManagersPage'))
+const AdminEnrollmentsPage        = lazy(() => import('@/pages/admin/AdminEnrollmentsPage'))
 const CoursePlayerPage       = lazy(() => import('@/pages/CoursePlayerPage'))
 const ManagerOrdersPage      = lazy(() => import('@/pages/manager/ManagerOrdersPage'))
 const ManagerStudentsPage    = lazy(() => import('@/pages/manager/ManagerStudentsPage'))
@@ -104,6 +106,8 @@ function App() {
               <Route path="/admin/services"          element={<AdminServicesPage />}           />
               <Route path="/admin/messages"          element={<AdminContactMessagesPage />}    />
               <Route path="/admin/service-requests" element={<AdminServiceRequestsPage />}   />
+              <Route path="/admin/managers"          element={<AdminManagersPage />}          />
+              <Route path="/admin/enrollments"       element={<AdminEnrollmentsPage />}       />
             </Route>
           </Route>
 
