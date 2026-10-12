@@ -40,7 +40,9 @@ const AdminSettingsPage      = lazy(() => import('@/pages/admin/AdminSettingsPag
 const AdminPublicationsPage  = lazy(() => import('@/pages/admin/AdminPublicationsPage'))
 const AdminTeamPage          = lazy(() => import('@/pages/admin/AdminTeamPage'))
 const AdminBannersPage       = lazy(() => import('@/pages/admin/AdminBannersPage'))
-const AdminServicesPage      = lazy(() => import('@/pages/admin/AdminServicesPage'))
+const AdminServicesPage           = lazy(() => import('@/pages/admin/AdminServicesPage'))
+const AdminContactMessagesPage    = lazy(() => import('@/pages/admin/AdminContactMessagesPage'))
+const AdminServiceRequestsPage    = lazy(() => import('@/pages/admin/AdminServiceRequestsPage'))
 const CoursePlayerPage       = lazy(() => import('@/pages/CoursePlayerPage'))
 const ManagerOrdersPage      = lazy(() => import('@/pages/manager/ManagerOrdersPage'))
 const ManagerStudentsPage    = lazy(() => import('@/pages/manager/ManagerStudentsPage'))
@@ -99,7 +101,9 @@ function App() {
               <Route path="/admin/publications"   element={<AdminPublicationsPage />}  />
               <Route path="/admin/team"           element={<AdminTeamPage />}          />
               <Route path="/admin/banners"        element={<AdminBannersPage />}       />
-              <Route path="/admin/services"       element={<AdminServicesPage />}      />
+              <Route path="/admin/services"          element={<AdminServicesPage />}           />
+              <Route path="/admin/messages"          element={<AdminContactMessagesPage />}    />
+              <Route path="/admin/service-requests" element={<AdminServiceRequestsPage />}   />
             </Route>
           </Route>
 
