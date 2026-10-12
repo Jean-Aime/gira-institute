@@ -3,13 +3,17 @@ import { useAuth } from '@/contexts/AuthContext'
 import NotificationBell from '@/components/NotificationBell'
 
 const NAV: { icon: string; label: string; to: string; external?: boolean }[] = [
-  { icon: '▣', label: 'Dashboard', to: '/admin'         },
-  { icon: '◉', label: 'Orders',    to: '/admin/orders'  },
-  { icon: '◈', label: 'Courses',   to: '/admin/courses' },
-  { icon: '◎', label: 'Students',  to: '/admin/students' },
-  { icon: '◐', label: 'Categories', to: '/admin/categories' },
-  { icon: '▦', label: 'Analytics',  to: '/admin/analytics'  },
-  { icon: '⊕', label: 'Settings',   to: '/admin/settings'   },
+  { icon: '▣', label: 'Dashboard',    to: '/admin'                  },
+  { icon: '◉', label: 'Orders',       to: '/admin/orders'           },
+  { icon: '◈', label: 'Courses',      to: '/admin/courses'          },
+  { icon: '◎', label: 'Students',     to: '/admin/students'         },
+  { icon: '◐', label: 'Categories',   to: '/admin/categories'       },
+  { icon: '◧', label: 'Services',     to: '/admin/services'         },
+  { icon: '◫', label: 'Publications', to: '/admin/publications'     },
+  { icon: '◩', label: 'Banners',      to: '/admin/banners'          },
+  { icon: '◑', label: 'Team',         to: '/admin/team'             },
+  { icon: '▦', label: 'Analytics',    to: '/admin/analytics'        },
+  { icon: '⊕', label: 'Settings',     to: '/admin/settings'         },
 ]
 
 export default function AdminLayout() {
