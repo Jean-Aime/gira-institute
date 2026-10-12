@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 
-const BASE = '/gira-institute/backend/api/admin/publications.php'
+const BASE    = '/gira-institute/backend/api/admin/publications.php'
+const BACKEND = '/gira-institute/backend'
 
 type Pub = {
   id: number; title: string; excerpt: string; content: string
@@ -8,165 +9,285 @@ type Pub = {
   featured_image: string; created_at: string
 }
 
-const CATS = ['blog','news','events','research']
-const empty = (): Partial<Pub> => ({ title:'', excerpt:'', content:'', category:'blog', author:'', is_published:1, is_featured:0 })
+const CATS = ['blog', 'news', 'events', 'research']
+const empty = (): Partial<Pub> => ({ title: '', excerpt: '', content: '', category: 'blog', author: '', is_published: 1, is_featured: 0 })
+
+function Field({ label, value, onChange, placeholder = '', textarea = false, rows = 3 }: {
+  label: string; value: string; onChange: (v: string) => void
+  placeholder?: string; textarea?: boolean; rows?: number
+}) {
+  const cls = 'w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white/80 placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-orange-500/40'
+  return (
+    <div>
+      <label className="block text-[10px] font-bold uppercase tracking-[0.15em] text-white/30 mb-1.5">{label}</label>
+      {textarea
+        ? <textarea value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} rows={rows} className={`${cls} resize-none`} />
+        : <input value={value} onChange={e => onChange(e.target.value)} placeholder={placeholder} className={cls} />
+      }
+    </div>
+  )
+}
+
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label className="flex items-center gap-3 cursor-pointer group">
+      <div
+        onClick={() => onChange(!checked)}
+        className={`w-10 h-5 rounded-full transition-all relative ${checked ? 'bg-orange-500' : 'bg-white/15'}`}
+      >
+        <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${checked ? 'left-5' : 'left-0.5'}`} />
+      </div>
+      <span className="text-sm text-white/60 group-hover:text-white/80 transition-colors">{label}</span>
+    </label>
+  )
+}
 
 export default function AdminPublicationsPage() {
-  const [pubs, setPubs]       = useState<Pub[]>([])
-  const [search, setSearch]   = useState('')
-  const [modal, setModal]     = useState(false)
+  const [pubs,    setPubs]    = useState<Pub[]>([])
+  const [loading, setLoading] = useState(true)
+  const [search,  setSearch]  = useState('')
+  const [modal,   setModal]   = useState(false)
   const [editing, setEditing] = useState<Partial<Pub>>(empty())
-  const [saving, setSaving]   = useState(false)
-  const [msg, setMsg]         = useState('')
-  const fileRef               = useRef<HTMLInputElement>(null)
+  const [saving,  setSaving]  = useState(false)
+  const [flash,   setFlash]   = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const showFlash = (type: 'ok' | 'err', text: string) => {
+    setFlash({ type, text })
+    setTimeout(() => setFlash(null), 3000)
+  }
 
   const load = async (q = '') => {
-    const r = await fetch(`${BASE}${q ? `?search=${encodeURIComponent(q)}` : ''}`, { credentials:'include' })
-    const d = await r.json()
-    setPubs(d.publications ?? [])
+    setLoading(true)
+    try {
+      const r = await fetch(`${BASE}${q ? `?search=${encodeURIComponent(q)}` : ''}`, { credentials: 'include' })
+      const d = await r.json()
+      setPubs(d.publications ?? [])
+    } finally {
+      setLoading(false)
+    }
   }
 
   useEffect(() => { load() }, [])
 
   const openAdd  = () => { setEditing(empty()); setModal(true) }
-  const openEdit = (p: Pub) => { setEditing({...p}); setModal(true) }
+  const openEdit = (p: Pub) => { setEditing({ ...p }); setModal(true) }
 
   const save = async () => {
+    if (!editing.title?.trim()) return
     setSaving(true)
     try {
       if (editing.id) {
-        await fetch(BASE, { method:'PUT', credentials:'include',
-          headers:{'Content-Type':'application/json'}, body: JSON.stringify(editing) })
+        await fetch(BASE, {
+          method: 'PUT', credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(editing),
+        })
       } else {
         const fd = new FormData()
-        Object.entries(editing).forEach(([k,v]) => fd.append(k, String(v ?? '')))
+        Object.entries(editing).forEach(([k, v]) => fd.append(k, String(v ?? '')))
         if (fileRef.current?.files?.[0]) fd.append('featured_image', fileRef.current.files[0])
-        await fetch(BASE, { method:'POST', credentials:'include', body: fd })
+        await fetch(BASE, { method: 'POST', credentials: 'include', body: fd })
       }
-      setModal(false); setMsg('Saved!'); load(search)
-    } finally { setSaving(false) }
+      setModal(false)
+      showFlash('ok', editing.id ? 'Publication updated' : 'Publication created')
+      load(search)
+    } catch {
+      showFlash('err', 'Save failed')
+    } finally {
+      setSaving(false)
+    }
   }
 
   const del = async (id: number) => {
     if (!confirm('Delete this publication?')) return
-    await fetch(`${BASE}?id=${id}`, { method:'DELETE', credentials:'include' })
-    setMsg('Deleted'); load(search)
+    await fetch(`${BASE}?id=${id}`, { method: 'DELETE', credentials: 'include' })
+    showFlash('ok', 'Publication deleted')
+    load(search)
   }
 
   return (
-    <div className="p-6 text-white">
-      <div className="flex items-center justify-between mb-6">
+    <div className="px-10 py-9">
+      {/* header */}
+      <div className="flex items-end justify-between mb-8">
         <div>
-          <h1 className="text-xl font-bold">Publications</h1>
-          <p className="text-white/40 text-sm">News, events, research &amp; blog posts</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/25 mb-1">Admin Portal</p>
+          <h1 className="text-3xl font-black text-white tracking-tight">
+            Publications<span className="text-orange-400">.</span>
+          </h1>
         </div>
-        <button onClick={openAdd} className="px-4 py-2 bg-orange-500 hover:bg-orange-600 rounded-lg text-sm font-medium transition-colors">
-          + Add Publication
+        <button
+          onClick={openAdd}
+          className="flex items-center gap-2 bg-orange-500 hover:bg-orange-400 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-colors"
+        >
+          + Add publication
         </button>
       </div>
 
-      {msg && <div className="mb-4 px-4 py-2 bg-emerald-500/20 text-emerald-400 rounded-lg text-sm">{msg}</div>}
+      {/* flash */}
+      {flash && (
+        <div className={`flex items-center gap-3 px-5 py-3.5 rounded-2xl text-sm font-medium mb-6 ${
+          flash.type === 'ok'
+            ? 'bg-emerald-500/15 border border-emerald-500/20 text-emerald-400'
+            : 'bg-red-500/15 border border-red-500/20 text-red-400'
+        }`}>
+          <span>{flash.type === 'ok' ? '✓' : '⚠'}</span>{flash.text}
+        </div>
+      )}
 
-      <input value={search} onChange={e => { setSearch(e.target.value); load(e.target.value) }}
-        placeholder="Search publications…"
-        className="w-full mb-4 bg-white/5 border border-white/10 rounded-lg px-4 py-2 text-sm text-white placeholder-white/30 focus:outline-none focus:border-orange-500/50"
-      />
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {pubs.map(p => (
-          <div key={p.id} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-            {p.featured_image
-              ? <img src={`/gira-institute/backend/${p.featured_image}`} alt="" className="w-full h-36 object-cover" />
-              : <div className="w-full h-36 bg-white/5 flex items-center justify-center text-white/20 text-3xl">📰</div>
-            }
-            <div className="p-4">
-              <div className="flex items-center gap-2 mb-2 flex-wrap">
-                <span className="text-[10px] uppercase tracking-wider text-orange-400 font-medium">{p.category}</span>
-                <span className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${p.is_published ? 'bg-emerald-500/20 text-emerald-400' : 'bg-red-500/20 text-red-400'}`}>
-                  {p.is_published ? 'Published' : 'Draft'}
-                </span>
-                {!!p.is_featured && <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 font-medium">Featured</span>}
-              </div>
-              <p className="font-semibold text-sm mb-1 line-clamp-2">{p.title}</p>
-              <p className="text-white/40 text-xs mb-3 line-clamp-2">{p.excerpt || p.content?.slice(0,80)}</p>
-              <div className="flex items-center justify-between">
-                <span className="text-white/30 text-xs">{new Date(p.created_at).toLocaleDateString()}</span>
-                <div className="flex gap-2">
-                  <button onClick={() => openEdit(p)} className="text-xs px-3 py-1 bg-white/10 hover:bg-white/20 rounded-lg transition-colors">Edit</button>
-                  <button onClick={() => del(p.id)} className="text-xs px-3 py-1 bg-red-500/20 hover:bg-red-500/30 text-red-400 rounded-lg transition-colors">Del</button>
-                </div>
-              </div>
-            </div>
-          </div>
-        ))}
-        {pubs.length === 0 && (
-          <div className="col-span-3 text-center py-16 text-white/30">
-            <div className="text-4xl mb-3">📰</div>
-            <p>No publications yet</p>
-          </div>
-        )}
+      {/* search */}
+      <div className="flex gap-3 mb-6">
+        <input
+          value={search}
+          onChange={e => { setSearch(e.target.value); load(e.target.value) }}
+          placeholder="Search publications…"
+          className="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white/70 placeholder-white/20 focus:outline-none focus:ring-2 focus:ring-orange-500/40 w-72"
+        />
+        <p className="ml-auto self-center text-[10px] font-bold uppercase tracking-widest text-white/20">
+          {loading ? 'Loading…' : `${pubs.length} publications`}
+        </p>
       </div>
 
-      {modal && (
-        <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4">
-          <div className="bg-gray-900 border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between p-6 border-b border-white/10">
-              <h2 className="font-bold">{editing.id ? 'Edit' : 'Add'} Publication</h2>
-              <button onClick={() => setModal(false)} className="text-white/40 hover:text-white text-xl">✕</button>
-            </div>
-            <div className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs text-white/50 mb-1">Title *</label>
-                <input value={editing.title??''} onChange={e => setEditing(x=>({...x,title:e.target.value}))}
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500/50" />
+      {/* grid */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {[0,1,2].map(i => (
+            <div key={i} className="bg-white/5 border border-white/8 rounded-2xl overflow-hidden animate-pulse">
+              <div className="h-36 bg-white/5" />
+              <div className="p-5 space-y-3">
+                <div className="h-4 bg-white/5 rounded-lg w-3/4" />
+                <div className="h-3 bg-white/5 rounded-lg w-1/2" />
               </div>
+            </div>
+          ))}
+        </div>
+      ) : pubs.length === 0 ? (
+        <div className="bg-white/5 border border-dashed border-white/10 rounded-2xl py-24 text-center">
+          <p className="text-4xl mb-4">📰</p>
+          <p className="text-white/25 text-sm mb-6">No publications yet</p>
+          <button
+            onClick={openAdd}
+            className="text-xs font-bold text-orange-400 hover:text-orange-300 bg-orange-500/10 hover:bg-orange-500/20 px-5 py-2.5 rounded-xl transition-colors"
+          >
+            + Add first publication
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+          {pubs.map(p => (
+            <div key={p.id} className="group bg-white/5 border border-white/8 rounded-2xl overflow-hidden hover:border-white/15 transition-colors">
+              <div className="relative h-36 overflow-hidden bg-white/3">
+                {p.featured_image
+                  ? <img src={`${BACKEND}/${p.featured_image.replace(/^\//, '')}`} alt={p.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  : <div className="w-full h-full flex items-center justify-center text-white/10 text-4xl">📰</div>
+                }
+                <div className="absolute top-3 left-3 flex gap-1.5">
+                  <span className="text-[10px] font-bold uppercase tracking-wider bg-orange-500/80 text-white px-2 py-0.5 rounded-full">
+                    {p.category}
+                  </span>
+                  {!!p.is_featured && (
+                    <span className="text-[10px] font-bold bg-primary-500/80 text-white px-2 py-0.5 rounded-full">Featured</span>
+                  )}
+                </div>
+                <span className={`absolute top-3 right-3 text-[10px] font-bold px-2.5 py-1 rounded-full ${
+                  p.is_published ? 'bg-emerald-500/90 text-white' : 'bg-white/20 text-white/60'
+                }`}>
+                  {p.is_published ? '● Published' : '○ Draft'}
+                </span>
+              </div>
+
+              <div className="p-5">
+                <h3 className="font-black text-white/85 text-sm leading-snug mb-1 line-clamp-2">{p.title}</h3>
+                {(p.excerpt || p.content) && (
+                  <p className="text-white/35 text-xs mb-3 line-clamp-2">{p.excerpt || p.content?.slice(0, 80)}</p>
+                )}
+                <div className="flex items-center justify-between mb-4">
+                  {p.author && <p className="text-white/25 text-[10px]">by {p.author}</p>}
+                  <p className="text-white/20 text-[10px] ml-auto">
+                    {new Date(p.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => openEdit(p)}
+                    className="flex-1 text-center text-[10px] font-bold py-2 rounded-lg bg-white/8 hover:bg-white/15 text-white/50 hover:text-white transition-all"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => del(p.id)}
+                    className="flex-1 text-center text-[10px] font-bold py-2 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400/60 hover:text-red-400 transition-all"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* modal */}
+      {modal && (
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-gray-900 border border-white/10 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl shadow-black/60">
+            <div className="flex items-center justify-between px-6 py-5 border-b border-white/8 sticky top-0 bg-gray-900 z-10">
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/25 mb-0.5">Admin Portal</p>
+                <h2 className="text-base font-black text-white">{editing.id ? 'Edit' : 'New'} Publication</h2>
+              </div>
+              <button onClick={() => setModal(false)} className="text-white/25 hover:text-white/70 text-lg transition-colors">✕</button>
+            </div>
+
+            <div className="p-6 space-y-4">
+              <Field label="Title *" value={editing.title ?? ''} onChange={v => setEditing(x => ({ ...x, title: v }))} placeholder="Publication title" />
+
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-white/50 mb-1">Category</label>
-                  <select value={editing.category??'blog'} onChange={e => setEditing(x=>({...x,category:e.target.value}))}
-                    className="w-full bg-gray-800 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500/50">
-                    {CATS.map(c => <option key={c} value={c}>{c.charAt(0).toUpperCase()+c.slice(1)}</option>)}
+                  <label className="block text-[10px] font-bold uppercase tracking-[0.15em] text-white/30 mb-1.5">Category</label>
+                  <select
+                    value={editing.category ?? 'blog'}
+                    onChange={e => setEditing(x => ({ ...x, category: e.target.value }))}
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white/80 focus:outline-none focus:ring-2 focus:ring-orange-500/40"
+                  >
+                    {CATS.map(c => <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>)}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-xs text-white/50 mb-1">Author</label>
-                  <input value={editing.author??''} onChange={e => setEditing(x=>({...x,author:e.target.value}))}
-                    placeholder="GIRA Team"
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500/50" />
-                </div>
+                <Field label="Author" value={editing.author ?? ''} onChange={v => setEditing(x => ({ ...x, author: v }))} placeholder="GIRA Team" />
               </div>
-              <div>
-                <label className="block text-xs text-white/50 mb-1">Excerpt</label>
-                <textarea value={editing.excerpt??''} onChange={e => setEditing(x=>({...x,excerpt:e.target.value}))} rows={2}
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500/50 resize-none" />
-              </div>
-              <div>
-                <label className="block text-xs text-white/50 mb-1">Content *</label>
-                <textarea value={editing.content??''} onChange={e => setEditing(x=>({...x,content:e.target.value}))} rows={6}
-                  className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-orange-500/50 resize-none" />
-              </div>
+
+              <Field label="Excerpt" value={editing.excerpt ?? ''} onChange={v => setEditing(x => ({ ...x, excerpt: v }))} placeholder="Short summary shown on cards…" textarea rows={2} />
+              <Field label="Content *" value={editing.content ?? ''} onChange={v => setEditing(x => ({ ...x, content: v }))} placeholder="Full article content…" textarea rows={7} />
+
               {!editing.id && (
                 <div>
-                  <label className="block text-xs text-white/50 mb-1">Featured Image</label>
-                  <input ref={fileRef} type="file" accept="image/*"
-                    className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-sm text-white/60" />
+                  <label className="block text-[10px] font-bold uppercase tracking-[0.15em] text-white/30 mb-1.5">Featured image</label>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white/50 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-orange-500/20 file:text-orange-400 hover:file:bg-orange-500/30 transition-all"
+                  />
                 </div>
               )}
-              <div className="flex gap-6">
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" checked={!!editing.is_published} onChange={e => setEditing(x=>({...x,is_published:e.target.checked?1:0}))} className="accent-orange-500" />
-                  Published
-                </label>
-                <label className="flex items-center gap-2 text-sm cursor-pointer">
-                  <input type="checkbox" checked={!!editing.is_featured} onChange={e => setEditing(x=>({...x,is_featured:e.target.checked?1:0}))} className="accent-orange-500" />
-                  Featured
-                </label>
+
+              <div className="flex gap-6 pt-1">
+                <Toggle label="Published" checked={!!editing.is_published} onChange={v => setEditing(x => ({ ...x, is_published: v ? 1 : 0 }))} />
+                <Toggle label="Featured"  checked={!!editing.is_featured}  onChange={v => setEditing(x => ({ ...x, is_featured:  v ? 1 : 0 }))} />
               </div>
             </div>
-            <div className="flex justify-end gap-3 p-6 border-t border-white/10">
-              <button onClick={() => setModal(false)} className="px-4 py-2 text-sm text-white/50 hover:text-white transition-colors">Cancel</button>
-              <button onClick={save} disabled={saving} className="px-5 py-2 bg-orange-500 hover:bg-orange-600 disabled:opacity-50 rounded-lg text-sm font-medium transition-colors">
-                {saving ? 'Saving…' : 'Save'}
+
+            <div className="flex justify-end gap-3 px-6 py-5 border-t border-white/8 sticky bottom-0 bg-gray-900">
+              <button onClick={() => setModal(false)} className="px-5 py-2.5 text-sm text-white/40 hover:text-white/70 transition-colors">
+                Cancel
+              </button>
+              <button
+                onClick={save}
+                disabled={saving || !editing.title?.trim()}
+                className="flex items-center gap-2 bg-orange-500 hover:bg-orange-400 disabled:bg-orange-900 disabled:cursor-not-allowed text-white text-sm font-bold px-6 py-2.5 rounded-xl transition-colors"
+              >
+                {saving && <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
+                {saving ? 'Saving…' : editing.id ? 'Save changes' : 'Create publication'}
               </button>
             </div>
           </div>
