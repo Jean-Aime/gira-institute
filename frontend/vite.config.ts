@@ -75,6 +75,7 @@ export default defineConfig({
             './src/pages/admin/AdminOrdersPage',
           ],
           'pages-manager': [
+            './src/pages/manager/ManagerDashboardPage',
             './src/pages/manager/ManagerOrdersPage',
             './src/pages/manager/ManagerStudentsPage',
           ],

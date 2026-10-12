@@ -57,7 +57,7 @@ export default function NotFoundPage() {
           </>
         ) : isManager ? (
           <>
-            <Link to="/manager/orders" className="bg-teal-500 hover:bg-teal-400 text-white text-sm font-bold px-6 py-3 rounded-xl transition-colors">
+            <Link to="/manager" className="bg-teal-500 hover:bg-teal-400 text-white text-sm font-bold px-6 py-3 rounded-xl transition-colors">
               ← Manager portal
             </Link>
             <Link to="/courses" className="bg-white/5 hover:bg-white/10 text-white/60 text-sm font-bold px-6 py-3 rounded-xl transition-colors border border-white/10">

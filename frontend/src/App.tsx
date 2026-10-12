@@ -78,11 +78,13 @@ function App() {
           <Route path="/search"              element={<SearchPage />}           />
           <Route path="/services/detail/:id" element={<ServiceDetailPage />}    />
           <Route path="/services/:id"        element={<ServiceCategoryPage />}  />
-          <Route path="/courses"             element={<CoursesPage />}          />
           <Route path="/courses/:id"         element={<CourseDetailPage />}     />
           <Route path="/login"               element={<LoginPage />}            />
           <Route path="/register"            element={<RegisterPage />}         />
         </Route>
+
+        {/* CoursesPage has its own internal nav — rendered outside PublicLayout */}
+        <Route path="/courses" element={<CoursesPage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route element={<StudentLayout />}>
