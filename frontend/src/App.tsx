@@ -6,7 +6,13 @@ import ManagerRoute    from '@/components/ManagerRoute'
 import StudentLayout   from '@/components/StudentLayout'
 import AdminLayout     from '@/components/AdminLayout'
 import ManagerLayout   from '@/components/ManagerLayout'
+import PublicLayout    from '@/components/PublicLayout'
 
+const HomePage           = lazy(() => import('@/pages/public/HomePage'))
+const AboutPage          = lazy(() => import('@/pages/public/AboutPage'))
+const ContactPage        = lazy(() => import('@/pages/public/ContactPage'))
+const ServicesPage       = lazy(() => import('@/pages/public/ServicesPage'))
+const PublicationsPage   = lazy(() => import('@/pages/public/PublicationsPage'))
 const CoursesPage        = lazy(() => import('@/pages/CoursesPage'))
 const CourseDetailPage   = lazy(() => import('@/pages/CourseDetailPage'))
 const LoginPage          = lazy(() => import('@/pages/LoginPage'))
@@ -42,11 +48,18 @@ function App() {
   return (
     <Suspense fallback={<PageSpinner />}>
       <Routes>
-        <Route path="/"            element={<CoursesPage />}      />
-        <Route path="/courses"     element={<CoursesPage />}      />
-        <Route path="/courses/:id" element={<CourseDetailPage />} />
-        <Route path="/login"       element={<LoginPage />}        />
-        <Route path="/register"    element={<RegisterPage />}     />
+        {/* Public pages with shared navbar/footer */}
+        <Route element={<PublicLayout />}>
+          <Route path="/"             element={<HomePage />}         />
+          <Route path="/about"        element={<AboutPage />}        />
+          <Route path="/contact"      element={<ContactPage />}      />
+          <Route path="/services"     element={<ServicesPage />}     />
+          <Route path="/publications" element={<PublicationsPage />} />
+          <Route path="/courses"      element={<CoursesPage />}      />
+          <Route path="/courses/:id"  element={<CourseDetailPage />} />
+          <Route path="/login"        element={<LoginPage />}        />
+          <Route path="/register"     element={<RegisterPage />}     />
+        </Route>
 
         <Route element={<ProtectedRoute />}>
           <Route element={<StudentLayout />}>
