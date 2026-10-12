@@ -1,0 +1,24 @@
+[05-Mar-2026 07:43:45 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function isLoggedIn() in /home/elohrhaw/gira-institute.com/ajax/enroll.php:8
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/ajax/enroll.php on line 8
+[05-Mar-2026 07:43:52 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function isLoggedIn() in /home/elohrhaw/gira-institute.com/ajax/submit_quiz.php:7
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/ajax/submit_quiz.php on line 7
+[15-Mar-2026 04:19:31 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function isLoggedIn() in /home/elohrhaw/gira-institute.com/ajax/enroll.php:8
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/ajax/enroll.php on line 8
+[15-Mar-2026 04:19:38 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function isLoggedIn() in /home/elohrhaw/gira-institute.com/ajax/submit_quiz.php:7
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/ajax/submit_quiz.php on line 7
+[10-May-2026 00:42:27 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function isLoggedIn() in /home/elohrhaw/gira-institute.com/ajax/enroll.php:8
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/ajax/enroll.php on line 8
+[10-May-2026 00:42:34 UTC] PHP Fatal error:  Uncaught Error: Call to undefined function isLoggedIn() in /home/elohrhaw/gira-institute.com/ajax/submit_quiz.php:7
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/ajax/submit_quiz.php on line 7

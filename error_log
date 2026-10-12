@@ -51,3 +51,31 @@
 [13-Feb-2026 18:27:05 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
 [13-Feb-2026 18:27:05 UTC] PHP Warning:  Trying to access array offset on value of type bool in /home/elohrhaw/gira-institute.com/includes/email.php on line 32
 [13-Feb-2026 18:27:05 UTC] Email Error: Invalid address:  (From): 
+[24-Feb-2026 14:23:21 UTC] PHP Fatal error:  Uncaught Error: Call to a member function prepare() on null in /home/elohrhaw/gira-institute.com/index.php:18
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/index.php on line 18
+[23-Mar-2026 20:15:18 UTC] PHP Warning:  require_once(/home/elohrhaw/gira-institute.com/includes/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/elohrhaw/gira-institute.com/includes/email.php on line 2
+[23-Mar-2026 20:15:18 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/elohrhaw/gira-institute.com/includes/../vendor/autoload.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/elohrhaw/gira-institute.com/includes/email.php:2
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/checkout.php(4): require_once()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/includes/email.php on line 2
+[23-Mar-2026 20:15:21 UTC] PHP Warning:  require_once(/home/elohrhaw/gira-institute.com/includes/../vendor/autoload.php): Failed to open stream: No such file or directory in /home/elohrhaw/gira-institute.com/includes/email.php on line 2
+[23-Mar-2026 20:15:21 UTC] PHP Fatal error:  Uncaught Error: Failed opening required '/home/elohrhaw/gira-institute.com/includes/../vendor/autoload.php' (include_path='.:/opt/alt/php81/usr/share/pear:/opt/alt/php81/usr/share/php:/usr/share/pear:/usr/share/php') in /home/elohrhaw/gira-institute.com/includes/email.php:2
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/checkout.php(4): require_once()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/includes/email.php on line 2
+[15-Jun-2026 23:42:15 UTC] PHP Fatal error:  Uncaught Error: Call to a member function prepare() on null in /home/elohrhaw/gira-institute.com/index.php:18
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/index.php on line 18
+[15-Jun-2026 23:42:15 UTC] PHP Fatal error:  Uncaught Error: Call to a member function prepare() on null in /home/elohrhaw/gira-institute.com/index.php:18
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/index.php on line 18
+[15-Jun-2026 23:42:16 UTC] PHP Fatal error:  Uncaught Error: Call to a member function prepare() on null in /home/elohrhaw/gira-institute.com/index.php:18
+Stack trace:
+#0 {main}
+  thrown in /home/elohrhaw/gira-institute.com/index.php on line 18

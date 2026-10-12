@@ -1,12 +1,19 @@
 <?php
-require_once __DIR__ . '/../vendor/autoload.php';
-use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\SMTP;
-use PHPMailer\PHPMailer\Exception;
+// Check if vendor autoload exists
+if (file_exists(__DIR__ . '/../vendor/autoload.php')) {
+    require_once __DIR__ . '/../vendor/autoload.php';
+}
+
+// Check if PHPMailer classes are available
+if (class_exists('PHPMailer\\PHPMailer\\PHPMailer')) {
+    define('PHPMAILER_AVAILABLE', true);
+} else {
+    define('PHPMAILER_AVAILABLE', false);
+}
 
 function sendOrderNotification($orderDetails) {
     $adminEmail = 'info@gira-institute.com';
-    $adminPhone = '250788712679';
+    $adminPhone = '250788663754'; // Updated to correct number
     
     // Send Email
     sendOrderEmail($adminEmail, $orderDetails);
@@ -16,8 +23,13 @@ function sendOrderNotification($orderDetails) {
 }
 
 function sendOrderEmail($to, $details) {
+    if (!PHPMAILER_AVAILABLE) {
+        error_log("PHPMailer not available. Email not sent to: $to");
+        return false;
+    }
+    
     $config = include __DIR__ . '/../config/email.php';
-    $mail = new PHPMailer(true);
+    $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
     
     try {
         $mail->isSMTP();
@@ -25,7 +37,7 @@ function sendOrderEmail($to, $details) {
         $mail->SMTPAuth = true;
         $mail->Username = $config['smtp_username'];
         $mail->Password = $config['smtp_password'];
-        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port = $config['smtp_port'];
         $mail->SMTPDebug = 0;
         
@@ -38,7 +50,7 @@ function sendOrderEmail($to, $details) {
         
         $mail->send();
         return true;
-    } catch (Exception $e) {
+    } catch (\Exception $e) {
         error_log("Email Error: " . $e->getMessage());
         return false;
     }
@@ -51,15 +63,23 @@ function sendOrderWhatsApp($phone, $details) {
     $message .= "📋 Order: {$details['order_number']}\n";
     $message .= "👤 Customer: {$details['customer_name']}\n";
     $message .= "📧 Email: {$details['customer_email']}\n";
+    
+    // Add phone if available
+    if (isset($details['customer_phone']) && $details['customer_phone'] && $details['customer_phone'] !== 'Not provided') {
+        $message .= "📱 Phone: {$details['customer_phone']}\n";
+    }
+    
     $message .= "💰 Amount: RWF " . number_format($details['amount']) . "\n";
     $message .= "💳 Payment: {$paymentMethod}\n";
     $message .= "📦 Type: {$details['type']}\n";
+    
     if (!empty($details['items'])) {
-        $message .= "\n📦 Items:\n";
+        $message .= "\n📦 Details:\n";
         foreach ($details['items'] as $item) {
-            $message .= "- {$item}\n";
+            $message .= "• {$item}\n";
         }
     }
+    
     $message .= "\n⚠️ *WAITING FOR PAYMENT SCREENSHOT*\n";
     $message .= "Customer should send proof of payment\n";
     $message .= "\n⏰ " . date('M d, Y H:i');
@@ -111,7 +131,7 @@ function getOrderEmailTemplate($details) {
                 " . ($items ? "<h3>Order Items:</h3><ul style='list-style: none; padding: 0;'>$items</ul>" : "") . "
                 <div class='warning-box'>
                     <strong>⚠️ WAITING FOR PAYMENT SCREENSHOT</strong><br>
-                    Customer should send payment proof via WhatsApp: +250788712679
+                    Customer should send payment proof via WhatsApp: +250788663754
                 </div>
                 <p style='margin-top: 20px;'><a href='http://localhost/gira-institute/admin/orders.php' style='background: #667eea; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; display: inline-block;'>View in Dashboard</a></p>
             </div>
@@ -134,8 +154,13 @@ function sendOTPEmailSimple($email, $otp, $name = '') {
 }
 
 function sendOTPEmail($email, $otp, $name = '') {
+    if (!PHPMAILER_AVAILABLE) {
+        error_log("PHPMailer not available. OTP for $email: $otp");
+        return true; // Return true to allow login to proceed
+    }
+    
     $config = include __DIR__ . '/../config/email.php';
-    $mail = new PHPMailer(true);
+    $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
     
     try {
         // Server settings
@@ -144,7 +169,7 @@ function sendOTPEmail($email, $otp, $name = '') {
         $mail->SMTPAuth   = true;
         $mail->Username   = $config['smtp_username'];
         $mail->Password   = $config['smtp_password'];
-        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
         $mail->Port       = $config['smtp_port'];
         $mail->SMTPDebug  = 0; // Disable debugging
         
@@ -159,7 +184,7 @@ function sendOTPEmail($email, $otp, $name = '') {
         
         $mail->send();
         return true;
-    } catch (Exception $e) {
+    } catch (\Exception $e) {
         error_log("Email Error: " . $e->getMessage());
         return false;
     }

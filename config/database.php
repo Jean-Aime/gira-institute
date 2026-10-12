@@ -1,7 +1,7 @@
 <?php
 class Database {
     private $host = "localhost";
-    private $db_name = "elohrhaw_gira_elearning";
+    private $db_name = "gira_elearning";
     private $username = "root";
     private $password = "";
     public $conn;

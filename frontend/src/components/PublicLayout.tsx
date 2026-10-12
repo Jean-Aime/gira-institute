@@ -3,29 +3,35 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 
 const NAV_LINKS = [
-  { to: '/',            label: 'Home'         },
-  { to: '/about',       label: 'About'        },
-  { to: '/services',    label: 'Services'     },
-  { to: '/courses',     label: 'Training'     },
-  { to: '/publications',label: 'Publications' },
-  { to: '/contact',     label: 'Contact'      },
+  { to: '/',             label: 'Home'         },
+  { to: '/about',        label: 'About'        },
+  { to: '/focus-areas',  label: 'Focus Areas'  },
+  { to: '/services',     label: 'Services'     },
+  { to: '/courses',      label: 'Training'     },
+  { to: '/products',     label: 'Products'     },
+  { to: '/publications', label: 'Publications' },
+  { to: '/contact',      label: 'Contact'      },
 ]
 
 const SOCIAL = [
-  { href: 'https://www.linkedin.com/in/gira-company-b44a1239a', icon: 'in',  label: 'LinkedIn'   },
-  { href: 'https://x.com/Girainstitute1',                        icon: '𝕏',  label: 'X'          },
-  { href: 'https://www.facebook.com/share/17ZAk1cN64/',          icon: 'f',   label: 'Facebook'   },
-  { href: 'https://www.youtube.com/@globalaffairstv251',          icon: '▶',  label: 'YouTube'    },
-  { href: 'https://www.instagram.com/globalaffairstv251',         icon: '◎',  label: 'Instagram'  },
+  { href: 'https://www.linkedin.com/in/gira-company-b44a1239a', label: 'LinkedIn',   icon: 'in' },
+  { href: 'https://x.com/Girainstitute1',                        label: 'X',          icon: '𝕏'  },
+  { href: 'https://www.facebook.com/share/17ZAk1cN64/',          label: 'Facebook',   icon: 'f'  },
+  { href: 'https://www.youtube.com/@globalaffairstv251',          label: 'YouTube',    icon: '▶'  },
+  { href: 'https://www.instagram.com/globalaffairstv251',         label: 'Instagram',  icon: '◎'  },
+  { href: 'https://www.tiktok.com/@girasportv',                   label: 'TikTok',     icon: '♪'  },
 ]
 
 export default function PublicLayout() {
-  const { user, logout } = useAuth()
-  const location         = useLocation()
-  const navigate         = useNavigate()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [scrolled,  setScrolled] = useState(false)
-  const menuRef = useRef<HTMLDivElement>(null)
+  const { user, logout }  = useAuth()
+  const location          = useLocation()
+  const navigate          = useNavigate()
+  const [menuOpen,   setMenuOpen]   = useState(false)
+  const [scrolled,   setScrolled]   = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [searchVal,  setSearchVal]  = useState('')
+  const menuRef   = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)
@@ -33,7 +39,7 @@ export default function PublicLayout() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  useEffect(() => { setMenuOpen(false) }, [location.pathname])
+  useEffect(() => { setMenuOpen(false); setSearchOpen(false) }, [location.pathname])
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -43,24 +49,36 @@ export default function PublicLayout() {
     return () => document.removeEventListener('mousedown', handler)
   }, [])
 
-  const handleLogout = async () => {
-    await logout()
-    navigate('/')
+  useEffect(() => {
+    if (searchOpen) setTimeout(() => searchRef.current?.focus(), 50)
+  }, [searchOpen])
+
+  const handleLogout = async () => { await logout(); navigate('/') }
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (searchVal.trim()) {
+      navigate(`/search?q=${encodeURIComponent(searchVal.trim())}`)
+      setSearchOpen(false)
+      setSearchVal('')
+    }
   }
 
-  const dashboardPath = user?.role === 'admin' ? '/admin' : user?.role === 'manager' ? '/manager/orders' : '/dashboard'
+  const dashboardPath =
+    user?.role === 'admin'   ? '/admin' :
+    user?.role === 'manager' ? '/manager/orders' : '/dashboard'
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
 
-      {/* ── Top bar ── */}
-      <div className="bg-gray-950 text-white/50 text-[11px] py-2 hidden sm:block">
+      {/* ── Top info bar ── */}
+      <div className="bg-gray-950 text-white/40 text-[11px] py-2 hidden sm:block">
         <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
           <span>Global Institute of Research &amp; Advisory — Kigali, Rwanda</span>
           <div className="flex items-center gap-4">
-            <a href="mailto:info@gira-institute.com" className="hover:text-white/80 transition-colors">info@gira-institute.com</a>
-            <span>|</span>
-            <a href="tel:+250788663754" className="hover:text-white/80 transition-colors">+250 788 663 754</a>
+            <a href="mailto:info@gira-institute.com" className="hover:text-white/70 transition-colors">info@gira-institute.com</a>
+            <span className="text-white/20">|</span>
+            <a href="tel:+250788663754" className="hover:text-white/70 transition-colors">+250 788 663 754</a>
           </div>
         </div>
       </div>
@@ -68,31 +86,27 @@ export default function PublicLayout() {
       {/* ── Main nav ── */}
       <header className={`sticky top-0 z-50 transition-all duration-300 ${scrolled ? 'bg-gray-950/95 backdrop-blur-md shadow-xl shadow-black/20' : 'bg-gray-950'}`}>
         <div className="max-w-7xl mx-auto px-6">
-          <div className="flex items-center justify-between h-16">
+          <div className="flex items-center justify-between h-14 gap-3">
 
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-3 shrink-0">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center font-black text-white text-sm shadow-lg shadow-amber-900/40">
+            <Link to="/" className="flex items-center gap-2.5 shrink-0">
+              <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center font-black text-white text-sm shadow-lg shadow-amber-900/40">
                 G
               </div>
               <div className="hidden sm:block">
                 <p className="text-white font-black text-sm leading-none">GIRA</p>
-                <p className="text-white/30 text-[10px] leading-none mt-0.5 tracking-wider">INSTITUTE</p>
+                <p className="text-white/25 text-[9px] leading-none mt-0.5 tracking-widest">INSTITUTE</p>
               </div>
             </Link>
 
-            {/* Desktop nav */}
-            <nav className="hidden lg:flex items-center gap-1">
+            {/* Desktop nav — all 8 links */}
+            <nav className="hidden xl:flex items-center gap-0.5 flex-1 justify-center">
               {NAV_LINKS.map(({ to, label }) => {
                 const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to)
                 return (
-                  <Link
-                    key={to}
-                    to={to}
-                    className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition-all ${
-                      active
-                        ? 'bg-white/10 text-white'
-                        : 'text-white/55 hover:text-white hover:bg-white/8'
+                  <Link key={to} to={to}
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all whitespace-nowrap ${
+                      active ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white hover:bg-white/8'
                     }`}
                   >
                     {label}
@@ -101,71 +115,107 @@ export default function PublicLayout() {
               })}
             </nav>
 
-            {/* Auth buttons */}
-            <div className="hidden lg:flex items-center gap-2">
+            {/* Right side: search + auth */}
+            <div className="hidden xl:flex items-center gap-1.5 shrink-0">
+              {searchOpen ? (
+                <form onSubmit={handleSearch} className="flex items-center gap-1">
+                  <input
+                    ref={searchRef}
+                    type="text" value={searchVal} onChange={e => setSearchVal(e.target.value)}
+                    placeholder="Search…"
+                    className="bg-white/10 border border-white/15 rounded-xl px-3 py-1.5 text-white placeholder-white/30 text-xs w-40 focus:outline-none focus:border-primary-400 transition-all"
+                  />
+                  <button type="button" onClick={() => { setSearchOpen(false); setSearchVal('') }}
+                    className="text-white/30 hover:text-white/60 text-base px-1 transition-colors">×</button>
+                </form>
+              ) : (
+                <button onClick={() => setSearchOpen(true)}
+                  className="text-white/40 hover:text-white/70 p-1.5 rounded-lg hover:bg-white/8 transition-all text-sm" title="Search">
+                  🔍
+                </button>
+              )}
+
               {user ? (
                 <>
-                  <Link
-                    to={dashboardPath}
-                    className="text-white/60 hover:text-white text-sm font-semibold px-3.5 py-2 rounded-lg hover:bg-white/8 transition-all"
-                  >
+                  <Link to={dashboardPath}
+                    className="text-white/55 hover:text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg hover:bg-white/8 transition-all">
                     {user.role === 'admin' ? 'Admin' : user.role === 'manager' ? 'Manager' : 'My Learning'}
                   </Link>
-                  <button
-                    onClick={handleLogout}
-                    className="text-white/40 hover:text-white/70 text-sm font-semibold px-3.5 py-2 rounded-lg hover:bg-white/8 transition-all"
-                  >
+                  <button onClick={handleLogout}
+                    className="text-white/35 hover:text-white/60 text-[11px] font-semibold px-2.5 py-1.5 rounded-lg hover:bg-white/8 transition-all">
                     Logout
                   </button>
                 </>
               ) : (
                 <>
-                  <Link to="/login"    className="text-white/60 hover:text-white text-sm font-semibold px-3.5 py-2 rounded-lg hover:bg-white/8 transition-all">Login</Link>
-                  <Link to="/register" className="bg-primary-500 hover:bg-primary-400 text-white text-sm font-bold px-4 py-2 rounded-xl transition-colors shadow-lg shadow-primary-900/30">Join Now</Link>
+                  <Link to="/login"
+                    className="text-white/55 hover:text-white text-[11px] font-semibold px-2.5 py-1.5 rounded-lg hover:bg-white/8 transition-all">
+                    Login
+                  </Link>
+                  <Link to="/register"
+                    className="bg-primary-500 hover:bg-primary-400 text-white text-[11px] font-bold px-3.5 py-1.5 rounded-xl transition-colors shadow-lg shadow-primary-900/30">
+                    Join Now
+                  </Link>
                 </>
               )}
             </div>
 
-            {/* Mobile hamburger */}
-            <button
-              onClick={() => setMenuOpen(v => !v)}
-              className="lg:hidden flex flex-col gap-1.5 p-2 text-white/60 hover:text-white transition-colors"
-              aria-label="Toggle menu"
-            >
-              <span className={`block w-5 h-0.5 bg-current transition-all duration-200 ${menuOpen ? 'rotate-45 translate-y-2' : ''}`} />
-              <span className={`block w-5 h-0.5 bg-current transition-all duration-200 ${menuOpen ? 'opacity-0' : ''}`} />
-              <span className={`block w-5 h-0.5 bg-current transition-all duration-200 ${menuOpen ? '-rotate-45 -translate-y-2' : ''}`} />
-            </button>
+            {/* Mobile: search icon + hamburger */}
+            <div className="xl:hidden flex items-center gap-2">
+              <button onClick={() => setSearchOpen(v => !v)}
+                className="text-white/40 hover:text-white/70 p-1.5 text-sm transition-colors">🔍</button>
+              <button onClick={() => setMenuOpen(v => !v)}
+                className="flex flex-col gap-1.5 p-1.5 text-white/60 hover:text-white transition-colors" aria-label="Toggle menu">
+                <span className={`block w-5 h-0.5 bg-current transition-all duration-200 ${menuOpen ? 'rotate-45 translate-y-2' : ''}`} />
+                <span className={`block w-5 h-0.5 bg-current transition-all duration-200 ${menuOpen ? 'opacity-0' : ''}`} />
+                <span className={`block w-5 h-0.5 bg-current transition-all duration-200 ${menuOpen ? '-rotate-45 -translate-y-2' : ''}`} />
+              </button>
+            </div>
           </div>
+
+          {/* Mobile search bar */}
+          {searchOpen && (
+            <div className="xl:hidden pb-3">
+              <form onSubmit={handleSearch} className="flex gap-2">
+                <input
+                  ref={searchRef}
+                  type="text" value={searchVal} onChange={e => setSearchVal(e.target.value)}
+                  placeholder="Search courses, services…"
+                  className="flex-1 bg-white/10 border border-white/15 rounded-xl px-3 py-2 text-white placeholder-white/30 text-xs focus:outline-none focus:border-primary-400 transition-all"
+                />
+                <button type="submit" className="bg-primary-500 hover:bg-primary-400 text-white text-xs font-bold px-4 py-2 rounded-xl transition-colors">Go</button>
+              </form>
+            </div>
+          )}
         </div>
 
         {/* Mobile menu */}
         {menuOpen && (
-          <div ref={menuRef} className="lg:hidden bg-gray-900 border-t border-white/5 px-6 py-4 space-y-1">
-            {NAV_LINKS.map(({ to, label }) => {
-              const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to)
-              return (
-                <Link
-                  key={to}
-                  to={to}
-                  className={`block px-4 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                    active ? 'bg-white/10 text-white' : 'text-white/55 hover:text-white hover:bg-white/8'
-                  }`}
-                >
-                  {label}
-                </Link>
-              )
-            })}
+          <div ref={menuRef} className="xl:hidden bg-gray-900 border-t border-white/5 px-6 py-4">
+            <div className="grid grid-cols-2 gap-1 mb-3">
+              {NAV_LINKS.map(({ to, label }) => {
+                const active = to === '/' ? location.pathname === '/' : location.pathname.startsWith(to)
+                return (
+                  <Link key={to} to={to}
+                    className={`block px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
+                      active ? 'bg-white/10 text-white' : 'text-white/50 hover:text-white hover:bg-white/8'
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                )
+              })}
+            </div>
             <div className="pt-3 border-t border-white/5 flex gap-2">
               {user ? (
                 <>
-                  <Link to={dashboardPath} className="flex-1 text-center bg-white/10 text-white text-sm font-bold py-2.5 rounded-xl">Dashboard</Link>
-                  <button onClick={handleLogout} className="flex-1 text-center bg-white/5 text-white/50 text-sm font-bold py-2.5 rounded-xl">Logout</button>
+                  <Link to={dashboardPath} className="flex-1 text-center bg-white/10 text-white text-xs font-bold py-2.5 rounded-xl">Dashboard</Link>
+                  <button onClick={handleLogout} className="flex-1 text-center bg-white/5 text-white/50 text-xs font-bold py-2.5 rounded-xl">Logout</button>
                 </>
               ) : (
                 <>
-                  <Link to="/login"    className="flex-1 text-center bg-white/10 text-white text-sm font-bold py-2.5 rounded-xl">Login</Link>
-                  <Link to="/register" className="flex-1 text-center bg-primary-500 text-white text-sm font-bold py-2.5 rounded-xl">Join Now</Link>
+                  <Link to="/login"    className="flex-1 text-center bg-white/10 text-white text-xs font-bold py-2.5 rounded-xl">Login</Link>
+                  <Link to="/register" className="flex-1 text-center bg-primary-500 text-white text-xs font-bold py-2.5 rounded-xl">Join Now</Link>
                 </>
               )}
             </div>
@@ -189,40 +239,39 @@ export default function PublicLayout() {
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center font-black text-white text-sm">G</div>
                 <div>
                   <p className="text-white font-black text-base leading-none">GIRA Institute</p>
-                  <p className="text-white/30 text-[10px] mt-0.5 tracking-wider">GLOBAL INSTITUTE OF RESEARCH &amp; ADVISORY</p>
+                  <p className="text-white/25 text-[9px] mt-0.5 tracking-widest uppercase">Global Institute of Research &amp; Advisory</p>
                 </div>
               </div>
-              <p className="text-white/40 text-sm leading-relaxed mb-5 max-w-xs">
+              <p className="text-white/35 text-sm leading-relaxed mb-5 max-w-xs">
                 Empowering excellence through innovative research and strategic solutions across Africa and beyond.
               </p>
-              <div className="space-y-2 text-sm text-white/40 mb-5">
+              <div className="space-y-1.5 text-sm text-white/35 mb-5">
                 <p>✉ info@gira-institute.com</p>
                 <p>☎ +250 788 663 754</p>
                 <p>⌖ Kicukiro, Kigali, Rwanda</p>
               </div>
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 {SOCIAL.map(s => (
                   <a key={s.label} href={s.href} target="_blank" rel="noreferrer"
-                    className="w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/50 hover:text-white text-xs font-bold transition-all"
-                    title={s.label}
-                  >
+                    className="w-8 h-8 rounded-lg bg-white/8 hover:bg-white/15 flex items-center justify-center text-white/45 hover:text-white text-xs font-bold transition-all"
+                    title={s.label}>
                     {s.icon}
                   </a>
                 ))}
               </div>
             </div>
 
-            {/* Links */}
+            {/* Link columns */}
             {[
-              { title: 'Learning', links: [['Training', '/courses'], ['Publications', '/publications'], ['My Courses', '/my-courses'], ['Certificates', '/certificates']] },
-              { title: 'Services', links: [['Academic Writing', '/services'], ['Research & Data', '/services'], ['Consulting', '/services'], ['Training Programs', '/services']] },
-              { title: 'Company',  links: [['About GIRA', '/about'], ['Contact Us', '/contact'], ['Services', '/services'], ['Privacy Policy', '#']] },
+              { title: 'Learning',  links: [['Training', '/courses'], ['Publications', '/publications'], ['My Courses', '/my-courses'], ['Certificates', '/certificates']] },
+              { title: 'Services',  links: [['Focus Areas', '/focus-areas'], ['All Services', '/services'], ['Products', '/products'], ['Consulting', '/services']] },
+              { title: 'Company',   links: [['About GIRA', '/about'], ['Contact Us', '/contact'], ['Privacy Policy', '/privacy-policy'], ['Search', '/search']] },
             ].map(col => (
               <div key={col.title}>
-                <h4 className="text-white/80 font-bold text-xs uppercase tracking-[0.15em] mb-4">{col.title}</h4>
+                <h4 className="text-white/70 font-bold text-[10px] uppercase tracking-[0.15em] mb-4">{col.title}</h4>
                 <div className="space-y-2.5">
                   {col.links.map(([label, to]) => (
-                    <Link key={label} to={to} className="block text-white/40 hover:text-white/70 text-sm transition-colors">{label}</Link>
+                    <Link key={label} to={to} className="block text-white/35 hover:text-white/65 text-sm transition-colors">{label}</Link>
                   ))}
                 </div>
               </div>
@@ -231,12 +280,12 @@ export default function PublicLayout() {
         </div>
 
         <div className="border-t border-white/5">
-          <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-white/25">
+          <div className="max-w-7xl mx-auto px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-white/20">
             <p>© {new Date().getFullYear()} Global Institute of Research &amp; Advisory. All rights reserved.</p>
             <div className="flex gap-4">
-              <a href="#" className="hover:text-white/50 transition-colors">Privacy</a>
-              <a href="#" className="hover:text-white/50 transition-colors">Terms</a>
-              <a href="#" className="hover:text-white/50 transition-colors">Cookies</a>
+              <Link to="/privacy-policy" className="hover:text-white/45 transition-colors">Privacy</Link>
+              <a href="#" className="hover:text-white/45 transition-colors">Terms</a>
+              <a href="#" className="hover:text-white/45 transition-colors">Cookies</a>
             </div>
           </div>
         </div>

@@ -109,6 +109,25 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* ── Banners ── */}
+      {data?.banners && data.banners.length > 0 && (
+        <section className="bg-white py-6 overflow-hidden">
+          <div className="relative">
+            <div className="flex gap-4 animate-[scroll_30s_linear_infinite] w-max px-6">
+              {[...data.banners, ...data.banners, ...data.banners].map((b, i) => {
+                const img = b.image_path ? (b.image_path.startsWith('http') ? b.image_path : `${BACKEND}/${b.image_path.replace(/^\//, '')}`) : null
+                const inner = img
+                  ? <img src={img} alt={b.title} className="h-20 w-auto object-contain rounded-xl" />
+                  : <div className="h-20 px-6 bg-gray-50 rounded-xl flex flex-col items-center justify-center border border-gray-100"><p className="font-bold text-gray-700 text-sm">{b.title}</p>{b.subtitle && <p className="text-gray-400 text-xs">{b.subtitle}</p>}</div>
+                return b.link_url
+                  ? <a key={i} href={b.link_url} target="_blank" rel="noreferrer" className="shrink-0 hover:opacity-80 transition-opacity">{inner}</a>
+                  : <div key={i} className="shrink-0">{inner}</div>
+              })}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ── Categories ── */}
       {categories.length > 0 && (
         <section className="bg-[#f5f4f0] py-16">

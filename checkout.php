@@ -41,16 +41,65 @@ if ($course_id) {
         exit();
     }
 } elseif ($order_id) {
-    $stmt = $conn->prepare("SELECT o.*, s.name as service_name, s.description as service_description 
+    $stmt = $conn->prepare("SELECT o.*, s.name as service_name, s.description as service_description,
+                           sr.title as request_title, sr.description as request_description, 
+                           sr.requirements, sr.urgency, sr.deadline
                            FROM orders o 
-                           LEFT JOIN services s ON o.service_id = s.id 
-                           WHERE o.id = ? AND o.user_id = ? AND o.payment_status = 'pending'");
+                           LEFT JOIN services s ON o.service_id = s.id
+                           LEFT JOIN service_requests sr ON sr.service_id = o.service_id AND sr.user_id = o.user_id
+                           WHERE o.id = ? AND o.user_id = ?
+                           ORDER BY sr.created_at DESC LIMIT 1");
     $stmt->execute([$order_id, $_SESSION['user_id']]);
     $service_order = $stmt->fetch(PDO::FETCH_ASSOC);
     
     if (!$service_order) {
         header('Location: services.php');
         exit();
+    }
+    
+    // Send WhatsApp notification immediately when order page is loaded
+    // Only send once per order (check if already notified)
+    if (!isset($_SESSION['order_notified_' . $order_id])) {
+        // Get user details
+        $stmt = $conn->prepare("SELECT full_name, email, phone FROM users WHERE id = ?");
+        $stmt->execute([$_SESSION['user_id']]);
+        $user = $stmt->fetch(PDO::FETCH_ASSOC);
+        
+        // Prepare detailed service request info
+        $serviceDetails = [];
+        $serviceDetails[] = "Service: " . $service_order['service_name'];
+        if ($service_order['request_title']) {
+            $serviceDetails[] = "Request: " . $service_order['request_title'];
+        }
+        if ($service_order['requirements']) {
+            $serviceDetails[] = "Requirements: " . substr($service_order['requirements'], 0, 200);
+        }
+        if ($service_order['urgency']) {
+            $serviceDetails[] = "Urgency: " . ucfirst($service_order['urgency']);
+        }
+        if ($service_order['deadline']) {
+            $serviceDetails[] = "Deadline: " . date('M j, Y', strtotime($service_order['deadline']));
+        }
+        
+        // Send notification
+        $whatsappUrl = sendOrderNotification([
+            'order_number' => $service_order['invoice_number'] ?? 'ORD-' . $order_id,
+            'customer_name' => $user['full_name'],
+            'customer_email' => $user['email'],
+            'customer_phone' => $user['phone'] ?? 'Not provided',
+            'amount' => $service_order['amount'],
+            'type' => 'Service Request',
+            'payment_method' => 'Pending',
+            'items' => $serviceDetails
+        ]);
+        
+        // Mark as notified
+        $_SESSION['order_notified_' . $order_id] = true;
+        $_SESSION['whatsapp_notify'] = $whatsappUrl;
+        $_SESSION['service_details'] = $serviceDetails; // Store for payment confirmation
+        
+        // Auto-open WhatsApp
+        echo "<script>window.open('$whatsappUrl', '_blank');</script>";
     }
 }
 
@@ -213,6 +262,20 @@ if ($_POST && isset($_POST['place_order'])) {
                 else echo 'Checkout';
                 ?>
             </h1>
+            
+            <?php if (isset($_SESSION['whatsapp_notify']) && !isset($success)): ?>
+            <div style="background: #d1fae5; padding: 1.5rem; border-radius: 8px; margin-bottom: 2rem; border-left: 4px solid #059669;">
+                <p style="margin: 0; color: #065f46; font-weight: 600;">
+                    <i class="fab fa-whatsapp"></i> <strong>Order Notification Sent!</strong>
+                </p>
+                <p style="margin: 0.5rem 0 0 0; color: #065f46;">
+                    WhatsApp notification has been sent to admin (+250788663754). Your order is recorded in the system.
+                </p>
+                <p style="margin: 0.5rem 0 0 0; color: #065f46; font-size: 0.9rem;">
+                    Didn't open WhatsApp? <a href="<?php echo $_SESSION['whatsapp_notify']; ?>" target="_blank" style="color: #059669; text-decoration: underline; font-weight: 600;">Click here to open</a>
+                </p>
+            </div>
+            <?php endif; ?>
             
             <?php if (isset($success)): ?>
             <div class="alert alert-success">

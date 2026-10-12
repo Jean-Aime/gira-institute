@@ -94,6 +94,6 @@
 </footer>
 
 <!-- Analytics Tracking -->
-<script src="assets/js/analytics.js"></script>
+<script src="/gira/assets/js/analytics-tracker.js"></script>
 <!-- Cookie Consent Script -->
 <script src="assets/js/cookies.js"></script>

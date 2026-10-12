@@ -13,6 +13,11 @@ const AboutPage          = lazy(() => import('@/pages/public/AboutPage'))
 const ContactPage        = lazy(() => import('@/pages/public/ContactPage'))
 const ServicesPage       = lazy(() => import('@/pages/public/ServicesPage'))
 const PublicationsPage   = lazy(() => import('@/pages/public/PublicationsPage'))
+const FocusAreasPage     = lazy(() => import('@/pages/public/FocusAreasPage'))
+const ProductsPage       = lazy(() => import('@/pages/public/ProductsPage'))
+const PrivacyPolicyPage  = lazy(() => import('@/pages/public/PrivacyPolicyPage'))
+const PublicationDetailPage = lazy(() => import('@/pages/public/PublicationDetailPage'))
+const SearchPage         = lazy(() => import('@/pages/public/SearchPage'))
 const CoursesPage        = lazy(() => import('@/pages/CoursesPage'))
 const CourseDetailPage   = lazy(() => import('@/pages/CourseDetailPage'))
 const LoginPage          = lazy(() => import('@/pages/LoginPage'))
@@ -50,15 +55,20 @@ function App() {
       <Routes>
         {/* Public pages with shared navbar/footer */}
         <Route element={<PublicLayout />}>
-          <Route path="/"             element={<HomePage />}         />
-          <Route path="/about"        element={<AboutPage />}        />
-          <Route path="/contact"      element={<ContactPage />}      />
-          <Route path="/services"     element={<ServicesPage />}     />
-          <Route path="/publications" element={<PublicationsPage />} />
-          <Route path="/courses"      element={<CoursesPage />}      />
-          <Route path="/courses/:id"  element={<CourseDetailPage />} />
-          <Route path="/login"        element={<LoginPage />}        />
-          <Route path="/register"     element={<RegisterPage />}     />
+          <Route path="/"                    element={<HomePage />}             />
+          <Route path="/about"               element={<AboutPage />}            />
+          <Route path="/focus-areas"         element={<FocusAreasPage />}       />
+          <Route path="/contact"             element={<ContactPage />}          />
+          <Route path="/services"            element={<ServicesPage />}         />
+          <Route path="/products"            element={<ProductsPage />}         />
+          <Route path="/publications"        element={<PublicationsPage />}     />
+          <Route path="/publications/:id"    element={<PublicationDetailPage />}/>
+          <Route path="/privacy-policy"      element={<PrivacyPolicyPage />}    />
+          <Route path="/search"              element={<SearchPage />}           />
+          <Route path="/courses"             element={<CoursesPage />}          />
+          <Route path="/courses/:id"         element={<CourseDetailPage />}     />
+          <Route path="/login"               element={<LoginPage />}            />
+          <Route path="/register"            element={<RegisterPage />}         />
         </Route>
 
         <Route element={<ProtectedRoute />}>

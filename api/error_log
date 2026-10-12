@@ -232,3 +232,336 @@ Stack trace:
 #0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
 #1 {main}
   thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:02 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:03 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:04 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:04 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:06 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:06 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:07 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:08 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:08 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:09 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:10 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:10 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:11 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:13 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:15 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:15 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:15 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:18 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:18 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:18 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:14:21 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:03 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:03 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:03 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:03 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:06 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:07 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:08 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:08 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:09 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:09 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[16-Mar-2026 10:15:18 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[23-Mar-2026 20:13:05 UTC] PHP Warning:  Undefined array key "user_type" in /home/elohrhaw/gira-institute.com/api/chat_check.php on line 16
+[23-Mar-2026 20:13:08 UTC] PHP Warning:  Undefined array key "user_type" in /home/elohrhaw/gira-institute.com/api/chat_check.php on line 16
+[31-Mar-2026 08:27:15 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[31-Mar-2026 08:27:39 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[10-Apr-2026 12:31:14 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[10-Apr-2026 12:31:14 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[10-Apr-2026 12:31:16 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[28-May-2026 10:12:06 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[28-May-2026 10:12:07 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[28-May-2026 10:12:08 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[28-May-2026 10:12:09 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[28-May-2026 10:12:11 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[28-May-2026 10:12:11 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[28-May-2026 10:12:12 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[28-Jun-2026 13:43:37 UTC] PHP Warning:  Undefined array key "user_type" in /home/elohrhaw/gira-institute.com/api/chat_check.php on line 16
+[29-Jun-2026 11:29:01 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[29-Jun-2026 11:29:04 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[29-Jun-2026 11:29:04 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:33 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:35 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:35 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:36 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:37 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:38 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:39 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:41 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:41 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:42 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:47 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[19-Jul-2026 21:20:47 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[08-Oct-2026 18:56:49 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[08-Oct-2026 18:56:49 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[08-Oct-2026 18:56:49 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[08-Oct-2026 18:56:51 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[08-Oct-2026 18:56:53 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[08-Oct-2026 18:56:53 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21
+[08-Oct-2026 18:56:54 UTC] PHP Fatal error:  Uncaught PDOException: SQLSTATE[42S22]: Column not found: 1054 Unknown column 'title' in 'SELECT' in /home/elohrhaw/gira-institute.com/api/search.php:21
+Stack trace:
+#0 /home/elohrhaw/gira-institute.com/api/search.php(21): PDOStatement->execute()
+#1 {main}
+  thrown in /home/elohrhaw/gira-institute.com/api/search.php on line 21

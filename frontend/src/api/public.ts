@@ -71,3 +71,33 @@ export async function fetchPublications(category = '', search = ''): Promise<Pub
   if (!res.ok) throw new Error('Failed')
   return res.json()
 }
+
+export interface PublicationDetail extends Publication {
+  content: string
+  attachment_path: string | null
+  views_count: number
+}
+export interface PublicationDetailData {
+  publication: PublicationDetail
+  images: string[]
+  related: { id: number; title: string; featured_image: string | null; category: string; created_at: string }[]
+}
+export async function fetchPublicationDetail(id: number): Promise<PublicationDetailData> {
+  const res = await fetch(`${BASE}/publication-detail.php?id=${id}`)
+  if (!res.ok) throw new Error('Publication not found')
+  return res.json()
+}
+
+export interface SearchCourse {
+  id: number; title: string; description: string | null; price: number
+  image_url: string | null; course_level: string | null; category_name: string | null; student_count: number
+}
+export interface SearchService {
+  id: number; name: string; description: string | null; base_price: number; category_name: string | null
+}
+export interface SearchData { courses: SearchCourse[]; services: SearchService[]; query: string }
+export async function fetchSearch(q: string): Promise<SearchData> {
+  const res = await fetch(`${BASE}/search.php?q=${encodeURIComponent(q)}`)
+  if (!res.ok) throw new Error('Search failed')
+  return res.json()
+}
