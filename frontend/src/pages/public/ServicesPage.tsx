@@ -95,7 +95,7 @@ export default function ServicesPage() {
               {categories.map(cat => (
                 <Link
                   key={cat.id}
-                  to="/contact"
+                  to={`/services/${cat.id}`}
                   className="group bg-white rounded-2xl p-6 border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
                 >
                   <div className="w-12 h-12 rounded-xl bg-gray-900 group-hover:bg-primary-500 text-white flex items-center justify-center font-black text-sm mb-4 transition-colors">

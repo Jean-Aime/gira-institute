@@ -101,3 +101,33 @@ export async function fetchSearch(q: string): Promise<SearchData> {
   if (!res.ok) throw new Error('Search failed')
   return res.json()
 }
+
+export interface ServiceItem {
+  id: number; name: string; subservice_name: string | null; description: string
+  base_price: number; price_range_min: number | null; price_range_max: number | null
+  pricing_unit: string | null; duration: string | null; delivery_method: string | null
+  features: string[]
+}
+export interface ServiceCategoryData {
+  category: ServiceCategory & { display_order?: number }
+  services: ServiceItem[]
+}
+export async function fetchServiceCategory(id: number, search = '', price = ''): Promise<ServiceCategoryData> {
+  const q = new URLSearchParams({ id: String(id) })
+  if (search) q.set('search', search)
+  if (price)  q.set('price', price)
+  const res = await fetch(`${BASE}/service-category.php?${q}`)
+  if (!res.ok) throw new Error('Not found')
+  return res.json()
+}
+
+export interface ServiceDetail extends ServiceItem {
+  detailed_description: string | null; requirements: string | null
+  pricing_notes: string | null; category_name: string
+}
+export interface ServiceDetailData { service: ServiceDetail }
+export async function fetchServiceDetail(id: number): Promise<ServiceDetailData> {
+  const res = await fetch(`${BASE}/service-detail.php?id=${id}`)
+  if (!res.ok) throw new Error('Not found')
+  return res.json()
+}
