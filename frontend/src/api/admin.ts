@@ -122,6 +122,7 @@ export interface AdminCourseDetail {
   target_audience: string | null
   learning_objectives: string | null
   is_active: number
+  image_url: string | null
 }
 
 export interface CourseContentData {
@@ -147,13 +148,24 @@ export async function createCourse(data: Partial<AdminCourseDetail>): Promise<{ 
   return r.json()
 }
 
-export async function updateCourse(data: Partial<AdminCourseDetail> & { id: number }): Promise<void> {
-  const r = await fetch(`${BASE}/courses.php`, {
-    ...opts, method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
-  })
+export async function updateCourse(
+  data: Partial<AdminCourseDetail> & { id: number },
+  imageFile?: File | null,
+): Promise<{ image_url?: string | null }> {
+  let body: BodyInit
+  let headers: HeadersInit | undefined
+  if (imageFile) {
+    const fd = new FormData()
+    Object.entries(data).forEach(([k, v]) => v != null && fd.append(k, String(v)))
+    fd.append('course_image', imageFile)
+    body = fd
+  } else {
+    body = JSON.stringify(data)
+    headers = { 'Content-Type': 'application/json' }
+  }
+  const r = await fetch(`${BASE}/courses.php`, { ...opts, method: 'PUT', headers, body })
   if (!r.ok) throw new Error('Failed to update course')
+  return r.json()
 }
 
 export async function toggleCourse(id: number): Promise<void> {

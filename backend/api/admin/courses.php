@@ -25,23 +25,51 @@ if ($_SERVER['REQUEST_METHOD'] === 'DELETE') {
 
 // ── PUT — update course ───────────────────────────────────────────────────────
 if ($_SERVER['REQUEST_METHOD'] === 'PUT') {
-    $b  = json_decode(file_get_contents('php://input'), true);
+    // Support both JSON body and multipart/form-data (for image upload)
+    $isMultipart = isset($_POST['id']);
+    $b  = $isMultipart ? $_POST : json_decode(file_get_contents('php://input'), true);
     $id = (int)($b['id'] ?? 0);
     if (!$id) { http_response_code(400); echo json_encode(['error'=>'Missing id']); exit; }
 
-    $conn->prepare(
-        "UPDATE courses SET title=?,description=?,detailed_description=?,category_id=?,
-         price=?,duration=?,course_level=?,delivery_mode=?,prerequisites=?,
-         target_audience=?,learning_objectives=?,updated_at=NOW()
-         WHERE id=?"
-    )->execute([
+    $imageSql = '';
+    $imageVal = null;
+    if ($isMultipart && isset($_FILES['course_image']) && $_FILES['course_image']['error'] === UPLOAD_ERR_OK) {
+        $ext     = strtolower(pathinfo($_FILES['course_image']['name'], PATHINFO_EXTENSION));
+        $allowed = ['jpg','jpeg','png','webp','gif'];
+        if (in_array($ext, $allowed)) {
+            $uploadDir = __DIR__ . '/../../uploads/courses/';
+            if (!is_dir($uploadDir)) mkdir($uploadDir, 0755, true);
+            $filename  = 'course_' . $id . '_' . time() . '.' . $ext;
+            if (move_uploaded_file($_FILES['course_image']['tmp_name'], $uploadDir . $filename)) {
+                $imageSql = ', image_url=?';
+                $imageVal = 'uploads/courses/' . $filename;
+            }
+        }
+    }
+
+    $params = [
         $b['title'], $b['description'], $b['detailed_description']??'',
         $b['category_id']??null, $b['price'], $b['duration'],
         $b['course_level'], $b['delivery_mode'],
         $b['prerequisites']??'', $b['target_audience']??'',
-        $b['learning_objectives']??'', $id,
-    ]);
-    echo json_encode(['ok'=>true]); exit;
+        $b['learning_objectives']??'',
+    ];
+    if ($imageVal) $params[] = $imageVal;
+    $params[] = $id;
+
+    $conn->prepare(
+        "UPDATE courses SET title=?,description=?,detailed_description=?,category_id=?,
+         price=?,duration=?,course_level=?,delivery_mode=?,prerequisites=?,
+         target_audience=?,learning_objectives=?$imageSql,updated_at=NOW()
+         WHERE id=?"
+    )->execute($params);
+
+    $row = $conn->prepare("SELECT image_url FROM courses WHERE id=?")->execute([$id])
+        ? $conn->prepare("SELECT image_url FROM courses WHERE id=?") : null;
+    if ($row) { $row->execute([$id]); $img = $row->fetchColumn(); }
+    else $img = null;
+
+    echo json_encode(['ok' => true, 'image_url' => $img ?? null]); exit;
 }
 
 // ── POST — create course ──────────────────────────────────────────────────────

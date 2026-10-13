@@ -29,7 +29,7 @@ export default function LoginPage() {
       if (user.role === 'admin') {
         navigate('/admin')
       } else if (user.role === 'manager') {
-        navigate('/manager/orders')
+        navigate('/manager')
       } else {
         navigate('/dashboard')
       }

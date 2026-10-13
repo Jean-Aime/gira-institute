@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
   fetchCourseContent, updateCourse,
@@ -6,6 +6,8 @@ import {
   createLesson, updateLesson, deleteLesson,
 } from '@/api/admin'
 import type { CourseContentData, AdminLesson, AdminChapter, AdminCourseDetail } from '@/api/admin'
+
+const BACKEND = '/gira-institute/backend'
 
 function Field({ label, value, onChange, type = 'text', placeholder = '', textarea = false, rows = 3 }: {
   label: string; value: string; onChange: (v: string) => void
@@ -185,6 +187,9 @@ export default function AdminCourseBuilderPage() {
   const [saving, setSaving] = useState(false)
   const [flash,  setFlash]  = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [imageFile,    setImageFile]    = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const imageRef = useRef<HTMLInputElement>(null)
 
   const showFlash = (msg: string) => { setFlash(msg); setTimeout(() => setFlash(null), 3000) }
 
@@ -204,6 +209,7 @@ export default function AdminCourseBuilderPage() {
           prerequisites:        d.course.prerequisites        ?? '',
           target_audience:      d.course.target_audience      ?? '',
           learning_objectives:  d.course.learning_objectives  ?? '',
+          image_url:            d.course.image_url            ?? null,
         })
       })
       .catch(e => setError(e.message))
@@ -213,7 +219,15 @@ export default function AdminCourseBuilderPage() {
 
   const handleSaveMeta    = async () => {
     setSaving(true)
-    try { await updateCourse({ id: courseId, ...form }); showFlash('Saved ✓') }
+    try {
+      const res = await updateCourse({ id: courseId, ...form }, imageFile)
+      if (res.image_url !== undefined) {
+        setForm(f => ({ ...f, image_url: res.image_url ?? null }))
+        setImageFile(null)
+        setImagePreview(null)
+      }
+      showFlash('Saved ✓')
+    }
     catch { showFlash('Save failed') }
     finally { setSaving(false) }
   }
@@ -280,6 +294,36 @@ export default function AdminCourseBuilderPage() {
                 options={[{value:'online',label:'Online'},{value:'in-person',label:'In-Person'},{value:'hybrid',label:'Hybrid'}]} />
             </div>
             <Sel label="Category" value={String(form.category_id ?? '')} onChange={v => set('category_id', parseInt(v))} options={cats} />
+          </div>
+          <div className="bg-white/5 border border-white/8 rounded-2xl p-6 space-y-4">
+            <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/25">Course image</p>
+            {(imagePreview ?? (form.image_url ? `${BACKEND}/${form.image_url.replace(/^\//, '')}` : null)) && (
+              <div className="relative rounded-xl overflow-hidden h-36 bg-white/5">
+                <img
+                  src={imagePreview ?? `${BACKEND}/${form.image_url!.replace(/^\//, '')}`}
+                  alt="Course"
+                  className="w-full h-full object-cover"
+                />
+                <button
+                  onClick={() => { setImageFile(null); setImagePreview(null); if (imageRef.current) imageRef.current.value = '' }}
+                  className="absolute top-2 right-2 w-6 h-6 rounded-full bg-black/60 text-white/70 hover:text-white text-xs flex items-center justify-center transition-colors"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+            <input
+              ref={imageRef}
+              type="file"
+              accept="image/*"
+              onChange={e => {
+                const f = e.target.files?.[0] ?? null
+                setImageFile(f)
+                setImagePreview(f ? URL.createObjectURL(f) : null)
+              }}
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white/50 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-orange-500/20 file:text-orange-400 hover:file:bg-orange-500/30 transition-all"
+            />
+            <p className="text-white/20 text-[10px]">Recommended: 1280×720px (16:9). Shown on course cards and detail page.</p>
           </div>
           <div className="bg-white/5 border border-white/8 rounded-2xl p-6 space-y-4">
             <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/25">Additional info</p>
