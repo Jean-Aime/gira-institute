@@ -23,6 +23,7 @@ const NAV: { icon: string; label: string; to: string; external?: boolean }[] = [
   { icon: '◈', label: 'Resources',     to: '/admin/resources'         },
   { icon: '◉', label: 'Zoom',          to: '/admin/zoom'              },
   { icon: '◎', label: 'Svc Payments',  to: '/admin/service-payments'  },
+  { icon: '✉', label: 'Chat',           to: '/admin/chat'              },
 ]
 
 export default function AdminLayout() {

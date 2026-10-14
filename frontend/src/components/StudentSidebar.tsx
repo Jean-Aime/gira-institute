@@ -8,6 +8,7 @@ const NAV = [
   { icon: '◎',  label: 'My Services',  to: '/my-services'  },
   { icon: '◈',  label: 'Resources',    to: '/resources'    },
   { icon: '▶',  label: 'Zoom Classes', to: '/zoom-classes' },
+  { icon: '✉',  label: 'Chat',         to: '/chat'         },
   { icon: '◎',  label: 'Certificates', to: '/certificates' },
   { icon: '◉',  label: 'Orders',       to: '/orders'       },
   { icon: '◐',  label: 'Profile',      to: '/profile'      },

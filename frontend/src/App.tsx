@@ -49,6 +49,7 @@ const AdminManagersPage           = lazy(() => import('@/pages/admin/AdminManage
 const AdminEnrollmentsPage        = lazy(() => import('@/pages/admin/AdminEnrollmentsPage'))
 const AdminProductsPage           = lazy(() => import('@/pages/admin/AdminProductsPage'))
 const AdminVideosPage             = lazy(() => import('@/pages/admin/AdminVideosPage'))
+const AdminChatPage               = lazy(() => import('@/pages/admin/AdminChatPage'))
 const AdminResourcesPage          = lazy(() => import('@/pages/admin/AdminResourcesPage'))
 const AdminZoomSchedulerPage      = lazy(() => import('@/pages/admin/AdminZoomSchedulerPage'))
 const AdminServicePaymentsPage    = lazy(() => import('@/pages/admin/AdminServicePaymentsPage'))
@@ -60,6 +61,7 @@ const MyServicesPage         = lazy(() => import('@/pages/student/MyServicesPage
 const StudentResourcesPage   = lazy(() => import('@/pages/student/StudentResourcesPage'))
 const StudentZoomClassesPage = lazy(() => import('@/pages/student/StudentZoomClassesPage'))
 const StudentInvoicePage     = lazy(() => import('@/pages/student/StudentInvoicePage'))
+const StudentChatPage        = lazy(() => import('@/pages/student/StudentChatPage'))
 
 function PageSpinner() {
   return (
@@ -102,6 +104,7 @@ function App() {
             <Route path="/my-services"  element={<MyServicesPage />}    />
             <Route path="/resources"    element={<StudentResourcesPage />} />
             <Route path="/zoom-classes" element={<StudentZoomClassesPage />} />
+            <Route path="/chat"         element={<StudentChatPage />}   />
             <Route path="/profile"      element={<ProfilePage />}       />
             <Route path="/certificates" element={<CertificatesPage />}  />
             <Route path="/orders"       element={<StudentOrdersPage />} />
@@ -133,6 +136,7 @@ function App() {
               <Route path="/admin/resources"          element={<AdminResourcesPage />}         />
               <Route path="/admin/zoom"               element={<AdminZoomSchedulerPage />}     />
               <Route path="/admin/service-payments"   element={<AdminServicePaymentsPage />}   />
+              <Route path="/admin/chat"               element={<AdminChatPage />}              />
             </Route>
           </Route>
 
