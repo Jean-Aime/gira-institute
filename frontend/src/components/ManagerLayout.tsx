@@ -3,9 +3,12 @@ import { useAuth } from '@/contexts/AuthContext'
 import NotificationBell from '@/components/NotificationBell'
 
 const NAV = [
-  { icon: '▣', label: 'Dashboard', to: '/manager'          },
-  { icon: '◉', label: 'Orders',   to: '/manager/orders'   },
-  { icon: '◎', label: 'Students', to: '/manager/students' },
+  { icon: '▣', label: 'Dashboard',   to: '/manager'               },
+  { icon: '◉', label: 'Orders',      to: '/manager/orders'        },
+  { icon: '◎', label: 'Students',    to: '/manager/students'      },
+  { icon: '◪', label: 'Enrollments', to: '/manager/enrollments'   },
+  { icon: '▦', label: 'Analytics',   to: '/manager/analytics'     },
+  { icon: '✉', label: 'Chat',        to: '/manager/chat'          },
 ]
 
 export default function ManagerLayout() {

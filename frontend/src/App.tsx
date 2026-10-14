@@ -54,9 +54,12 @@ const AdminResourcesPage          = lazy(() => import('@/pages/admin/AdminResour
 const AdminZoomSchedulerPage      = lazy(() => import('@/pages/admin/AdminZoomSchedulerPage'))
 const AdminServicePaymentsPage    = lazy(() => import('@/pages/admin/AdminServicePaymentsPage'))
 const CoursePlayerPage       = lazy(() => import('@/pages/CoursePlayerPage'))
-const ManagerDashboardPage   = lazy(() => import('@/pages/manager/ManagerDashboardPage'))
-const ManagerOrdersPage      = lazy(() => import('@/pages/manager/ManagerOrdersPage'))
-const ManagerStudentsPage    = lazy(() => import('@/pages/manager/ManagerStudentsPage'))
+const ManagerDashboardPage      = lazy(() => import('@/pages/manager/ManagerDashboardPage'))
+const ManagerOrdersPage         = lazy(() => import('@/pages/manager/ManagerOrdersPage'))
+const ManagerStudentsPage       = lazy(() => import('@/pages/manager/ManagerStudentsPage'))
+const ManagerEnrollmentsPage    = lazy(() => import('@/pages/manager/ManagerEnrollmentsPage'))
+const ManagerAnalyticsPage      = lazy(() => import('@/pages/manager/ManagerAnalyticsPage'))
+const ManagerChatPage           = lazy(() => import('@/pages/manager/ManagerChatPage'))
 const MyServicesPage         = lazy(() => import('@/pages/student/MyServicesPage'))
 const StudentResourcesPage   = lazy(() => import('@/pages/student/StudentResourcesPage'))
 const StudentZoomClassesPage = lazy(() => import('@/pages/student/StudentZoomClassesPage'))
@@ -142,9 +145,12 @@ function App() {
 
           <Route element={<ManagerRoute />}>
             <Route element={<ManagerLayout />}>
-              <Route path="/manager"          element={<ManagerDashboardPage />} />
-              <Route path="/manager/orders"   element={<ManagerOrdersPage />}   />
-              <Route path="/manager/students" element={<ManagerStudentsPage />} />
+              <Route path="/manager"               element={<ManagerDashboardPage />}   />
+              <Route path="/manager/orders"         element={<ManagerOrdersPage />}      />
+              <Route path="/manager/students"       element={<ManagerStudentsPage />}    />
+              <Route path="/manager/enrollments"    element={<ManagerEnrollmentsPage />} />
+              <Route path="/manager/analytics"      element={<ManagerAnalyticsPage />}   />
+              <Route path="/manager/chat"           element={<ManagerChatPage />}        />
             </Route>
           </Route>
         </Route>
