@@ -18,7 +18,11 @@ const NAV: { icon: string; label: string; to: string; external?: boolean }[] = [
   { icon: '◮', label: 'Svc Requests', to: '/admin/service-requests' },
   { icon: '◪', label: 'Enrollments',  to: '/admin/enrollments'      },
   { icon: '◭', label: 'Managers',     to: '/admin/managers'         },
-  { icon: '◫', label: 'Products',     to: '/admin/products'         },
+  { icon: '◫', label: 'Products',      to: '/admin/products'          },
+  { icon: '▶', label: 'Videos',        to: '/admin/videos'            },
+  { icon: '◈', label: 'Resources',     to: '/admin/resources'         },
+  { icon: '◉', label: 'Zoom',          to: '/admin/zoom'              },
+  { icon: '◎', label: 'Svc Payments',  to: '/admin/service-payments'  },
 ]
 
 export default function AdminLayout() {

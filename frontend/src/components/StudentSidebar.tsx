@@ -6,6 +6,8 @@ const NAV = [
   { icon: '▣',  label: 'Dashboard',    to: '/dashboard'    },
   { icon: '◈',  label: 'My Courses',   to: '/my-courses'   },
   { icon: '◎',  label: 'My Services',  to: '/my-services'  },
+  { icon: '◈',  label: 'Resources',    to: '/resources'    },
+  { icon: '▶',  label: 'Zoom Classes', to: '/zoom-classes' },
   { icon: '◎',  label: 'Certificates', to: '/certificates' },
   { icon: '◉',  label: 'Orders',       to: '/orders'       },
   { icon: '◐',  label: 'Profile',      to: '/profile'      },

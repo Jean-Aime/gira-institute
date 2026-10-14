@@ -48,11 +48,18 @@ const AdminServiceRequestsPage    = lazy(() => import('@/pages/admin/AdminServic
 const AdminManagersPage           = lazy(() => import('@/pages/admin/AdminManagersPage'))
 const AdminEnrollmentsPage        = lazy(() => import('@/pages/admin/AdminEnrollmentsPage'))
 const AdminProductsPage           = lazy(() => import('@/pages/admin/AdminProductsPage'))
+const AdminVideosPage             = lazy(() => import('@/pages/admin/AdminVideosPage'))
+const AdminResourcesPage          = lazy(() => import('@/pages/admin/AdminResourcesPage'))
+const AdminZoomSchedulerPage      = lazy(() => import('@/pages/admin/AdminZoomSchedulerPage'))
+const AdminServicePaymentsPage    = lazy(() => import('@/pages/admin/AdminServicePaymentsPage'))
 const CoursePlayerPage       = lazy(() => import('@/pages/CoursePlayerPage'))
 const ManagerDashboardPage   = lazy(() => import('@/pages/manager/ManagerDashboardPage'))
 const ManagerOrdersPage      = lazy(() => import('@/pages/manager/ManagerOrdersPage'))
 const ManagerStudentsPage    = lazy(() => import('@/pages/manager/ManagerStudentsPage'))
 const MyServicesPage         = lazy(() => import('@/pages/student/MyServicesPage'))
+const StudentResourcesPage   = lazy(() => import('@/pages/student/StudentResourcesPage'))
+const StudentZoomClassesPage = lazy(() => import('@/pages/student/StudentZoomClassesPage'))
+const StudentInvoicePage     = lazy(() => import('@/pages/student/StudentInvoicePage'))
 
 function PageSpinner() {
   return (
@@ -93,11 +100,14 @@ function App() {
             <Route path="/dashboard"    element={<DashboardPage />}     />
             <Route path="/my-courses"   element={<MyCoursesPage />}     />
             <Route path="/my-services"  element={<MyServicesPage />}    />
+            <Route path="/resources"    element={<StudentResourcesPage />} />
+            <Route path="/zoom-classes" element={<StudentZoomClassesPage />} />
             <Route path="/profile"      element={<ProfilePage />}       />
             <Route path="/certificates" element={<CertificatesPage />}  />
             <Route path="/orders"       element={<StudentOrdersPage />} />
           </Route>
           <Route path="/checkout/:id"    element={<CheckoutPage />}     />
+          <Route path="/invoice/:id"     element={<StudentInvoicePage />} />
           <Route path="/learn/:courseId" element={<CoursePlayerPage />} />
 
           <Route element={<AdminRoute />}>
@@ -119,6 +129,10 @@ function App() {
               <Route path="/admin/managers"          element={<AdminManagersPage />}          />
               <Route path="/admin/enrollments"       element={<AdminEnrollmentsPage />}       />
               <Route path="/admin/products"           element={<AdminProductsPage />}          />
+              <Route path="/admin/videos"             element={<AdminVideosPage />}            />
+              <Route path="/admin/resources"          element={<AdminResourcesPage />}         />
+              <Route path="/admin/zoom"               element={<AdminZoomSchedulerPage />}     />
+              <Route path="/admin/service-payments"   element={<AdminServicePaymentsPage />}   />
             </Route>
           </Route>
 
