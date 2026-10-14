@@ -58,7 +58,7 @@ function ChapterRow({ ch, index }: { ch: Chapter; index: number }) {
 /* ── skeleton ─────────────────────────────────────────────── */
 function Skeleton() {
   return (
-    <div className="min-h-screen bg-[#f8f7f4] animate-pulse">
+    <div className="min-h-screen bg-[#f5f4f0] animate-pulse">
       <div className="h-[520px] bg-gray-200" />
       <div className="max-w-7xl mx-auto px-6 py-16 grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-12">
         <div className="space-y-4">
@@ -100,7 +100,7 @@ export default function CourseDetailPage() {
 
   if (loading) return <Skeleton />
   if (error || !course) return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#f8f7f4]">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-[#f5f4f0]">
       <p className="text-gray-500 text-lg">{error || 'Course not found.'}</p>
       <button onClick={() => navigate('/courses')} className="text-primary-600 font-semibold hover:underline">← Back to courses</button>
     </div>
@@ -111,10 +111,28 @@ export default function CourseDetailPage() {
   const levelMap: Record<string, string> = { beginner: '🌱 Beginner', intermediate: '🔥 Intermediate', advanced: '🚀 Advanced' }
 
   return (
-    <div className="min-h-screen bg-[#f8f7f4] font-sans">
+    <div className="min-h-screen bg-[#f5f4f0] font-sans">
+
+      {/* ── NAV ───────────────────────────────────────────── */}
+      <nav className="fixed top-0 inset-x-0 z-50 bg-gray-950/95 backdrop-blur-md border-b border-white/5">
+        <div className="max-w-7xl mx-auto px-6 h-14 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-500 to-indigo-500 flex items-center justify-center text-white font-black text-xs shadow-lg shadow-primary-900/50">G</div>
+            <span className="text-white font-bold tracking-wide text-sm">GIRA</span>
+          </div>
+          <div className="flex items-center gap-4 shrink-0">
+            <Link to="/courses" className="text-white/50 hover:text-white text-sm font-medium transition-colors">← All courses</Link>
+            {user ? (
+              <Link to="/dashboard" className="text-white/50 hover:text-white text-sm font-medium transition-colors hidden sm:block">Dashboard</Link>
+            ) : (
+              <Link to="/login" className="bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold px-4 py-1.5 rounded-lg transition-colors">Sign in</Link>
+            )}
+          </div>
+        </div>
+      </nav>
 
       {/* ── HERO ──────────────────────────────────────────── */}
-      <div className="relative h-[560px] overflow-hidden">
+      <div className="relative h-[560px] overflow-hidden pt-14">
         {/* background layer */}
         {imageUrl ? (
           <>
@@ -132,7 +150,7 @@ export default function CourseDetailPage() {
         )}
 
         {/* nav breadcrumb */}
-        <div className="relative z-10 max-w-7xl mx-auto px-6 pt-8">
+        <div className="relative z-10 max-w-7xl mx-auto px-6 pt-6">
           <nav className="flex items-center gap-2 text-sm text-white/50">
             <Link to="/courses" className="hover:text-white transition-colors">Courses</Link>
             <span>/</span>
@@ -151,7 +169,7 @@ export default function CourseDetailPage() {
               {course.delivery_mode && <Badge variant="green">📡 {course.delivery_mode}</Badge>}
             </div>
 
-            <h1 className="text-4xl lg:text-5xl font-extrabold text-white leading-[1.1] tracking-tight mb-5">
+            <h1 className="text-4xl lg:text-5xl font-black text-white leading-[1.1] tracking-tight mb-5">
               {course.title}
             </h1>
 

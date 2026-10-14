@@ -61,15 +61,21 @@ export default function PrivacyPolicyPage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative bg-gray-950 overflow-hidden py-16">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-indigo-900/40 to-transparent" />
+      <section className="relative bg-gray-950 overflow-hidden pt-32 pb-24">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,_var(--tw-gradient-stops))] from-indigo-900/50 via-primary-950/30 to-transparent" />
+        <div className="absolute bottom-0 inset-x-0 h-24 bg-gradient-to-t from-[#f5f4f0] to-transparent" />
         <div className="relative z-10 max-w-3xl mx-auto px-6 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 mb-4">Legal</p>
-          <h1 className="text-4xl font-black text-white mb-3">Privacy Policy</h1>
-          <p className="text-white/40 text-sm">Global Institute of Research &amp; Advisory (GIRA)</p>
-          <p className="text-white/30 text-xs mt-2">📍 Near Mount Kigali University, Kicukiro, Kigali, Rwanda</p>
-          <p className="text-white/30 text-xs">📞 +250 788 663 754 &nbsp;|&nbsp; 🌐 gira-institute.com</p>
-          <div className="mt-4 inline-block bg-white/8 border border-white/10 rounded-full px-4 py-1.5 text-white/40 text-xs">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 mb-5">Legal</p>
+          <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] font-black text-white leading-[1.05] tracking-tight mb-5">
+            Privacy Policy
+          </h1>
+          <p className="text-white/40 text-base mb-4">Global Institute of Research &amp; Advisory (GIRA)</p>
+          <div className="flex flex-wrap items-center justify-center gap-4 text-white/30 text-xs mb-5">
+            <span>📍 Near Mount Kigali University, Kicukiro, Kigali, Rwanda</span>
+            <span>📞 +250 788 663 754</span>
+            <span>🌐 gira-institute.com</span>
+          </div>
+          <div className="inline-block bg-white/8 border border-white/10 rounded-full px-4 py-1.5 text-white/40 text-xs">
             Effective Date: 03 August 2025
           </div>
         </div>
