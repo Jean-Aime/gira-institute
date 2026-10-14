@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { fetchAdminOrders, updateOrderStatus } from '@/api/admin'
-import type { AdminOrder, AdminOrdersData } from '@/api/admin'
+import type { AdminOrder, AdminOrdersData, AdminOrderSummary } from '@/api/admin'
 
 const STATUS_STYLES: Record<string, string> = {
   paid:    'bg-emerald-500/20 text-emerald-400',
@@ -16,11 +16,12 @@ export default function AdminOrdersPage() {
   const [status,  setStatus]  = useState('')
   const [page,    setPage]    = useState(1)
   const [updating, setUpdating] = useState<number | null>(null)
+  const [summary, setSummary] = useState<AdminOrderSummary | null>(null)
 
   const load = useCallback(() => {
     setLoading(true)
     fetchAdminOrders({ search: query, status, page })
-      .then(setData)
+      .then(d => { setData(d); if (d.summary) setSummary(d.summary) })
       .catch(() => {})
       .finally(() => setLoading(false))
   }, [query, status, page])
@@ -49,6 +50,23 @@ export default function AdminOrdersPage() {
           Orders<span className="text-orange-400">.</span>
         </h1>
       </div>
+
+      {/* KPI row */}
+      {summary && (
+        <div className="grid grid-cols-4 gap-4 mb-8">
+          {[
+            { label: 'Total Orders', value: summary.total,   color: 'text-white/70'    },
+            { label: 'Paid',         value: summary.paid,    color: 'text-emerald-400' },
+            { label: 'Pending',      value: summary.pending, color: 'text-orange-400'  },
+            { label: 'Revenue (RWF)', value: Number(summary.revenue).toLocaleString(), color: 'text-amber-400' },
+          ].map(({ label, value, color }) => (
+            <div key={label} className="bg-white/5 border border-white/8 rounded-2xl px-5 py-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-white/25 mb-1">{label}</p>
+              <p className={`text-2xl font-black ${color}`}>{value}</p>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* filters */}
       <div className="flex flex-wrap gap-3 mb-6">

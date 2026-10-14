@@ -138,15 +138,19 @@ export default function AdminStudentsPage() {
           placeholder="Search name or email…"
           className="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white placeholder-white/20 focus:outline-none focus:border-orange-500/50"
         />
-        <select
-          value={status}
-          onChange={e => setStatus(e.target.value)}
-          className="bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white/70 focus:outline-none focus:border-orange-500/50"
-        >
-          <option value="">All status</option>
-          <option value="1">Approved</option>
-          <option value="0">Pending</option>
-        </select>
+        <div className="flex bg-white/5 border border-white/10 rounded-xl p-1 gap-1">
+          {[['', 'All'], ['1', 'Approved'], ['0', 'Pending']].map(([val, lbl]) => (
+            <button
+              key={val}
+              onClick={() => setStatus(val)}
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${
+                status === val ? 'bg-white/15 text-white' : 'text-white/30 hover:text-white/60'
+              }`}
+            >
+              {lbl}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* table */}

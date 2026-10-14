@@ -41,11 +41,20 @@ export interface AdminOrder {
   course_title: string
 }
 
+export interface AdminOrderSummary {
+  total: string
+  paid: string
+  pending: string
+  unpaid: string
+  revenue: string
+}
+
 export interface AdminOrdersData {
   orders: AdminOrder[]
   total: number
   page: number
   pages: number
+  summary?: AdminOrderSummary
 }
 
 export async function fetchAdminDashboard(): Promise<AdminDashboardData> {

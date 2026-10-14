@@ -157,9 +157,21 @@ $listStmt = $conn->prepare(
 $listStmt->execute($params);
 $orders = $listStmt->fetchAll(PDO::FETCH_ASSOC);
 
+$sumStmt = $conn->query(
+    "SELECT
+        COUNT(*) AS total,
+        SUM(payment_status = 'paid') AS paid,
+        SUM(payment_status = 'pending') AS pending,
+        SUM(payment_status = 'unpaid') AS unpaid,
+        COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN amount ELSE 0 END), 0) AS revenue
+     FROM orders"
+);
+$summary = $sumStmt->fetch(PDO::FETCH_ASSOC);
+
 echo json_encode([
-    'orders' => $orders,
-    'total'  => $total,
-    'page'   => $page,
-    'pages'  => max(1, (int)ceil($total / $limit)),
+    'orders'  => $orders,
+    'total'   => $total,
+    'page'    => $page,
+    'pages'   => max(1, (int)ceil($total / $limit)),
+    'summary' => $summary,
 ]);
