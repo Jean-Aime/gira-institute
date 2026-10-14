@@ -5,6 +5,7 @@ import NotificationBell from '@/components/NotificationBell'
 const NAV = [
   { icon: '▣',  label: 'Dashboard',    to: '/dashboard'    },
   { icon: '◈',  label: 'My Courses',   to: '/my-courses'   },
+  { icon: '◎',  label: 'My Services',  to: '/my-services'  },
   { icon: '◎',  label: 'Certificates', to: '/certificates' },
   { icon: '◉',  label: 'Orders',       to: '/orders'       },
   { icon: '◐',  label: 'Profile',      to: '/profile'      },

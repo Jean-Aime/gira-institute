@@ -261,3 +261,52 @@ export async function markNotificationsRead(ids: number[] | 'all'): Promise<void
     body: JSON.stringify({ ids }),
   })
 }
+
+/* ── My Services ────────────────────────────────────────── */
+export interface ServiceRequest {
+  id: number
+  title: string
+  description: string | null
+  requirements: string | null
+  urgency: string
+  status: 'pending' | 'assigned' | 'in_progress' | 'completed' | 'cancelled'
+  created_at: string
+  updated_at: string | null
+  deadline: string | null
+  payment_status: string
+  base_price: number
+  service_name: string | null
+  category_name: string | null
+  admin_notes: string | null
+}
+
+export interface MyServicesStats {
+  total: number
+  pending: number
+  assigned: number
+  in_progress: number
+  completed: number
+  cancelled: number
+}
+
+export interface MyServicesData {
+  requests: ServiceRequest[]
+  stats: MyServicesStats
+}
+
+export async function fetchMyServices(status = ''): Promise<MyServicesData> {
+  const q = status ? `?status=${encodeURIComponent(status)}` : ''
+  const res = await fetch(`${BASE}/my-services.php${q}`, { credentials: 'include' })
+  if (!res.ok) throw new Error('Failed to load services')
+  return res.json()
+}
+
+export async function cancelServiceRequest(id: number): Promise<void> {
+  const res = await fetch(`${BASE}/my-services.php`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id }),
+  })
+  if (!res.ok) throw new Error('Failed to cancel request')
+}

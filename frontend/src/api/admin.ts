@@ -424,3 +424,71 @@ export async function changeAdminPassword(current_password: string, new_password
   const json = await r.json()
   if (!r.ok) throw new Error(json.error ?? 'Failed')
 }
+
+/* ── Products ────────────────────────────────────────────── */
+export interface AdminProduct {
+  id: number
+  name: string
+  description: string | null
+  price: number
+  image_url: string | null
+  category: string | null
+  stock_quantity: number
+  is_active: number
+  created_at: string
+}
+
+export interface AdminProductSummary {
+  total: string
+  active: string
+  inactive: string
+  total_stock: string
+  inventory_value: string
+}
+
+export interface AdminProductsData {
+  products: AdminProduct[]
+  total: number
+  pages: number
+  page: number
+  categories: string[]
+  summary: AdminProductSummary
+}
+
+export async function fetchAdminProducts(params: {
+  search?: string; category?: string; status?: string; page?: number
+}): Promise<AdminProductsData> {
+  const q = new URLSearchParams()
+  if (params.search)   q.set('search',   params.search)
+  if (params.category) q.set('category', params.category)
+  if (params.status !== undefined) q.set('status', params.status)
+  if (params.page)     q.set('page',     String(params.page))
+  const r = await fetch(`${BASE}/products.php?${q}`, opts)
+  if (!r.ok) throw new Error('Unauthorized')
+  return r.json()
+}
+
+export async function createAdminProduct(data: FormData): Promise<{ id: number }> {
+  const r = await fetch(`${BASE}/products.php`, { ...opts, method: 'POST', body: data })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed to create product')
+  return json
+}
+
+export async function updateAdminProduct(
+  id: number,
+  data: Partial<Omit<AdminProduct, 'id' | 'created_at'>>,
+): Promise<void> {
+  const r = await fetch(`${BASE}/products.php?id=${id}`, {
+    ...opts, method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, ...data }),
+  })
+  if (!r.ok) throw new Error('Failed to update product')
+}
+
+export async function toggleAdminProduct(id: number): Promise<{ is_active: number }> {
+  const r = await fetch(`${BASE}/products.php?id=${id}`, { ...opts, method: 'DELETE' })
+  if (!r.ok) throw new Error('Failed')
+  return r.json()
+}

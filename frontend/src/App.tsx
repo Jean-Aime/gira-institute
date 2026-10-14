@@ -47,10 +47,12 @@ const AdminContactMessagesPage    = lazy(() => import('@/pages/admin/AdminContac
 const AdminServiceRequestsPage    = lazy(() => import('@/pages/admin/AdminServiceRequestsPage'))
 const AdminManagersPage           = lazy(() => import('@/pages/admin/AdminManagersPage'))
 const AdminEnrollmentsPage        = lazy(() => import('@/pages/admin/AdminEnrollmentsPage'))
+const AdminProductsPage           = lazy(() => import('@/pages/admin/AdminProductsPage'))
 const CoursePlayerPage       = lazy(() => import('@/pages/CoursePlayerPage'))
 const ManagerDashboardPage   = lazy(() => import('@/pages/manager/ManagerDashboardPage'))
 const ManagerOrdersPage      = lazy(() => import('@/pages/manager/ManagerOrdersPage'))
 const ManagerStudentsPage    = lazy(() => import('@/pages/manager/ManagerStudentsPage'))
+const MyServicesPage         = lazy(() => import('@/pages/student/MyServicesPage'))
 
 function PageSpinner() {
   return (
@@ -90,6 +92,7 @@ function App() {
           <Route element={<StudentLayout />}>
             <Route path="/dashboard"    element={<DashboardPage />}     />
             <Route path="/my-courses"   element={<MyCoursesPage />}     />
+            <Route path="/my-services"  element={<MyServicesPage />}    />
             <Route path="/profile"      element={<ProfilePage />}       />
             <Route path="/certificates" element={<CertificatesPage />}  />
             <Route path="/orders"       element={<StudentOrdersPage />} />
@@ -115,6 +118,7 @@ function App() {
               <Route path="/admin/service-requests" element={<AdminServiceRequestsPage />}   />
               <Route path="/admin/managers"          element={<AdminManagersPage />}          />
               <Route path="/admin/enrollments"       element={<AdminEnrollmentsPage />}       />
+              <Route path="/admin/products"           element={<AdminProductsPage />}          />
             </Route>
           </Route>
 

@@ -18,6 +18,7 @@ const NAV: { icon: string; label: string; to: string; external?: boolean }[] = [
   { icon: '◮', label: 'Svc Requests', to: '/admin/service-requests' },
   { icon: '◪', label: 'Enrollments',  to: '/admin/enrollments'      },
   { icon: '◭', label: 'Managers',     to: '/admin/managers'         },
+  { icon: '◫', label: 'Products',     to: '/admin/products'         },
 ]
 
 export default function AdminLayout() {
