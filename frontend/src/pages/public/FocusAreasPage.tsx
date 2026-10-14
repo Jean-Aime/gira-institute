@@ -63,17 +63,18 @@ export default function FocusAreasPage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative bg-gray-950 overflow-hidden py-20">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary-900/50 via-emerald-950/30 to-transparent" />
+      <section className="relative bg-gray-950 overflow-hidden pt-32 pb-24">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(99,102,241,0.2),_rgba(16,185,129,0.1),_transparent)]" />
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 mb-4">Expertise</p>
-          <h1 className="text-5xl font-black text-white mb-5">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/25 mb-6">Expertise</p>
+          <h1 className="text-[clamp(3rem,7vw,5.5rem)] font-black text-white leading-[0.95] tracking-tight mb-8">
             Focus <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-emerald-400">Areas</span>
           </h1>
-          <p className="text-white/50 text-lg leading-relaxed max-w-2xl mx-auto">
+          <p className="text-white/45 text-lg leading-relaxed max-w-2xl mx-auto">
             Research, advisory, consultancy, and training services across diverse sectors where international law, trade, strategy, finance, and diplomacy intersect with real-world challenges.
           </p>
         </div>
+        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#f5f4f0] to-transparent" />
       </section>
 
       {/* Intro */}
@@ -86,36 +87,36 @@ export default function FocusAreasPage() {
       </section>
 
       {/* Focus Areas Grid */}
-      <section className="bg-[#f5f4f0] py-12 pb-20">
+      <section className="bg-[#f5f4f0] py-16 pb-24">
         <div className="max-w-7xl mx-auto px-6">
           <div className="grid md:grid-cols-2 gap-5">
             {AREAS.map(area => (
-              <div key={area.title} className={`bg-white rounded-2xl p-7 border-l-4 ${area.color} shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-200`}>
-                <div className="flex items-start gap-4 mb-4">
-                  <div className={`w-12 h-12 rounded-xl ${area.bg} flex items-center justify-center text-white text-xl shrink-0`}>
+              <div key={area.title} className={`bg-white rounded-3xl p-8 border-l-4 ${area.color} shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300`}>
+                <div className="flex items-start gap-4 mb-5">
+                  <div className={`w-12 h-12 rounded-2xl ${area.bg} flex items-center justify-center text-white text-xl shrink-0`}>
                     {area.icon}
                   </div>
-                  <h3 className={`font-black text-base leading-snug ${area.textColor}`}>{area.title}</h3>
+                  <h3 className={`font-black text-base leading-snug pt-1 ${area.textColor}`}>{area.title}</h3>
                 </div>
                 <div className="space-y-3 text-sm text-gray-500 leading-relaxed">
-                  <p><span className="font-bold text-gray-700">Focus: </span>{area.focus}</p>
-                  <p><span className="font-bold text-gray-700">Value: </span>{area.value}</p>
+                  <p><span className="font-black text-gray-700">Focus: </span>{area.focus}</p>
+                  <p><span className="font-black text-gray-700">Value: </span>{area.value}</p>
                 </div>
               </div>
             ))}
           </div>
 
           {/* CTA */}
-          <div className="mt-10 bg-gray-900 rounded-3xl p-10 text-center relative overflow-hidden">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary-800/40 to-transparent" />
+          <div className="mt-10 relative bg-gray-950 rounded-[2.5rem] p-12 text-center overflow-hidden">
+            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(99,102,241,0.2),_transparent_70%)]" />
             <div className="relative z-10">
-              <h2 className="text-2xl font-black text-white mb-3">Ready to Get Started?</h2>
-              <p className="text-white/50 text-sm mb-7 max-w-xl mx-auto">
+              <h2 className="text-3xl font-black text-white mb-3">Ready to Get Started?</h2>
+              <p className="text-white/40 text-sm mb-8 max-w-xl mx-auto">
                 Contact us today to discuss how GIRA can support your organization's goals with our specialized expertise.
               </p>
               <div className="flex gap-3 justify-center flex-wrap">
-                <Link to="/contact"  className="bg-white text-gray-900 font-bold px-7 py-3 rounded-xl hover:bg-gray-100 transition-colors">Contact Us</Link>
-                <Link to="/services" className="bg-white/10 border border-white/20 text-white font-bold px-7 py-3 rounded-xl hover:bg-white/15 transition-colors">View Services</Link>
+                <Link to="/contact"  className="bg-white text-gray-900 font-black px-8 py-4 rounded-2xl hover:bg-gray-100 transition-colors text-sm shadow-xl shadow-black/20">Contact Us</Link>
+                <Link to="/services" className="bg-white/8 hover:bg-white/14 border border-white/12 text-white font-bold px-8 py-4 rounded-2xl transition-all text-sm">View Services</Link>
               </div>
             </div>
           </div>

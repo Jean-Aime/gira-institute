@@ -66,28 +66,29 @@ export default function ProductsPage() {
   return (
     <>
       {/* Hero */}
-      <section className="relative bg-gray-950 overflow-hidden py-20">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-amber-900/30 via-primary-950/30 to-transparent" />
+      <section className="relative bg-gray-950 overflow-hidden pt-32 pb-24">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(245,158,11,0.15),_transparent_60%)]" />
         <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 mb-4">GIRA Store</p>
-          <h1 className="text-5xl font-black text-white mb-4">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/25 mb-6">GIRA Store</p>
+          <h1 className="text-[clamp(3rem,7vw,5.5rem)] font-black text-white leading-[0.95] tracking-tight mb-8">
             Premium <span className="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-400">Products</span>
           </h1>
-          <p className="text-white/50 text-lg">Discover premium products for research, education, and professional development</p>
+          <p className="text-white/45 text-lg">Discover premium products for research, education, and professional development</p>
         </div>
+        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#f5f4f0] to-transparent" />
       </section>
 
       {/* Search + filter */}
-      <section className="bg-white border-b border-gray-100 sticky top-16 z-30">
+      <section className="bg-white border-b border-gray-200/60 sticky top-16 z-30">
         <div className="max-w-7xl mx-auto px-6 py-3 flex flex-col sm:flex-row items-start sm:items-center gap-3">
-          <div className="flex gap-1 flex-wrap">
+          <div className="flex gap-1.5 flex-wrap">
             <button onClick={() => setActiveTab('all')}
-              className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${activeTab === 'all' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+              className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${activeTab === 'all' ? 'bg-gray-900 text-white shadow-sm' : 'bg-white text-gray-500 hover:bg-gray-100 border border-gray-200'}`}>
               All Products
             </button>
             {categories.map(c => (
               <button key={c} onClick={() => setActiveTab(c)}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${activeTab === c ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200'}`}>
+                className={`px-4 py-2 rounded-xl text-xs font-black transition-all ${activeTab === c ? 'bg-gray-900 text-white shadow-sm' : 'bg-white text-gray-500 hover:bg-gray-100 border border-gray-200'}`}>
                 {c}
               </button>
             ))}
@@ -137,7 +138,7 @@ export default function ProductsPage() {
                   : null
                 const inStock = product.stock_quantity > 0
                 return (
-                  <div key={product.id} className="bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col">
+                  <div key={product.id} className="bg-white rounded-3xl overflow-hidden border border-gray-100 hover:border-gray-900 hover:shadow-2xl hover:-translate-y-1.5 transition-all duration-300 flex flex-col">
                     {/* Image */}
                     <div className="relative h-48 bg-gray-100 overflow-hidden">
                       {img

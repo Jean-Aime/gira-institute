@@ -39,34 +39,35 @@ export default function SearchPage() {
   return (
     <>
       {/* Hero / Search bar */}
-      <section className="relative bg-gray-950 overflow-hidden py-16">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary-900/40 to-transparent" />
+      <section className="relative bg-gray-950 overflow-hidden pt-32 pb-24">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(99,102,241,0.15),_transparent_60%)]" />
         <div className="relative z-10 max-w-2xl mx-auto px-6 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/30 mb-4">Search</p>
-          <h1 className="text-4xl font-black text-white mb-7">Find anything</h1>
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/25 mb-6">Search</p>
+          <h1 className="text-[clamp(3rem,7vw,5rem)] font-black text-white leading-[0.95] tracking-tight mb-10">Find anything</h1>
           <div className="relative">
-            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/30 text-lg">🔍</span>
+            <span className="absolute left-5 top-1/2 -translate-y-1/2 text-white/30 text-lg">⌕</span>
             <input
               type="text"
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder="Search courses, services…"
               autoFocus
-              className="w-full bg-white/10 border border-white/15 rounded-2xl pl-12 pr-5 py-4 text-white placeholder-white/30 text-base focus:outline-none focus:border-primary-400 focus:bg-white/15 transition-all"
+              className="w-full bg-white/10 border border-white/15 rounded-2xl pl-14 pr-5 py-5 text-white placeholder-white/30 text-base focus:outline-none focus:border-white/30 focus:bg-white/15 transition-all"
             />
           </div>
         </div>
+        <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#f5f4f0] to-transparent" />
       </section>
 
       {/* Results */}
-      <section className="bg-[#f5f4f0] min-h-screen py-12">
+      <section className="bg-[#f5f4f0] min-h-[60vh] py-12">
         <div className="max-w-7xl mx-auto px-6">
 
           {!query && (
-            <div className="text-center py-20 text-gray-400">
-              <p className="text-4xl mb-3">🔍</p>
-              <p className="font-bold text-gray-600 mb-1">Start typing to search</p>
-              <p className="text-sm">Search across courses and professional services</p>
+            <div className="text-center py-24 bg-white rounded-3xl border border-gray-100">
+              <p className="text-4xl mb-3">⌕</p>
+              <p className="font-black text-gray-700 mb-1">Start typing to search</p>
+              <p className="text-sm text-gray-400">Search across courses and professional services</p>
             </div>
           )}
 
@@ -77,13 +78,13 @@ export default function SearchPage() {
           )}
 
           {query && !loading && total === 0 && (
-            <div className="text-center py-20 text-gray-400">
+            <div className="text-center py-24 bg-white rounded-3xl border border-gray-100">
               <p className="text-4xl mb-3">😕</p>
-              <p className="font-bold text-gray-600 mb-1">No results for "{query}"</p>
-              <p className="text-sm">Try different keywords or browse our courses and services</p>
+              <p className="font-black text-gray-700 mb-1">No results for "{query}"</p>
+              <p className="text-sm text-gray-400">Try different keywords or browse our courses and services</p>
               <div className="flex gap-3 justify-center mt-6">
-                <Link to="/courses"  className="bg-gray-900 text-white font-bold px-5 py-2.5 rounded-xl text-sm hover:bg-gray-800 transition-colors">Browse Courses</Link>
-                <Link to="/services" className="bg-white border border-gray-200 text-gray-700 font-bold px-5 py-2.5 rounded-xl text-sm hover:border-gray-400 transition-colors">Browse Services</Link>
+                <Link to="/courses"  className="bg-gray-900 text-white font-black px-6 py-3 rounded-2xl text-sm hover:bg-gray-800 transition-colors">Browse Courses</Link>
+                <Link to="/services" className="bg-white border border-gray-200 text-gray-700 font-black px-6 py-3 rounded-2xl text-sm hover:border-gray-400 transition-colors">Browse Services</Link>
               </div>
             </div>
           )}
