@@ -9,6 +9,7 @@ const NAV = [
   { icon: '◪', label: 'Enrollments', to: '/manager/enrollments'   },
   { icon: '▦', label: 'Analytics',   to: '/manager/analytics'     },
   { icon: '✉', label: 'Chat',        to: '/manager/chat'          },
+  { icon: '◧', label: 'Settings',    to: '/manager/settings'      },
 ]
 
 export default function ManagerLayout() {

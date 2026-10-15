@@ -60,6 +60,7 @@ const ManagerStudentsPage       = lazy(() => import('@/pages/manager/ManagerStud
 const ManagerEnrollmentsPage    = lazy(() => import('@/pages/manager/ManagerEnrollmentsPage'))
 const ManagerAnalyticsPage      = lazy(() => import('@/pages/manager/ManagerAnalyticsPage'))
 const ManagerChatPage           = lazy(() => import('@/pages/manager/ManagerChatPage'))
+const ManagerSettingsPage       = lazy(() => import('@/pages/manager/ManagerSettingsPage'))
 const MyServicesPage         = lazy(() => import('@/pages/student/MyServicesPage'))
 const StudentResourcesPage   = lazy(() => import('@/pages/student/StudentResourcesPage'))
 const StudentZoomClassesPage = lazy(() => import('@/pages/student/StudentZoomClassesPage'))
@@ -151,6 +152,7 @@ function App() {
               <Route path="/manager/enrollments"    element={<ManagerEnrollmentsPage />} />
               <Route path="/manager/analytics"      element={<ManagerAnalyticsPage />}   />
               <Route path="/manager/chat"           element={<ManagerChatPage />}        />
+              <Route path="/manager/settings"       element={<ManagerSettingsPage />}    />
             </Route>
           </Route>
         </Route>
