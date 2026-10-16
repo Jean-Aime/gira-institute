@@ -22,11 +22,11 @@ const ServiceCategoryPage = lazy(() => import('@/pages/public/ServiceCategoryPag
 const ServiceDetailPage   = lazy(() => import('@/pages/public/ServiceDetailPage'))
 const SupportPage         = lazy(() => import('@/pages/public/SupportPage'))
 const ServiceRequestPage  = lazy(() => import('@/pages/public/ServiceRequestPage'))
-const CoursesPage        = lazy(() => import('@/pages/CoursesPage'))
 const CourseDetailPage   = lazy(() => import('@/pages/CourseDetailPage'))
 const LoginPage          = lazy(() => import('@/pages/LoginPage'))
 const RegisterPage       = lazy(() => import('@/pages/RegisterPage'))
 const DashboardPage      = lazy(() => import('@/pages/DashboardPage'))
+const CoursesPage        = lazy(() => import('@/pages/CoursesPage'))
 const MyCoursesPage      = lazy(() => import('@/pages/MyCoursesPage'))
 const CheckoutPage       = lazy(() => import('@/pages/CheckoutPage'))
 const ProfilePage        = lazy(() => import('@/pages/ProfilePage'))
@@ -99,13 +99,11 @@ function App() {
           <Route path="/request-service"     element={<ServiceRequestPage />}   />
           <Route path="/support"             element={<SupportPage variant="student" />}   />
           <Route path="/technical-support"   element={<SupportPage variant="technical" />} />
+          <Route path="/courses"            element={<CoursesPage />}          />
           <Route path="/courses/:id"         element={<CourseDetailPage />}     />
           <Route path="/login"               element={<LoginPage />}            />
           <Route path="/register"            element={<RegisterPage />}         />
         </Route>
-
-        {/* CoursesPage has its own internal nav — rendered outside PublicLayout */}
-        <Route path="/courses" element={<CoursesPage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route element={<StudentLayout />}>
