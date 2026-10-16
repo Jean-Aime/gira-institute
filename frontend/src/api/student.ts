@@ -142,6 +142,18 @@ export async function fetchCertificates(): Promise<CertificatesData> {
 }
 
 /* ── Course Player ──────────────────────────────────────── */
+export interface PlayerQuizAnswer { id: number; question_id: number; answer_text: string }
+export interface PlayerQuizQuestion {
+  id: number; question_text: string; question_type: string; points: number
+  answers: PlayerQuizAnswer[]
+}
+export interface PlayerQuiz {
+  id: number; title: string; description: string | null
+  max_attempts: number; passing_score: number; time_limit: number
+  questions: PlayerQuizQuestion[]
+  attempt_count: number; passed: boolean; attempts_left: number
+}
+
 export interface PlayerLesson {
   id: number
   title: string
@@ -149,6 +161,7 @@ export interface PlayerLesson {
   video_url: string | null
   duration: number | null
   is_completed: boolean
+  quiz: PlayerQuiz | null
 }
 
 export interface PlayerChapter {
@@ -193,6 +206,29 @@ export async function markLessonComplete(
   })
   if (!res.ok) throw new Error('Failed to mark complete')
   return res.json()
+}
+
+/* ── Quizzes ───────────────────────────────────────────── */
+export interface QuizSubmitResult {
+  score: number; total: number; percentage: number; passed: boolean
+  passing_score: number; attempt: number; attempts_left: number
+  correct: Record<string, boolean>
+  correct_answers: Record<string, number>
+}
+
+export async function submitQuiz(
+  quizId: number,
+  answers: Record<number, number>,
+  timeTaken = 0,
+): Promise<QuizSubmitResult> {
+  const res = await fetch(`${BASE}/quiz.php`, {
+    method: 'POST', credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ quiz_id: quizId, answers, time_taken: timeTaken }),
+  })
+  const json = await res.json()
+  if (!res.ok) throw new Error(json.error ?? 'Failed to submit quiz')
+  return json
 }
 
 /* ── Orders ────────────────────────────────────────────── */
@@ -309,4 +345,50 @@ export async function cancelServiceRequest(id: number): Promise<void> {
     body: JSON.stringify({ id }),
   })
   if (!res.ok) throw new Error('Failed to cancel request')
+}
+
+/* ── Service payment ────────────────────────────────────── */
+export interface ServicePaymentInfo {
+  id: number
+  title: string
+  status: string
+  payment_status: string
+  base_price: number
+  service_name: string | null
+  category_name: string | null
+  created_at: string
+}
+
+export async function fetchServicePayment(id: number): Promise<ServicePaymentInfo> {
+  const res = await fetch(`${BASE}/service-pay.php?id=${id}`, { credentials: 'include' })
+  const json = await res.json()
+  if (!res.ok) throw new Error(json.error ?? 'Failed to load service request')
+  return json.request
+}
+
+export async function payServiceRequest(
+  id: number,
+  payment_method: 'mobile_money' | 'bank_transfer' | 'online',
+): Promise<{ success: boolean; reference: string; amount: number }> {
+  const res = await fetch(`${BASE}/service-pay.php`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id, payment_method }),
+  })
+  const json = await res.json()
+  if (!res.ok) throw new Error(json.error ?? 'Payment failed')
+  return json
+}
+
+/* ── Order cancel (legacy JSON endpoint) ────────────────── */
+export async function cancelOrder(orderId: number): Promise<void> {
+  const res = await fetch('/gira-institute/backend/student/cancel-order.php', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order_id: orderId }),
+  })
+  const json = await res.json()
+  if (!json.success) throw new Error(json.message ?? 'Failed to cancel order')
 }

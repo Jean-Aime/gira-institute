@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
-import { fetchCoursePlayer, markLessonComplete } from '@/api/student'
-import type { CoursePlayerData, PlayerLesson, PlayerChapter } from '@/api/student'
+import { fetchCoursePlayer, markLessonComplete, submitQuiz } from '@/api/student'
+import type { CoursePlayerData, PlayerLesson, PlayerChapter, PlayerQuiz, QuizSubmitResult } from '@/api/student'
 
 const BACKEND = '/gira-institute/backend'
 
@@ -133,6 +133,154 @@ function Sidebar({
   )
 }
 
+function QuizPanel({ quiz }: { quiz: PlayerQuiz }) {
+  const [phase, setPhase]     = useState<'intro' | 'taking' | 'done'>('intro')
+  const [answers, setAnswers] = useState<Record<number, number>>({})
+  const [result, setResult]   = useState<QuizSubmitResult | null>(null)
+  const [error, setError]     = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [startedAt, setStartedAt]   = useState(0)
+
+  const exhausted = quiz.attempts_left === 0
+
+  const start = () => {
+    setAnswers({}); setResult(null); setError('')
+    setStartedAt(Date.now())
+    setPhase('taking')
+  }
+
+  const submit = async () => {
+    const unanswered = quiz.questions.filter(q => !answers[q.id])
+    if (unanswered.length > 0) {
+      setError(`Please answer all questions (${unanswered.length} remaining).`)
+      return
+    }
+    setSubmitting(true); setError('')
+    try {
+      const res = await submitQuiz(quiz.id, answers, Math.round((Date.now() - startedAt) / 1000))
+      setResult(res)
+      setPhase('done')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to submit')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="mt-8 bg-white/5 border border-white/8 rounded-2xl overflow-hidden max-w-3xl">
+      <div className="px-6 py-4 border-b border-white/8 flex items-center gap-3">
+        <span className="w-8 h-8 rounded-lg bg-teal-500/15 text-teal-400 flex items-center justify-center text-sm font-black">?</span>
+        <div className="flex-1">
+          <p className="text-white/80 font-bold text-sm">{quiz.title}</p>
+          {quiz.description && <p className="text-white/30 text-[11px] mt-0.5">{quiz.description}</p>}
+        </div>
+        {quiz.passed && <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/15 px-2.5 py-1 rounded-full">✓ Passed</span>}
+      </div>
+
+      {phase === 'intro' && (
+        <div className="px-6 py-6">
+          <div className="flex flex-wrap gap-x-8 gap-y-2 text-xs mb-6">
+            <span className="text-white/40">Questions <b className="text-white/70 ml-1">{quiz.questions.length}</b></span>
+            <span className="text-white/40">Passing score <b className="text-white/70 ml-1">{quiz.passing_score}%</b></span>
+            <span className="text-white/40">Attempts <b className="text-white/70 ml-1">{quiz.max_attempts > 0 ? `${quiz.attempt_count}/${quiz.max_attempts}` : `${quiz.attempt_count} (unlimited)`}</b></span>
+          </div>
+          {exhausted ? (
+            <p className="text-red-400/80 text-xs font-bold">No attempts remaining for this quiz.</p>
+          ) : (
+            <button onClick={start}
+              className="bg-teal-500 hover:bg-teal-400 text-white text-xs font-bold px-5 py-2.5 rounded-xl transition-colors">
+              {quiz.attempt_count > 0 ? 'Retake quiz →' : 'Start quiz →'}
+            </button>
+          )}
+        </div>
+      )}
+
+      {phase === 'taking' && (
+        <div className="px-6 py-6 space-y-6">
+          {quiz.questions.map((q, qi) => (
+            <div key={q.id}>
+              <p className="text-white/80 text-sm font-bold mb-3">
+                <span className="text-teal-400/70 mr-2">{qi + 1}.</span>{q.question_text}
+              </p>
+              <div className="space-y-2">
+                {q.answers.map(a => {
+                  const picked = answers[q.id] === a.id
+                  return (
+                    <button key={a.id} onClick={() => setAnswers(p => ({ ...p, [q.id]: a.id }))}
+                      className={`w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-left text-xs transition-all border ${
+                        picked ? 'bg-teal-500/15 border-teal-500/40 text-white' : 'bg-white/4 border-white/8 text-white/55 hover:border-white/20'
+                      }`}>
+                      <span className={`w-3.5 h-3.5 rounded-full border-2 shrink-0 ${picked ? 'bg-teal-400 border-teal-400' : 'border-white/20'}`} />
+                      {a.answer_text}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          ))}
+
+          {error && <p className="text-red-400 text-xs font-bold">{error}</p>}
+
+          <button onClick={submit} disabled={submitting}
+            className="bg-teal-500 hover:bg-teal-400 disabled:bg-teal-900 text-white text-xs font-bold px-6 py-2.5 rounded-xl transition-colors flex items-center gap-2">
+            {submitting && <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />}
+            Submit answers
+          </button>
+        </div>
+      )}
+
+      {phase === 'done' && result && (
+        <div className="px-6 py-6">
+          <div className="flex items-center gap-5 mb-6">
+            <div className={`w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-black ${
+              result.passed ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'
+            }`}>
+              {result.percentage}%
+            </div>
+            <div>
+              <p className={`font-black text-lg ${result.passed ? 'text-emerald-400' : 'text-red-400'}`}>
+                {result.passed ? 'Quiz passed — well done!' : 'Not passed yet'}
+              </p>
+              <p className="text-white/40 text-xs mt-1">
+                {result.score}/{result.total} correct · passing score {result.passing_score}%
+                {result.attempts_left >= 0 && ` · ${result.attempts_left} attempt${result.attempts_left === 1 ? '' : 's'} left`}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-2 mb-6">
+            {quiz.questions.map((q, qi) => {
+              const ok = result.correct[String(q.id)]
+              const given  = q.answers.find(a => a.id === answers[q.id])
+              const right  = q.answers.find(a => a.id === result.correct_answers[String(q.id)])
+              return (
+                <div key={q.id} className={`px-4 py-3 rounded-xl border text-xs ${
+                  ok ? 'bg-emerald-500/8 border-emerald-500/20' : 'bg-red-500/8 border-red-500/20'
+                }`}>
+                  <p className="text-white/70 font-bold mb-1">
+                    <span className={ok ? 'text-emerald-400' : 'text-red-400'}>{ok ? '✓' : '✕'}</span>
+                    <span className="mx-2">Q{qi + 1}</span>{q.question_text}
+                  </p>
+                  <p className="text-white/40">Your answer: <span className="text-white/60">{given?.answer_text ?? '—'}</span></p>
+                  {!ok && right && <p className="text-white/40">Correct: <span className="text-emerald-400/80">{right.answer_text}</span></p>}
+                </div>
+              )
+            })}
+          </div>
+
+          {!result.passed && result.attempts_left !== 0 && (
+            <button onClick={start}
+              className="bg-white/8 hover:bg-white/15 text-white/70 text-xs font-bold px-5 py-2.5 rounded-xl transition-all">
+              Try again →
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function LessonView({
   lesson, chapter, onComplete, onPrev, onNext, completing,
 }: {
@@ -195,6 +343,7 @@ function LessonView({
             <p className="text-sm">No content for this lesson yet.</p>
           </div>
         )}
+        {lesson.quiz && <QuizPanel quiz={lesson.quiz} />}
       </div>
 
       <div className="px-8 py-5 border-t border-white/5 flex items-center justify-between shrink-0">

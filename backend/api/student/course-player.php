@@ -138,6 +138,59 @@ foreach ($chapters as &$ch) {
     foreach ($lessons as &$l) {
         $l['is_completed'] = isset($doneSet[$l['id']]);
         $l['duration']     = $l['duration'] ? (int)$l['duration'] : null;
+
+        // Active quiz for this lesson (answers stripped of correctness — never sent to students)
+        $quizStmt = $conn->prepare(
+            "SELECT id, title, description, max_attempts, passing_score, time_limit
+             FROM quizzes WHERE lesson_id = ? AND is_active = 1 LIMIT 1"
+        );
+        $quizStmt->execute([$l['id']]);
+        $quiz = $quizStmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($quiz) {
+            $qqStmt = $conn->prepare(
+                "SELECT qq.id, qq.question_text, qq.question_type, qq.points
+                 FROM quiz_questions qq WHERE qq.quiz_id = ? ORDER BY qq.display_order, qq.id"
+            );
+            $qqStmt->execute([$quiz['id']]);
+            $questions = $qqStmt->fetchAll(PDO::FETCH_ASSOC);
+
+            if ($questions) {
+                $qIds   = array_column($questions, 'id');
+                $in     = implode(',', array_fill(0, count($qIds), '?'));
+                $ansStmt = $conn->prepare(
+                    "SELECT id, question_id, answer_text FROM quiz_answers
+                     WHERE question_id IN ($in) ORDER BY display_order, id"
+                );
+                $ansStmt->execute($qIds);
+                $byQ = [];
+                foreach ($ansStmt->fetchAll(PDO::FETCH_ASSOC) as $a) { $byQ[$a['question_id']][] = $a; }
+                foreach ($questions as &$qq) { $qq['answers'] = $byQ[$qq['id']] ?? []; }
+                unset($qq);
+            }
+
+            // Attempt summary for this user
+            $attStmt = $conn->prepare(
+                "SELECT COUNT(*) AS c, MAX(passed) AS p
+                 FROM user_quiz_attempts WHERE user_id = ? AND quiz_id = ?"
+            );
+            $attStmt->execute([$uid, $quiz['id']]);
+            $att = $attStmt->fetch(PDO::FETCH_ASSOC);
+
+            $quiz['id']            = (int)$quiz['id'];
+            $quiz['max_attempts']  = (int)$quiz['max_attempts'];
+            $quiz['passing_score'] = (int)$quiz['passing_score'];
+            $quiz['time_limit']    = (int)$quiz['time_limit'];
+            $quiz['questions']     = $questions;
+            $quiz['attempt_count'] = (int)$att['c'];
+            $quiz['passed']        = (int)$att['p'] === 1;
+            $quiz['attempts_left'] = $quiz['max_attempts'] > 0
+                ? max(0, $quiz['max_attempts'] - (int)$att['c']) : -1;
+
+            $l['quiz'] = $quiz;
+        } else {
+            $l['quiz'] = null;
+        }
     }
     $ch['lessons']           = $lessons;
     $ch['lesson_count']      = count($lessons);

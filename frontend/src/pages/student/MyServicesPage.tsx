@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { fetchMyServices, cancelServiceRequest, type ServiceRequest, type MyServicesData } from '@/api/student'
 
 const STATUS_TABS = [
@@ -75,6 +75,8 @@ function RequestCard({ req, onCancel, cancelling }: {
   cancelling: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
+  const navigate = useNavigate()
+  const needsPayment = req.payment_status !== 'paid' && req.status !== 'cancelled'
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 overflow-hidden hover:shadow-md transition-shadow">
@@ -140,15 +142,25 @@ function RequestCard({ req, onCancel, cancelling }: {
         )}
       </div>
 
-      {req.status === 'pending' && (
-        <div className="px-5 pb-5">
-          <button
-            onClick={() => onCancel(req.id)}
-            disabled={cancelling}
-            className="w-full text-xs font-bold py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-100 transition-colors disabled:opacity-50"
-          >
-            {cancelling ? 'Cancelling…' : 'Cancel request'}
-          </button>
+      {(req.status === 'pending' || needsPayment) && (
+        <div className="px-5 pb-5 space-y-2">
+          {needsPayment && Number(req.base_price) > 0 && (
+            <button
+              onClick={() => navigate(`/service-pay/${req.id}`)}
+              className="w-full text-xs font-bold py-2.5 rounded-xl bg-primary-500 hover:bg-primary-600 text-white transition-colors flex items-center justify-center gap-1.5"
+            >
+              Pay RWF {Number(req.base_price).toLocaleString()} →
+            </button>
+          )}
+          {req.status === 'pending' && (
+            <button
+              onClick={() => onCancel(req.id)}
+              disabled={cancelling}
+              className="w-full text-xs font-bold py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-100 transition-colors disabled:opacity-50"
+            >
+              {cancelling ? 'Cancelling…' : 'Cancel request'}
+            </button>
+          )}
         </div>
       )}
     </div>

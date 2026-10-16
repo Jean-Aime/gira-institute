@@ -4,8 +4,9 @@ import {
   fetchCourseContent, updateCourse,
   createChapter, updateChapter, deleteChapter,
   createLesson, updateLesson, deleteLesson,
+  fetchLessonQuizzes, saveQuiz, saveQuizQuestions, deleteQuiz,
 } from '@/api/admin'
-import type { CourseContentData, AdminLesson, AdminChapter, AdminCourseDetail } from '@/api/admin'
+import type { CourseContentData, AdminLesson, AdminChapter, AdminCourseDetail, LessonQuiz, QuizQuestion } from '@/api/admin'
 
 const BACKEND = '/gira-institute/backend'
 
@@ -37,6 +38,190 @@ function Sel({ label, value, onChange, options }: {
         <option value="">— Select —</option>
         {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
+    </div>
+  )
+}
+
+function emptyQuestion(): QuizQuestion {
+  return {
+    question_text: '',
+    question_type: 'multiple_choice',
+    points: 1,
+    answers: [
+      { answer_text: '', is_correct: 1 },
+      { answer_text: '', is_correct: 0 },
+    ],
+  }
+}
+
+function QuizEditor({ lessonId }: { lessonId: number }) {
+  const [quizzes, setQuizzes]   = useState<LessonQuiz[] | null>(null)
+  const [busy,    setBusy]      = useState(false)
+  const [flash,   setFlash]     = useState('')
+
+  const load = useCallback(() => {
+    fetchLessonQuizzes(lessonId).then(setQuizzes).catch(() => setQuizzes([]))
+  }, [lessonId])
+  useEffect(() => { load() }, [load])
+
+  const flashMsg = (m: string) => { setFlash(m); setTimeout(() => setFlash(''), 2500) }
+
+  const addQuiz = async () => {
+    setBusy(true)
+    try {
+      const res = await saveQuiz({ lesson_id: lessonId, title: 'Lesson Quiz', passing_score: 70, max_attempts: 3, time_limit: 0, is_active: 1 })
+      setQuizzes(qs => [...(qs ?? []), {
+        id: res.id, lesson_id: lessonId, title: 'Lesson Quiz', description: null,
+        max_attempts: 3, time_limit: 0, passing_score: 70, is_active: 1, questions: [],
+      }])
+    } catch { flashMsg('Failed to create quiz') }
+    finally { setBusy(false) }
+  }
+
+  const patchQuiz = (id: number, patch: Partial<LessonQuiz>) =>
+    setQuizzes(qs => (qs ?? []).map(q => q.id === id ? { ...q, ...patch } : q))
+
+  const saveSettings = async (quiz: LessonQuiz) => {
+    setBusy(true)
+    try { await saveQuiz(quiz); flashMsg('Quiz saved ✓') }
+    catch { flashMsg('Save failed') }
+    finally { setBusy(false) }
+  }
+
+  const saveQuestions = async (quiz: LessonQuiz) => {
+    setBusy(true)
+    try { await saveQuizQuestions(quiz.id, quiz.questions); flashMsg('Questions saved ✓'); load() }
+    catch (e) { flashMsg(e instanceof Error ? e.message : 'Save failed') }
+    finally { setBusy(false) }
+  }
+
+  const removeQuiz = async (id: number) => {
+    if (!confirm('Delete this quiz and all its questions?')) return
+    setBusy(true)
+    try { await deleteQuiz(id); setQuizzes(qs => (qs ?? []).filter(q => q.id !== id)) }
+    catch { flashMsg('Delete failed') }
+    finally { setBusy(false) }
+  }
+
+  if (!quizzes) return <div className="h-8 bg-white/5 rounded-lg animate-pulse" />
+
+  return (
+    <div className="pt-2 space-y-3">
+      <div className="flex items-center justify-between">
+        <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/25">Quiz</p>
+        <div className="flex items-center gap-2">
+          {flash && <span className="text-[10px] font-bold text-emerald-400">{flash}</span>}
+          <button onClick={addQuiz} disabled={busy}
+            className="text-[10px] font-bold text-teal-400 bg-teal-500/10 hover:bg-teal-500/20 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40">
+            + Add quiz
+          </button>
+        </div>
+      </div>
+
+      {quizzes.length === 0 && (
+        <p className="text-white/15 text-[11px] italic">No quiz on this lesson. Students see lessons as read-only content without one.</p>
+      )}
+
+      {quizzes.map(quiz => (
+        <div key={quiz.id} className="bg-white/4 border border-white/8 rounded-xl p-4 space-y-3">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="col-span-2">
+              <label className="block text-[9px] font-bold uppercase tracking-widest text-white/25 mb-1">Title</label>
+              <input value={quiz.title} onChange={e => patchQuiz(quiz.id, { title: e.target.value })}
+                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white/80 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+            </div>
+            <div>
+              <label className="block text-[9px] font-bold uppercase tracking-widest text-white/25 mb-1">Pass %</label>
+              <input type="number" min={1} max={100} value={quiz.passing_score}
+                onChange={e => patchQuiz(quiz.id, { passing_score: parseInt(e.target.value) || 70 })}
+                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white/80 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+            </div>
+            <div>
+              <label className="block text-[9px] font-bold uppercase tracking-widest text-white/25 mb-1">Attempts (0=∞)</label>
+              <input type="number" min={0} value={quiz.max_attempts}
+                onChange={e => patchQuiz(quiz.id, { max_attempts: parseInt(e.target.value) || 0 })}
+                className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white/80 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+            </div>
+          </div>
+
+          {quiz.questions.map((q, qi) => (
+            <div key={qi} className="bg-white/4 border border-white/8 rounded-lg p-3 space-y-2">
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-black text-teal-400/60">Q{qi + 1}</span>
+                <input value={q.question_text}
+                  placeholder="Question text…"
+                  onChange={e => setQuizzes(qs => (qs ?? []).map(z => z.id === quiz.id
+                    ? { ...z, questions: z.questions.map((qq, i) => i === qi ? { ...qq, question_text: e.target.value } : qq) }
+                    : z))}
+                  className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-xs text-white/80 placeholder-white/15 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+                <button onClick={() => setQuizzes(qs => (qs ?? []).map(z => z.id === quiz.id ? { ...z, questions: z.questions.filter((_, i) => i !== qi) } : z))}
+                  className="text-red-400/40 hover:text-red-400 text-[10px] px-1.5 transition-colors">✕</button>
+              </div>
+
+              {q.answers.map((a, ai) => (
+                <div key={ai} className="flex items-center gap-2 pl-7">
+                  <button
+                    title="Mark as correct"
+                    onClick={() => setQuizzes(qs => (qs ?? []).map(z => z.id === quiz.id
+                      ? { ...z, questions: z.questions.map((qq, i) => i === qi
+                          ? { ...qq, answers: qq.answers.map((_, j) => ({ ...qq.answers[j], is_correct: j === ai ? 1 : 0 })) }
+                          : qq) }
+                      : z))}
+                    className={`w-3.5 h-3.5 rounded-full border-2 shrink-0 transition-colors ${
+                      a.is_correct ? 'bg-teal-400 border-teal-400' : 'border-white/20 hover:border-white/50'
+                    }`}
+                  />
+                  <input value={a.answer_text} placeholder={`Answer ${ai + 1}…`}
+                    onChange={e => setQuizzes(qs => (qs ?? []).map(z => z.id === quiz.id
+                      ? { ...z, questions: z.questions.map((qq, i) => i === qi
+                          ? { ...qq, answers: qq.answers.map((ans, j) => j === ai ? { ...ans, answer_text: e.target.value } : ans) }
+                          : qq) }
+                      : z))}
+                    className="flex-1 bg-white/5 border border-white/10 rounded-lg px-3 py-1.5 text-[11px] text-white/70 placeholder-white/15 focus:outline-none focus:ring-2 focus:ring-teal-500/40" />
+                  {q.answers.length > 2 && (
+                    <button onClick={() => setQuizzes(qs => (qs ?? []).map(z => z.id === quiz.id
+                      ? { ...z, questions: z.questions.map((qq, i) => i === qi ? { ...qq, answers: qq.answers.filter((_, j) => j !== ai) } : qq) }
+                      : z))}
+                      className="text-white/15 hover:text-red-400 text-[10px] transition-colors">✕</button>
+                  )}
+                </div>
+              ))}
+
+              <button onClick={() => setQuizzes(qs => (qs ?? []).map(z => z.id === quiz.id
+                ? { ...z, questions: z.questions.map((qq, i) => i === qi ? { ...qq, answers: [...qq.answers, { answer_text: '', is_correct: 0 }] } : qq) }
+                : z))}
+                className="pl-7 text-[10px] font-bold text-white/25 hover:text-teal-400 transition-colors">
+                + Add answer
+              </button>
+            </div>
+          ))}
+
+          <div className="flex items-center gap-2 pt-1">
+            <button onClick={() => setQuizzes(qs => (qs ?? []).map(z => z.id === quiz.id ? { ...z, questions: [...z.questions, emptyQuestion()] } : z))}
+              className="text-[10px] font-bold text-white/35 hover:text-teal-400 bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg transition-colors">
+              + Question
+            </button>
+            <button onClick={() => saveQuestions(quiz)} disabled={busy}
+              className="text-[10px] font-bold text-teal-400 bg-teal-500/15 hover:bg-teal-500/25 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40">
+              Save questions
+            </button>
+            <button onClick={() => saveSettings(quiz)} disabled={busy}
+              className="text-[10px] font-bold text-white/40 hover:text-white/70 bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40">
+              Save settings
+            </button>
+            <label className="ml-auto flex items-center gap-1.5 text-[10px] text-white/30 cursor-pointer select-none">
+              <input type="checkbox" checked={quiz.is_active === 1}
+                onChange={e => { patchQuiz(quiz.id, { is_active: e.target.checked ? 1 : 0 }); saveSettings({ ...quiz, is_active: e.target.checked ? 1 : 0 }) }}
+                className="accent-teal-400" />
+              Active
+            </label>
+            <button onClick={() => removeQuiz(quiz.id)} disabled={busy}
+              className="text-[10px] font-bold text-red-400/40 hover:text-red-400 hover:bg-red-500/10 px-3 py-1.5 rounded-lg transition-colors disabled:opacity-40">
+              Delete
+            </button>
+          </div>
+        </div>
+      ))}
     </div>
   )
 }
@@ -91,6 +276,7 @@ function LessonRow({ lesson, onSave, onDelete }: {
               {deleting ? '…' : 'Delete'}
             </button>
           </div>
+          <QuizEditor lessonId={lesson.id} />
         </div>
       )}
     </div>

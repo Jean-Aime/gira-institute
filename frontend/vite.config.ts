@@ -43,9 +43,13 @@ export default defineConfig({
   server: {
     port: 5177,
     proxy: {
+      // Local XAMPP aliases /gira-institute/ → backend/, so strip the extra
+      // /backend segment while the frontend keeps using its canonical
+      // /gira-institute/backend/... base paths (production layout unchanged).
       '/gira-institute/backend': {
         target: 'http://localhost',
         changeOrigin: false,
+        rewrite: p => p.replace(/^\/gira-institute\/backend/, '/gira-institute'),
       },
     },
   },

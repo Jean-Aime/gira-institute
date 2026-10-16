@@ -8,6 +8,22 @@ $conn = (new Database())->getConnection();
 
 $search = trim($_GET['search'] ?? '');
 
+// ?list=1 — flat list of active services (for request-form service pickers)
+if (($_GET['list'] ?? '') === '1') {
+    $stmt = $conn->prepare(
+        "SELECT s.id, s.name, s.subservice_name, s.base_price, sc.name AS category_name
+         FROM services s
+         LEFT JOIN service_categories sc ON sc.id = s.category_id
+         WHERE s.is_active = 1
+         ORDER BY sc.display_order, sc.name, s.subservice_name"
+    );
+    $stmt->execute();
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    foreach ($rows as &$r) { $r['id'] = (int)$r['id']; $r['base_price'] = (float)$r['base_price']; }
+    echo json_encode(['services' => $rows]);
+    exit;
+}
+
 $where  = ['sc.is_active = 1'];
 $params = [];
 if ($search) {

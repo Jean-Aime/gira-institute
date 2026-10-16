@@ -492,3 +492,70 @@ export async function toggleAdminProduct(id: number): Promise<{ is_active: numbe
   if (!r.ok) throw new Error('Failed')
   return r.json()
 }
+
+/* ── Lesson quizzes ─────────────────────────────────── */
+export interface QuizAnswer {
+  id?: number
+  question_id?: number
+  answer_text: string
+  is_correct: number | boolean
+  display_order?: number
+}
+export interface QuizQuestion {
+  id?: number
+  quiz_id?: number
+  question_text: string
+  question_type: string
+  points: number
+  display_order?: number
+  answers: QuizAnswer[]
+}
+export interface LessonQuiz {
+  id: number
+  lesson_id: number
+  title: string
+  description: string | null
+  max_attempts: number
+  time_limit: number
+  passing_score: number
+  is_active: number
+  questions: QuizQuestion[]
+}
+
+export async function fetchLessonQuizzes(lessonId: number): Promise<LessonQuiz[]> {
+  const r = await fetch(`${BASE}/quizzes.php?lesson_id=${lessonId}`, opts)
+  if (!r.ok) throw new Error('Failed to load quizzes')
+  const json = await r.json()
+  return json.quizzes
+}
+
+export async function saveQuiz(data: Partial<LessonQuiz> & { lesson_id: number; title: string }): Promise<{ ok: boolean; id: number }> {
+  const r = await fetch(`${BASE}/quizzes.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'save_quiz', ...data }),
+  })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed to save quiz')
+  return json
+}
+
+export async function saveQuizQuestions(quizId: number, questions: QuizQuestion[]): Promise<void> {
+  const r = await fetch(`${BASE}/quizzes.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'save_questions', quiz_id: quizId, questions }),
+  })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed to save questions')
+}
+
+export async function deleteQuiz(id: number): Promise<void> {
+  const r = await fetch(`${BASE}/quizzes.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'delete_quiz', id }),
+  })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed to delete quiz')
+}

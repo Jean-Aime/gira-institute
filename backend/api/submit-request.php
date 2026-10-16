@@ -92,7 +92,7 @@ try {
     echo json_encode([
         'success' => true, 
         'message' => 'Request submitted successfully!',
-        'redirect' => '/gira/checkout.php?order_id=' . $order_id
+        'redirect' => '/gira-institute/checkout.php?order_id=' . $order_id
     ]);
 } catch (PDOException $e) {
     $conn->rollback();

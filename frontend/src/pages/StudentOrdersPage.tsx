@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchStudentOrders, type StudentOrder, type StudentOrdersData } from '@/api/student'
+import { fetchStudentOrders, cancelOrder, type StudentOrder, type StudentOrdersData } from '@/api/student'
 
 const BACKEND = '/gira-institute/backend'
 
@@ -31,7 +31,11 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
-function OrderRow({ order }: { order: StudentOrder }) {
+function OrderRow({ order, onCancel, cancelling }: {
+  order: StudentOrder
+  onCancel: (id: number) => void
+  cancelling: boolean
+}) {
   const img = order.image_url ? `${BACKEND}/${order.image_url.replace(/^\//, '')}` : null
   const isPending = order.payment_status === 'pending'
 
@@ -89,6 +93,15 @@ function OrderRow({ order }: { order: StudentOrder }) {
             <span>💬</span> Confirm payment
           </a>
         )}
+        {isPending && (
+          <button
+            onClick={() => onCancel(order.id)}
+            disabled={cancelling}
+            className="text-xs font-bold py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-100 transition-colors disabled:opacity-50"
+          >
+            {cancelling === true ? 'Cancelling…' : 'Cancel'}
+          </button>
+        )}
         {!order.course_id && !isPending && (
           <span className="text-xs text-gray-300 italic">No course linked</span>
         )}
@@ -102,6 +115,20 @@ export default function StudentOrdersPage() {
   const [page,         setPage]         = useState(1)
   const [data,         setData]         = useState<StudentOrdersData | null>(null)
   const [loading,      setLoading]      = useState(true)
+  const [cancelling,   setCancelling]   = useState(false)
+
+  const handleCancel = async (id: number) => {
+    if (!confirm('Cancel this pending order?')) return
+    setCancelling(true)
+    try {
+      await cancelOrder(id)
+      load()
+    } catch {
+      alert('Failed to cancel order — please try again.')
+    } finally {
+      setCancelling(false)
+    }
+  }
 
   const load = useCallback(() => {
     setLoading(true)
@@ -201,7 +228,9 @@ export default function StudentOrdersPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            {data.orders.map(o => <OrderRow key={o.id} order={o} />)}
+            {data.orders.map(o => (
+              <OrderRow key={o.id} order={o} onCancel={handleCancel} cancelling={cancelling} />
+            ))}
           </div>
         )}
 

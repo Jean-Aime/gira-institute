@@ -1,10 +1,12 @@
 <?php
+try {
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://localhost:5177');
 header('Access-Control-Allow-Credentials: true');
 
 require_once __DIR__ . '/../../config/database.php';
-$conn = (new Database())->getConnection();
+$database = new Database();
+$conn = $database->getConnection();
 
 // Featured courses (latest 8 active)
 $stmt = $conn->prepare(
@@ -63,10 +65,35 @@ try {
     $banners = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {}
 
+// Hero videos (top 3 by created_at)
+$heroVids = [];
+try {
+    $stmt = $conn->prepare("SELECT id, title, description, youtube_url FROM hero_videos WHERE is_active=1 ORDER BY created_at DESC LIMIT 3");
+    $stmt->execute();
+    $heroVids = $stmt->fetchAll(PDO::FETCH_ASSOC);
+} catch (PDOException $e) {}
+
+// Learning-outcome stats (fixed figures, matching the frontend transform section)
+$outcomeStats = [
+    ['pct' => '87%', 'label' => 'of learners report career benefits'],
+    ['pct' => '85%', 'label' => 'report increased confidence'],
+    ['pct' => '73%', 'label' => 'report a positive impact on their career'],
+];
+
 echo json_encode([
-    'courses'    => $courses,
-    'categories' => $categories,
-    'services'   => $services,
-    'banners'    => $banners,
-    'stats'      => ['students' => $totalStudents, 'courses' => $totalCourses, 'certificates' => $totalCerts],
+    'courses'       => $courses,
+    'categories'    => $categories,
+    'services'      => $services,
+    'banners'       => $banners,
+    'stats'         => [
+        'students'       => $totalStudents,
+        'courses'        => $totalCourses,
+        'certificates'   => $totalCerts,
+    ],
+    'hero_videos'   => array_values($heroVids),
+    'outcome_stats' => $outcomeStats,
 ]);
+} catch (Throwable $e) {
+    http_response_code(500);
+    echo json_encode(['courses'=>[],'categories'=>[],'services'=>[],'banners'=>[],'stats'=>['students'=>0,'courses'=>0,'certificates'=>0],'hero_videos'=>[],'outcome_stats'=>[]]);
+}
