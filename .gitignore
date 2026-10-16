@@ -3,3 +3,12 @@
 /error_log
 *.log
 .env
+
+# Freebuff workspace state (not project source)
+.freebuff/
+
+# PHP temp/runtime files
+backend/$PHP_ERR
+backend/$PHP_OUT
+
+# Local/dev artifacts that should not be committed

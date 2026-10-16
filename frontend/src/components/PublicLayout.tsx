@@ -264,8 +264,8 @@ export default function PublicLayout() {
             {/* Link columns */}
             {[
               { title: 'Learning',  links: [['Training', '/courses'], ['Publications', '/publications'], ['My Courses', '/my-courses'], ['Certificates', '/certificates']] },
-              { title: 'Services',  links: [['Focus Areas', '/focus-areas'], ['All Services', '/services'], ['Products', '/products'], ['Consulting', '/services']] },
-              { title: 'Company',   links: [['About GIRA', '/about'], ['Contact Us', '/contact'], ['Privacy Policy', '/privacy-policy'], ['Search', '/search']] },
+              { title: 'Services',  links: [['Focus Areas', '/focus-areas'], ['All Services', '/services'], ['Request a Service', '/request-service'], ['Products', '/products']] },
+              { title: 'Company',   links: [['About GIRA', '/about'], ['Contact Us', '/contact'], ['Student Support', '/support'], ['Technical Support', '/technical-support'], ['Privacy Policy', '/privacy-policy'], ['Search', '/search']] },
             ].map(col => (
               <div key={col.title}>
                 <h4 className="text-white/70 font-bold text-[10px] uppercase tracking-[0.15em] mb-4">{col.title}</h4>

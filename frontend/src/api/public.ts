@@ -14,9 +14,16 @@ export interface HomeCourse {
 export interface HomeBanner {
   id: number; title: string; subtitle: string | null; image_path: string | null; link_url: string | null
 }
+export interface HeroVideo {
+  id: number; title: string; description: string | null; youtube_url: string
+}
+export interface OutcomeStat {
+  pct: string; label: string
+}
 export interface HomeData {
   courses: HomeCourse[]; categories: HomeCategory[]; services: HomeService[]
   banners: HomeBanner[]; stats: { students: number; courses: number; certificates: number }
+  hero_videos?: HeroVideo[]; outcome_stats?: OutcomeStat[]
 }
 export async function fetchHome(): Promise<HomeData> {
   const res = await fetch(`${BASE}/home.php`)
@@ -69,7 +76,8 @@ export async function fetchPublications(category = '', search = ''): Promise<Pub
   if (search)   q.set('search', search)
   const res = await fetch(`${BASE}/publications.php?${q}`)
   if (!res.ok) throw new Error('Failed')
-  return res.json()
+  const json = await res.json()
+  return { publications: Array.isArray(json?.publications) ? json.publications : [], featured: Array.isArray(json?.featured) ? json.featured : [] }
 }
 
 export interface PublicationDetail extends Publication {
@@ -130,4 +138,50 @@ export async function fetchServiceDetail(id: number): Promise<ServiceDetailData>
   const res = await fetch(`${BASE}/service-detail.php?id=${id}`)
   if (!res.ok) throw new Error('Not found')
   return res.json()
+}
+
+/* ── Support requests (student / technical) ────────────── */
+export async function submitSupport(data: {
+  type: 'student' | 'technical'; name: string; email: string
+  subject?: string; message: string
+}): Promise<{ success: boolean; id: number }> {
+  const res = await fetch(`${BASE}/support.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  const json = await res.json()
+  if (!res.ok) throw new Error(json.error ?? 'Failed to submit support request')
+  return json
+}
+
+/* ── Service request form ─────────────────────────────── */
+export interface ServiceListItem {
+  id: number; name: string; subservice_name: string | null
+  base_price: number; category_name: string | null
+}
+export async function fetchServiceList(): Promise<ServiceListItem[]> {
+  const res = await fetch(`${BASE}/services.php?list=1`)
+  if (!res.ok) throw new Error('Failed to load services')
+  const json = await res.json()
+  return json.services
+}
+
+export interface ServiceRequestForm {
+  service_id: number; title: string; description: string
+  requirements?: string; urgency?: 'low' | 'medium' | 'high'
+  budget_range?: string; deadline?: string
+}
+export async function submitServiceRequest(data: ServiceRequestForm): Promise<{ success: boolean; message: string }> {
+  // submit-request.php is a session-authenticated form endpoint — send as FormData
+  const fd = new FormData()
+  Object.entries(data).forEach(([k, v]) => { if (v !== undefined && v !== '') fd.append(k, String(v)) })
+  const res = await fetch('/gira-institute/backend/api/submit-request.php', {
+    method: 'POST',
+    credentials: 'include',
+    body: fd,
+  })
+  const json = await res.json()
+  if (!json.success) throw new Error(json.message ?? 'Failed to submit request')
+  return json
 }

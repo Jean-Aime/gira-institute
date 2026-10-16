@@ -128,7 +128,7 @@ export default function ServicesPage() {
       </section>
 
       {/* ── PROCESS ──────────────────────────────────────────── */}
-      <section className="py-24 px-6 bg-white">
+      <section className="py-24 px-6 bg-white" id="process">
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-[280px_1fr] gap-16 items-start">
             <div className="lg:sticky lg:top-24">

@@ -7,6 +7,22 @@ const CONTACT_INFO = [
   { icon: '⌖', title: 'Visit Us',  value: 'Kicukiro, Kigali',         sub: 'Near Mount Kigali University', href: null,                            color: 'bg-amber-50 text-amber-600'    },
 ]
 
+function InfoCard({ info }: { info: typeof CONTACT_INFO[number] }) {
+  return (
+    <div className="bg-white rounded-[1.5rem] p-6 shadow-sm border border-gray-100">
+      <div className={`w-10 h-10 rounded-xl ${info.color} flex items-center justify-center mb-4`}>
+        <span className="text-lg">{info.icon}</span>
+      </div>
+      <h3 className="font-black text-gray-900 text-sm mb-1">{info.title}</h3>
+      {info.href
+        ? <a href={info.href} className="text-gray-700 font-bold text-sm hover:text-primary-600 transition-colors">{info.value}</a>
+        : <p className="text-gray-700 font-bold text-sm">{info.value}</p>
+      }
+      <p className="text-gray-400 text-xs mt-1">{info.sub}</p>
+    </div>
+  )
+}
+
 export default function ContactPage() {
   const [form, setForm]     = useState({ name: '', email: '', subject: '', message: '' })
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
@@ -32,55 +48,30 @@ export default function ContactPage() {
 
   return (
     <div className="bg-[#f5f4f0]">
-
-      {/* HERO */}
       <section className="relative bg-gray-950 overflow-hidden pt-32 pb-24">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_right,_rgba(99,102,241,0.2),_transparent_60%)]" />
-        <div className="relative z-10 max-w-7xl mx-auto px-6">
-          <div className="grid lg:grid-cols-[1fr_400px] gap-16 items-end">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/25 mb-6">Reach out</p>
-              <h1 className="text-[clamp(3rem,7vw,5.5rem)] font-black text-white leading-[0.95] tracking-tight mb-8">
-                Get In<br />
-                <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary-400 to-emerald-400">Touch</span>
-              </h1>
-              <p className="text-white/45 text-lg leading-relaxed max-w-lg">
-                We welcome your inquiries and look forward to collaborating with you on your next project.
-              </p>
-            </div>
-            <div className="space-y-3">
-              {CONTACT_INFO.map(c => (
-                <div key={c.title} className="bg-white/5 border border-white/8 rounded-2xl px-5 py-4 flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-white/60 shrink-0">{c.icon}</div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-white/30 text-[10px] font-bold uppercase tracking-wider">{c.title}</p>
-                    {c.href
-                      ? <a href={c.href} className="text-white font-bold text-sm hover:text-primary-400 transition-colors">{c.value}</a>
-                      : <p className="text-white font-bold text-sm">{c.value}</p>
-                    }
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_rgba(99,102,241,0.2),_transparent_70%)]" />
+        <div className="relative z-10 max-w-4xl mx-auto px-6 text-center">
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/25 mb-6">Get in touch</p>
+          <h1 className="text-[clamp(3rem,7vw,5.5rem)] font-black text-white leading-[0.95] tracking-tight mb-8">
+            Contact Us Today
+          </h1>
+          <p className="text-white/45 text-lg">Reach out for inquiries, partnerships, or support. Our team typically responds within 24 hours.</p>
         </div>
         <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-[#f5f4f0] to-transparent" />
       </section>
 
-      {/* FORM + MAP */}
-      <section className="py-24 px-6">
+      <section className="py-16 px-6">
         <div className="max-w-7xl mx-auto">
-          <div className="grid lg:grid-cols-2 gap-10 items-start">
-
+          <div className="grid lg:grid-cols-2 gap-12 items-start">
             <div className="bg-white rounded-[2rem] p-10 shadow-sm border border-gray-100">
               <p className="text-[10px] font-black uppercase tracking-[0.2em] text-gray-400 mb-2">Send a message</p>
-              <h2 className="text-3xl font-black text-gray-900 mb-8">Let's talk</h2>
+              <h2 className="text-3xl font-black text-gray-900 mb-8">Let&apos;s talk</h2>
 
               {status === 'success' ? (
                 <div className="text-center py-14">
                   <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-3xl mx-auto mb-5">✓</div>
                   <h3 className="font-black text-gray-900 text-xl mb-2">Message Sent!</h3>
-                  <p className="text-gray-400 text-sm mb-7">Thank you for reaching out. We'll get back to you within 24 hours.</p>
+                  <p className="text-gray-400 text-sm mb-7">Thank you for reaching out. We&apos;ll get back to you within 24 hours.</p>
                   <button onClick={() => setStatus('idle')} className="bg-gray-900 text-white font-black px-7 py-3 rounded-2xl text-sm hover:bg-gray-800 transition-colors">
                     Send another
                   </button>
@@ -118,33 +109,23 @@ export default function ContactPage() {
               )}
             </div>
 
-            <div className="space-y-5">
-              <div className="rounded-[2rem] overflow-hidden h-80 shadow-xl border border-gray-100">
+            <div className="space-y-6">
+              <div className="w-full aspect-[4/3]">
                 <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3987.5403737785!2d30.13263!3d-1.9441!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x19dca425e1a5c5b5%3A0x8b2f8b2f8b2f8b2f!2sMount%20Kigali%20University!5e0!3m2!1sen!2srw!4v1234567890123"
-                  width="100%" height="100%" style={{ border: 0 }} allowFullScreen loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade" title="GIRA Institute location"
+                  title="GIRA contact map"
+                  src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3988.5!2d30.07!3d-1.93!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMzDCsDEyJzE4LjMiTiAzMcKwMDAnMTIuMyJX!5e1!3m2!1sen!2sus!4v1699999999999"
+                  className="w-full h-full rounded-[2rem] border-0 shadow-sm"
+                  allowFullScreen
+                  loading="lazy"
                 />
               </div>
-              <div className="grid grid-cols-3 gap-3">
-                {CONTACT_INFO.map(c => (
-                  <div key={c.title} className="bg-white rounded-2xl p-5 text-center border border-gray-100 shadow-sm">
-                    <div className={`w-10 h-10 rounded-xl ${c.color} flex items-center justify-center text-lg mx-auto mb-3`}>{c.icon}</div>
-                    <p className="font-black text-gray-900 text-xs mb-1">{c.title}</p>
-                    <p className="text-gray-400 text-[10px] leading-tight">{c.sub}</p>
-                  </div>
-                ))}
-              </div>
-              <div className="bg-gray-950 rounded-2xl p-6 text-sm text-white/40 space-y-2">
-                <div className="flex items-center gap-3"><span className="text-primary-400">⌖</span> Kicukiro District, Kigali, Rwanda</div>
-                <div className="flex items-center gap-3"><span className="text-primary-400">🏛</span> Near Mount Kigali University</div>
-                <div className="flex items-center gap-3"><span className="text-primary-400">🕐</span> Mon – Fri: 8:00 AM – 6:00 PM</div>
+              <div className="grid grid-cols-2 gap-4">
+                {CONTACT_INFO.map(c => <InfoCard key={c.title} info={c} />)}
               </div>
             </div>
           </div>
         </div>
       </section>
-
     </div>
   )
 }

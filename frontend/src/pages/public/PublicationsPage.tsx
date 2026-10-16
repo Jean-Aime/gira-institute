@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { fetchPublications } from '@/api/public'
-import type { Publication } from '@/api/public'
+import { fetchPublications, type Publication } from '@/api/public'
 
 const BACKEND = '/gira-institute/backend'
 
@@ -21,6 +20,12 @@ const CAT_COLORS: Record<string, string> = {
 }
 
 function PubCard({ pub, large = false }: { pub: Publication; large?: boolean }) {
+  const link = useRef<string | null>(null)
+
+  useEffect(() => { if (pub.id) { link.current = `/publication/${pub.id}` } }, [pub.id])
+
+  const handleClick = () => { if (link.current) window.open(link.current, '_self') }
+
   const img = pub.featured_image
     ? (pub.featured_image.startsWith('http') ? pub.featured_image : `${BACKEND}/${pub.featured_image.replace(/^\//, '')}`)
     : null
@@ -37,7 +42,7 @@ function PubCard({ pub, large = false }: { pub: Publication; large?: boolean }) 
           }
           <div className="absolute inset-0 bg-gradient-to-r from-transparent to-black/20" />
         </div>
-        <div className="p-10 flex flex-col justify-center">
+        <div className="p-10 flex flex-col justify-center cursor-pointer" onClick={handleClick}>
           <span className={`inline-block text-[10px] font-black px-3 py-1 rounded-full capitalize mb-4 w-fit ${catColor}`}>{pub.category}</span>
           <h3 className="font-black text-gray-900 text-2xl leading-tight mb-3">{pub.title}</h3>
           <p className="text-gray-400 text-sm leading-relaxed mb-5 line-clamp-3">{pub.excerpt}</p>
@@ -52,7 +57,7 @@ function PubCard({ pub, large = false }: { pub: Publication; large?: boolean }) 
   }
 
   return (
-    <div className="group bg-white rounded-3xl overflow-hidden border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col">
+    <div className="group bg-white rounded-3xl overflow-hidden border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col cursor-pointer" onClick={handleClick}>
       <div className="relative h-44 overflow-hidden bg-gray-100 shrink-0">
         {img
           ? <img src={img} alt={pub.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" />

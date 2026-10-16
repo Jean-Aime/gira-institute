@@ -20,6 +20,8 @@ const PublicationDetailPage = lazy(() => import('@/pages/public/PublicationDetai
 const SearchPage          = lazy(() => import('@/pages/public/SearchPage'))
 const ServiceCategoryPage = lazy(() => import('@/pages/public/ServiceCategoryPage'))
 const ServiceDetailPage   = lazy(() => import('@/pages/public/ServiceDetailPage'))
+const SupportPage         = lazy(() => import('@/pages/public/SupportPage'))
+const ServiceRequestPage  = lazy(() => import('@/pages/public/ServiceRequestPage'))
 const CoursesPage        = lazy(() => import('@/pages/CoursesPage'))
 const CourseDetailPage   = lazy(() => import('@/pages/CourseDetailPage'))
 const LoginPage          = lazy(() => import('@/pages/LoginPage'))
@@ -66,6 +68,7 @@ const StudentResourcesPage   = lazy(() => import('@/pages/student/StudentResourc
 const StudentZoomClassesPage = lazy(() => import('@/pages/student/StudentZoomClassesPage'))
 const StudentInvoicePage     = lazy(() => import('@/pages/student/StudentInvoicePage'))
 const StudentChatPage        = lazy(() => import('@/pages/student/StudentChatPage'))
+const ServicePayPage         = lazy(() => import('@/pages/student/ServicePayPage'))
 
 function PageSpinner() {
   return (
@@ -93,6 +96,9 @@ function App() {
           <Route path="/search"              element={<SearchPage />}           />
           <Route path="/services/detail/:id" element={<ServiceDetailPage />}    />
           <Route path="/services/:id"        element={<ServiceCategoryPage />}  />
+          <Route path="/request-service"     element={<ServiceRequestPage />}   />
+          <Route path="/support"             element={<SupportPage variant="student" />}   />
+          <Route path="/technical-support"   element={<SupportPage variant="technical" />} />
           <Route path="/courses/:id"         element={<CourseDetailPage />}     />
           <Route path="/login"               element={<LoginPage />}            />
           <Route path="/register"            element={<RegisterPage />}         />
@@ -115,6 +121,7 @@ function App() {
           </Route>
           <Route path="/checkout/:id"    element={<CheckoutPage />}     />
           <Route path="/invoice/:id"     element={<StudentInvoicePage />} />
+          <Route path="/service-pay/:id" element={<ServicePayPage />}  />
           <Route path="/learn/:courseId" element={<CoursePlayerPage />} />
 
           <Route element={<AdminRoute />}>
