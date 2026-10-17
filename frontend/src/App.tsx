@@ -29,6 +29,7 @@ const DashboardPage      = lazy(() => import('@/pages/DashboardPage'))
 const CoursesPage        = lazy(() => import('@/pages/CoursesPage'))
 const MyCoursesPage      = lazy(() => import('@/pages/MyCoursesPage'))
 const CheckoutPage       = lazy(() => import('@/pages/CheckoutPage'))
+const ProductCheckoutPage = lazy(() => import('@/pages/ProductCheckoutPage'))
 const ProfilePage        = lazy(() => import('@/pages/ProfilePage'))
 const CertificatesPage   = lazy(() => import('@/pages/CertificatesPage'))
 const StudentOrdersPage  = lazy(() => import('@/pages/StudentOrdersPage'))
@@ -117,6 +118,7 @@ function App() {
             <Route path="/certificates" element={<CertificatesPage />}  />
             <Route path="/orders"       element={<StudentOrdersPage />} />
           </Route>
+          <Route path="/checkout/products" element={<ProductCheckoutPage />} />
           <Route path="/checkout/:id"    element={<CheckoutPage />}     />
           <Route path="/invoice/:id"     element={<StudentInvoicePage />} />
           <Route path="/service-pay/:id" element={<ServicePayPage />}  />

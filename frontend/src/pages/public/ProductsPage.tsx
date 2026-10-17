@@ -1,13 +1,10 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
+import type { Product } from '@/api/products'
 
 const BASE    = '/gira-institute/backend/api/public'
 const BACKEND = '/gira-institute/backend'
 
-interface Product {
-  id: number; name: string; description: string | null
-  price: number; image_url: string | null; category: string | null; stock_quantity: number
-}
 interface CartItem { product: Product; qty: number }
 
 function useCart() {
@@ -231,7 +228,7 @@ export default function ProductsPage() {
                   <span className="text-xs font-bold text-gray-500 uppercase tracking-wider">Total</span>
                   <span className="font-black text-gray-900">RWF {total.toLocaleString()}</span>
                 </div>
-                <Link to="/contact" className="block w-full text-center bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold py-2.5 rounded-xl transition-colors">
+                <Link to="/checkout/products" className="block w-full text-center bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold py-2.5 rounded-xl transition-colors">
                   Proceed to Checkout
                 </Link>
               </div>

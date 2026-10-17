@@ -32,7 +32,7 @@ Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY
 | `service-category.php` | Services in a category | `/services/:id` | MIGRATED |
 | `service-detail.php` | Service detail + request CTA | `/services/detail/:id` (submits `api/submit-request.php`) | MIGRATED (rich form fields partial — §4.3) |
 | `publications.php` + `publication-detail.php` | Publications | `/publications`, `/publications/:id` | MIGRATED |
-| `products.php` | Product catalog (legacy had add-to-cart → `checkout.php`) | `/products` | **PARTIAL** — browse-only; no purchase flow (§4.4) |
+| `products.php` | Product catalog (legacy had add-to-cart → `checkout.php`) | `/products` → cart → `/checkout/products` (`api/product-checkout.php`) | MIGRATED (§4.4 closed) |
 | `courses.php` + `course-detail.php` | Catalog + detail | `/courses`, `/courses/:id` | MIGRATED |
 | `search.php` / `api/search.php` | Site search | `/search` (`api/public/search.php`) | MIGRATED — ⚠ legacy `api/search.php` errors in production log (`services.title` drift; §7) |
 | `privacy-policy.php` | Privacy | `/privacy-policy` | MIGRATED |
@@ -76,10 +76,11 @@ Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY
 - API `backend/api/submit-request.php` already accepts `service_id, title, description, requirements, urgency, budget_range, deadline`.
 - React only exposes title+description from ServiceDetailPage. Add `/request-service` page with the full form (service picker via `api/public/services.php`), reusing the same endpoint.
 
-### 4.4 Product purchase — **NOT MIGRATED**
-- Legacy `products.php` add-to-cart → `checkout.php` creates `product_orders` + `orders` row.
-- React `ProductsPage` is browse-only; `CheckoutPage` handles courses only.
-- Needs: "Buy" CTA on ProductsPage, CheckoutPage product mode (shipping address/notes), server-side total recompute (§7 fix), and route `/checkout/product/:id`.
+### 4.4 Product purchase — **MIGRATED** ✅
+- `ProductsPage` cart → `/checkout/products` (`ProductCheckoutPage`) → `api/product-checkout.php`.
+- API mirrors `api/courses/enroll.php`: session auth, server-side total recompute from DB prices, transactional stock decrement (never oversells), inserts `product_orders` + `order_items`.
+- Cart persists in `localStorage['gira_cart']`; cleared on successful order. Payment instructions + WhatsApp confirmation reuse `components/paymentMethods.ts` (shared with course checkout).
+- Legacy `checkout.php` product branch remains for rollback; note it still runs its own (fixed) server-side recompute.
 
 ### 4.5 Service request payment — **NOT MIGRATED**
 - Legacy `service-payment.php`: SELECT service_request + service price → POST payment_method → `UPDATE service_requests SET payment_status='paid'` + `INSERT INTO service_payments`.
