@@ -559,3 +559,85 @@ export async function deleteQuiz(id: number): Promise<void> {
   const json = await r.json()
   if (!r.ok) throw new Error(json.error ?? 'Failed to delete quiz')
 }
+
+/* ── Services ───────────────────────────────────────── */
+export interface AdminServiceCategory {
+  id: number
+  name: string
+}
+
+export interface AdminService {
+  id: number
+  category_id: number | null
+  category_name: string | null
+  name: string
+  subservice_name: string | null
+  description: string
+  detailed_description: string | null
+  base_price: number
+  price_range_min: number | null
+  price_range_max: number | null
+  pricing_unit: string | null
+  pricing_notes: string | null
+  duration: string | null
+  delivery_method: string | null
+  requirements: string | null
+  features: string[]
+  is_active: number
+  request_count: number
+  created_at: string
+}
+
+/** Everything the editor submits. Numeric fields are numbers, `features` is one entry per line. */
+export interface AdminServiceDraft {
+  id?: number
+  category_id: number
+  name: string
+  subservice_name: string
+  description: string
+  detailed_description: string
+  base_price: number
+  price_range_min: number | null
+  price_range_max: number | null
+  pricing_unit: string
+  pricing_notes: string
+  duration: string
+  delivery_method: string
+  requirements: string
+  features: string[]
+}
+
+export const SERVICE_PRICING_UNITS = ['project', 'hour', 'session', 'document', 'course', 'month', 'day'] as const
+export const SERVICE_DELIVERY_MODES = ['online', 'in-person', 'hybrid'] as const
+
+export async function fetchAdminServices(search = ''): Promise<{ services: AdminService[]; categories: AdminServiceCategory[]; total: number }> {
+  const q = search ? `?search=${encodeURIComponent(search)}` : ''
+  const r = await fetch(`${BASE}/services.php${q}`, opts)
+  if (!r.ok) throw new Error('Failed to load services')
+  return r.json()
+}
+
+export async function fetchAdminService(id: number): Promise<{ service: AdminService; categories: AdminServiceCategory[] }> {
+  const r = await fetch(`${BASE}/services.php?id=${id}`, opts)
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed to load service')
+  return json
+}
+
+export async function saveAdminService(data: AdminServiceDraft): Promise<{ ok: boolean; id: number; created: boolean }> {
+  const r = await fetch(`${BASE}/services.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed to save service')
+  return json
+}
+
+export async function toggleAdminService(id: number): Promise<{ ok: boolean; is_active: number }> {
+  const r = await fetch(`${BASE}/services.php?id=${id}`, { ...opts, method: 'DELETE' })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed to update service')
+  return json
+}

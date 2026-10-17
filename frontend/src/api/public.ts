@@ -172,7 +172,16 @@ export interface ServiceRequestForm {
   requirements?: string; urgency?: 'low' | 'medium' | 'high'
   budget_range?: string; deadline?: string
 }
-export async function submitServiceRequest(data: ServiceRequestForm): Promise<{ success: boolean; message: string }> {
+export interface ServiceRequestResult {
+  success: boolean
+  message: string
+  /** Created service request id — links to `/service-pay/:id`. */
+  service_request_id?: number
+  order_id?: number
+  redirect?: string
+}
+
+export async function submitServiceRequest(data: ServiceRequestForm): Promise<ServiceRequestResult> {
   // submit-request.php is a session-authenticated form endpoint — send as FormData
   const fd = new FormData()
   Object.entries(data).forEach(([k, v]) => { if (v !== undefined && v !== '') fd.append(k, String(v)) })

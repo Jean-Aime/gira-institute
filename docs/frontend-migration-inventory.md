@@ -1,6 +1,6 @@
 # GIRA Institute — Frontend Migration Inventory
 
-_Last verified: 2026-10-15 (repository scan of `main` @ `826d429`)._
+_Last verified: 2026-10-17 (repository scan of `main`; every §4 gap closed, Stage 6 integrity fixes applied)._
 _Canonical application: `backend/`. Root-level PHP files are the retained pre-migration copy (rollback path) and mirror `backend/` 1:1; classifications below apply to both copies unless noted._
 
 Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY** · **UTILITY** · **SECURITY REVIEW**
@@ -11,12 +11,12 @@ Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY
 
 | Area | React routes | Status |
 |---|---|---|
-| Public site | 16 routes (home, about, focus-areas, contact, services, service category/detail, products, publications + detail, privacy, search, courses + detail, login, register) | **MIGRATED** — missing: standalone support forms, rich service-request form, product purchase |
-| Student portal | 12 routes (dashboard, my-courses, my-services, resources, zoom, chat, profile, certificates, orders, checkout, invoice, course player) | **MIGRATED** — missing: service payment, order cancel, quizzes in player |
-| Admin portal | 22 routes | **MIGRATED** — missing: quiz authoring |
+| Public site | 19 routes (home, about, focus-areas, contact, services, service category/detail, request-service, products, publications + detail, privacy, search, support, technical-support, courses + detail, login, register) | **MIGRATED** |
+| Student portal | 14 protected routes (dashboard, my-courses, my-services, resources, zoom, chat, profile, certificates, orders, course checkout, product checkout, invoice, service-pay, course player) | **MIGRATED** |
+| Admin portal | 22 routes (services are now authored in-app — no link-outs to legacy PHP screens) | **MIGRATED** |
 | Manager portal | 7 routes (incl. Settings, Step 50) | **MIGRATED** |
 
-**7 user-facing workflows remain unmigrated or partial** (detailed in §4). All backend APIs, AJAX endpoints, and utility scripts stay PHP by design.
+**No user-facing workflow remains unmigrated.** Everything from the original queue (§4) is live in React; the admin service editor (Step 52) closed the last link-out to a legacy CRUD screen. What remains is the security-review queue in §7 (CSRF, CORS centralisation, admin reset scripts). All backend APIs, AJAX endpoints, and utility scripts stay PHP by design.
 
 ---
 
@@ -30,18 +30,18 @@ Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY
 | `contact.php` | Contact form → contact_messages | `/contact` (submits `submitContact` → `api/public/contact.php`) | MIGRATED |
 | `services.php` | Service catalog | `/services` | MIGRATED |
 | `service-category.php` | Services in a category | `/services/:id` | MIGRATED |
-| `service-detail.php` | Service detail + request CTA | `/services/detail/:id` (submits `api/submit-request.php`) | MIGRATED (rich form fields partial — §4.3) |
+| `service-detail.php` | Service detail + request CTA | `/services/detail/:id` (submits `api/submit-request.php`) | MIGRATED |
+| `request-service.php` / `service-request.php` | Standalone service request (title, description, requirements, urgency, budget, deadline) | `/request-service` (full form → `api/submit-request.php`) | MIGRATED (§4.3) |
+| `student-support.php` | Public student support ticket form | `/support` (`SupportPage variant="student"` → `api/public/support.php`) | MIGRATED (§4.1) |
+| `technical-support.php` | Public technical support form | `/technical-support` (same component/API, `type=technical`) | MIGRATED (§4.2) |
+| `service-payment.php` | Pay a service request (updates `service_requests.payment_status`, inserts `service_payments`) | `/service-pay/:id` (`api/student/service-pay.php`) | MIGRATED (§4.5) |
 | `publications.php` + `publication-detail.php` | Publications | `/publications`, `/publications/:id` | MIGRATED |
-| `products.php` | Product catalog (legacy had add-to-cart → `checkout.php`) | `/products` → cart → `/checkout/products` (`api/product-checkout.php`) | MIGRATED (§4.4 closed) |
+| `products.php` | Product catalog (legacy had add-to-cart → `checkout.php`) | `/products` → cart → `/checkout/products` (`api/product-checkout.php`) | MIGRATED (§4.4) |
 | `courses.php` + `course-detail.php` | Catalog + detail | `/courses`, `/courses/:id` | MIGRATED |
 | `search.php` / `api/search.php` | Site search | `/search` (`api/public/search.php`) | MIGRATED — ⚠ legacy `api/search.php` errors in production log (`services.title` drift; §7) |
 | `privacy-policy.php` | Privacy | `/privacy-policy` | MIGRATED |
 | `login.php` / `register.php` / `logout.php` | Auth | `/login`, `/register`, `api/auth/*` | MIGRATED (legacy kept; `logout.php` weak invalidation — §7) |
-| `student-support.php` | Public student support ticket form (POST) | — | **NOT MIGRATED** (§4.1) |
-| `technical-support.php` | Public technical support form (POST) | — | **NOT MIGRATED** (§4.2) |
-| `request-service.php` / `service-request.php` | Standalone service request form (title, description, requirements, urgency, budget, deadline) | — | **PARTIAL** — API accepts all fields; only title+description exposed via ServiceDetailPage (§4.3) |
-| `service-payment.php` | Pay a service request (updates `service_requests.payment_status`, inserts `service_payments`) | — | **NOT MIGRATED** (§4.5) |
-| `checkout.php` | Course + service + product order creation | `/checkout/:id` (course only) | **PARTIAL** — server trusts client `total_amount`, runs `ALTER TABLE` per request (§7); products/services not reachable from React (§4.4) |
+| `checkout.php` | Course + service + product order creation | `/checkout/:id` (course), `/checkout/products` (products), `/service-pay/:id` (service) | MIGRATED — every branch recomputes totals server-side; legacy page retained for rollback |
 | `course-access.php` | Enrolled-access gate redirector | superseded by `/learn/:courseId` + enrollment status | LEGACY — keep PHP |
 | `preview-course.php` | 1-byte stub | — | DEAD FILE |
 | `track.php`, `track-analytics.php`, `setup-analytics.php`, `setup-site-analytics.php` | Analytics pixel + one-time setup | internal | UTILITY / BACKEND ONLY |
@@ -51,59 +51,61 @@ Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY
 | Legacy PHP | Purpose | React route | Status |
 |---|---|---|---|
 | `dashboard.php` / `dashboard-pro.php` | Student dashboard | `/dashboard` | MIGRATED |
-| `my-courses.php` / `-pro`, `course.php`/`course-pro`/`course-viewer`/`course-reader`/`pdf-course`/`simple-course`/`structured-course`/`course-learning-auto`/`course-learning-advanced` | Course learning variants (two progress schemas, §6) | `/learn/:courseId` (`CoursePlayerPage` → `api/student/course-player.php`, `user_section_progress`) | MIGRATED (player); legacy variants remain for rollback — **do not delete** without approved schema consolidation |
-| `my-services.php` / `-pro` | My service requests | `/my-services` | MIGRATED — **no pay action** (§4.5) |
-| `orders.php` / `-pro`, `cancel-order.php` | Orders + cancel | `/orders` | **PARTIAL** — cancel not migrated (§4.6) |
+| `my-courses.php` / `-pro`, `course.php`/`course-pro`/`course-viewer`/`course-reader`/`pdf-course`/`simple-course`/`structured-course`/`course-learning-auto`/`course-learning-advanced` | Course learning variants (two progress schemas, §6) | `/learn/:courseId` (`CoursePlayerPage` → `api/student/course-player.php`, `user_section_progress`, quizzes via `api/student/quiz.php`) | MIGRATED (player); legacy variants remain for rollback — **do not delete** without approved schema consolidation |
+| `my-services.php` / `-pro` | My service requests | `/my-services` | MIGRATED — Pay action routes to `/service-pay/:id` (§4.5) |
+| `orders.php` / `-pro`, `cancel-order.php` | Orders + cancel | `/orders` | MIGRATED — cancel button for pending orders (§4.6, JSON residue noted) |
 | `invoice.php` | Order invoice | `/invoice/:id` | MIGRATED |
 | `certificates.php` / `-pro`, `certificate-view/download/verify.php` | Certificates (Step 29 rewrite) | `/certificates`; view/download/verify remain PHP (session-auth, cert-number URLs) | MIGRATED (hybrid approved — PHP files are document renderers, keep) |
 | `profile.php` / `-pro` | Profile | `/profile` | MIGRATED |
 | `chat.php` | Student chat | `/chat` | MIGRATED |
 | `resources.php`, `service-resources.php`, `share-resource.php`, `shared-resources.php`, `view-resource.php` | Course/service resources | `/resources` (`api/student/resources.php`) | MIGRATED (share/view helpers stay PHP) |
 | `zoom-classes.php` | Zoom classes | `/zoom-classes` | MIGRATED |
+| `submit_quiz.php` (legacy `ajax/`) | Server-scored quiz submission | `/learn/:courseId` (`QuizPanel` → `api/student/quiz.php`) | MIGRATED (§4.7) |
 | `get-lesson-content.php` | Lesson content (old `user_lesson_progress` schema) | — | LEGACY (§6) |
 
-## 4. Confirmed migration gaps (work queue)
+## 4. Migration gaps — all closed
 
-### 4.1 Student Support form — **NOT MIGRATED**
-- Legacy: `student-support.php` — public form (name, email, subject?, message) POSTed to itself; stores ticket / emails.
-- Needs: new JSON API `backend/api/public/support.php` + React page(s) at `/support` and `/technical-support` (shared form component, `type` field), footer links in `PublicLayout`.
-- Verify: email sending via `includes/email.php` (PHPMailer), admin visibility of tickets (check table + admin surface).
+The original work queue is empty. Each entry keeps its final state plus any deliberate PHP residue.
 
-### 4.2 Technical Support form — **NOT MIGRATED**
-- Same shape as §4.1; combined into the same API/page pair with a support type.
+### 4.1 Student Support form — **MIGRATED** ✅
+- Legacy `student-support.php` → `/support`; submits to `backend/api/public/support.php` with `type=student`.
+- One `SupportPage` component serves both forms via a `variant` prop; links live in `PublicLayout` (footer + support menu).
 
-### 4.3 Rich standalone Service Request — **PARTIAL**
-- API `backend/api/submit-request.php` already accepts `service_id, title, description, requirements, urgency, budget_range, deadline`.
-- React only exposes title+description from ServiceDetailPage. Add `/request-service` page with the full form (service picker via `api/public/services.php`), reusing the same endpoint.
+### 4.2 Technical Support form — **MIGRATED** ✅
+- Same page/API pair with `type=technical` → `/technical-support`.
+
+### 4.3 Rich standalone Service Request — **MIGRATED** ✅
+- `/request-service` (`ServiceRequestPage`) exposes the full form: service picker (`api/public/services.php`), title, description, requirements, urgency, budget range, deadline → `api/submit-request.php`.
+- `api/submit-request.php` returns `service_request_id` and `order_id`, and its `redirect` now points at the React route `/service-pay/:id` (the hardcoded `/gira-institute/checkout.php` hop is gone). `ServiceDetailPage` navigates in-app instead of reloading, and the `/request-service` success state offers **Pay Now**.
 
 ### 4.4 Product purchase — **MIGRATED** ✅
 - `ProductsPage` cart → `/checkout/products` (`ProductCheckoutPage`) → `api/product-checkout.php`.
 - API mirrors `api/courses/enroll.php`: session auth, server-side total recompute from DB prices, transactional stock decrement (never oversells), inserts `product_orders` + `order_items`.
 - Cart persists in `localStorage['gira_cart']`; cleared on successful order. Payment instructions + WhatsApp confirmation reuse `components/paymentMethods.ts` (shared with course checkout).
-- Legacy `checkout.php` product branch remains for rollback; note it still runs its own (fixed) server-side recompute.
+- Legacy `checkout.php` product branch remains for rollback; it also recomputes prices server-side.
 
-### 4.5 Service request payment — **NOT MIGRATED**
-- Legacy `service-payment.php`: SELECT service_request + service price → POST payment_method → `UPDATE service_requests SET payment_status='paid'` + `INSERT INTO service_payments`.
-- Needs: JSON API `backend/api/student/service-pay.php` (ownership-checked) + "Pay" action on `/my-services` for unpaid requests.
+### 4.5 Service request payment — **MIGRATED** ✅
+- `api/student/service-pay.php` (ownership-checked, amount read from the service record, updates `service_requests.payment_status`, inserts `service_payments`) + `/service-pay/:id` (`ServicePayPage`); "Pay" action on `/my-services` for unpaid requests.
 
-### 4.6 Order cancel — **NOT MIGRATED**
-- Legacy `student/cancel-order.php` cancels own pending order.
-- Needs: small API + cancel button on `/orders` (pending orders only, ownership-checked).
+### 4.6 Order cancel — **MIGRATED** ✅ (JSON residue)
+- `/orders` cancels pending orders only, with confirmation, calling `cancelOrder()` in `api/student.ts`.
+- **Residue:** that helper still posts to the legacy JSON endpoint `backend/student/cancel-order.php` (session-authed, ownership-checked, returns JSON) rather than `backend/api/student/*`. Behaviour is correct; fold it into the API tree when that file is next touched.
 
-### 4.7 Quizzes — **NOT MIGRATED** (largest gap)
-- Tables: `quiz_questions` (quiz_id, question, options, correct_answer), `quiz_results` (user_id, quiz_id, score, total_questions); a `quizzes` table keys `quiz_id`.
-- Legacy take-flow: `ajax/submit_quiz.php` (scores server-side, saves result). Legacy authoring: hidden section in `admin/index.php` ("Manage Quizzes" — links are inert `#`).
-- React: zero quiz support in `AdminCourseBuilderPage`, `api/admin/course-content.php`, `CoursePlayerPage`, `api/student/course-player.php`.
-- Needs: quiz CRUD API (admin), builder UI section, quiz take/submit in CoursePlayerPage via new `api/student/quiz.php` (keep server-side scoring — never trust client scores). **No schema change required** — reuse existing tables.
+### 4.7 Quizzes — **MIGRATED** ✅
+- Tables (as in the live schema): `quizzes`, `quiz_questions`, `quiz_answers`, `user_quiz_attempts`. No schema change was required.
+- Admin authoring: `api/admin/quizzes.php` (`save_quiz`, `save_questions`, `delete_quiz`) + `QuizEditor` inside `AdminCourseBuilderPage` — per-lesson quiz with title, passing score, max attempts, time limit, and questions whose answers are flagged correct.
+- Student taking: `api/student/quiz.php` + `QuizPanel` in `CoursePlayerPage` — questions are served without correctness flags, scoring happens server-side, attempts are counted from `user_quiz_attempts`, and the pass/fail result comes back from the server.
+- Legacy `admin/index.php` "Manage Quizzes" (inert `#` links) and `ajax/submit_quiz.php` are superseded.
 
 ## 5. Admin & manager portals
 
 All 22 admin and 7 manager React routes map to legacy `admin/` + `manager/` pages (dashboard, orders, courses + builder, students, categories, analytics, settings, publications, team, banners, services, messages, service-requests, managers, enrollments, products, videos, resources, zoom, service-payments, chat; manager: dashboard, orders, students, enrollments, analytics, chat, settings). Classification of remaining admin PHP:
 
-- **BACKEND ONLY** (keep): `api/admin/*` (22 JSON endpoints), `get-course-students.php`, `get-lesson-content.php`, `course-completion-handler.php`, `share-admin-resource.php`, `share-document.php`, `share-resources.php` (privileged share endpoints — see §7 review list).
+- **BACKEND ONLY** (keep): `api/admin/*` (23 JSON endpoints), `get-course-students.php`, `get-lesson-content.php`, `course-completion-handler.php`, `share-admin-resource.php`, `share-document.php`, `share-resources.php` (privileged share endpoints — see §7 review list).
 - **LEGACY UI, superseded** (keep for rollback; do not link): `dashboard`, `orders`, `courses`, `course-add/edit`, `course-builder*`, `course-content*`, `course-progress-dashboard`, `students`, `enrollments`, `analytics`, `site-analytics`, `settings`, `publications`, `team`, `banners`, `services`, `service-add/edit`, `contact-messages`, `service-requests`, `service-payments`, `managers`, `products`, `product-orders`, `videos`, `resources`, `manage-resources`, `zoom-scheduler`, `chat`, `categories`, `index`, `login`, `includes/sidebar`.
 - **UTILITY**: `check-permissions.php`, `debug.php`, `simple-content-extractor.php`.
-- Quizzes: **NOT MIGRATED** admin authoring (§4.7).
+- **Service authoring (Step 52)**: `AdminServicesPage` now creates and edits services in-app through `api/admin/services.php` (validated POST, single-record GET, permission `manage_services` for managers). `admin/service-add.php` / `admin/service-edit.php` stay as rollback only — nothing in React links to them.
+- **Quiz authoring**: `QuizEditor` in `AdminCourseBuilderPage` (§4.7).
 
 ## 6. Course-progress schemas (documented, unchanged)
 
@@ -115,16 +117,16 @@ All 22 admin and 7 manager React routes map to legacy `admin/` + `manager/` page
 
 | Severity | Finding | Location | Plan |
 |---|---|---|---|
-| CRITICAL | Unauthenticated admin reset scripts w/ hardcoded creds | `create-admin.php`, `reset-admin.php` (root + backend) | Delete after approval; scan production |
-| HIGH | Checkout trusts client `total_amount` | `backend/checkout.php:110,180,213` | Server-side recompute from DB (Stage 6) |
-| HIGH | `ALTER TABLE` executed per checkout request | `backend/checkout.php:17` | Replace with documented migration file + guarded check (needs approval to run DDL) |
-| HIGH | No CSRF on login/register/checkout | `login.php`, `register.php`, `checkout.php` | Token issue + verify workstream |
-| MEDIUM | CORS origin hardcoded `localhost:5177` | 43 files under `backend/api/` | Central config (dev origins only; production same-origin) |
-| MEDIUM | `checkPermission()` grants managers all permissions | `includes/session.php` | Wire to `manager_permissions.php` |
-| MEDIUM | `logout.php` incomplete invalidation | `logout.php` | Clear `$_SESSION`, expire cookie |
-| LOW | `/gira/` hardcoded redirect | `api/submit-request.php:95` | Fix path |
-| LOW | Production `services.title` schema drift | `api/search.php` (prod error_log) | Verify prod schema |
-| REVIEW | Resource share endpoints | `share-*.php` family | Confirm authz before React exposure |
+| CRITICAL | Unauthenticated admin reset scripts w/ hardcoded creds | `create-admin.php`, `reset-admin.php` (root + backend) | **OPEN** — delete after approval; scan production for the same files |
+| HIGH | Checkout trusts client `total_amount` | `backend/checkout.php` | **FIXED** — all three branches recompute from DB prices; the posted total is ignored |
+| HIGH | `ALTER TABLE` executed per checkout request | `backend/checkout.php` | **FIXED** — replaced by a `SHOW COLUMNS` guard + `backend/migrations/001_checkout_enrollment_columns.sql` |
+| HIGH | No CSRF on login/register/checkout | `login.php`, `register.php`, `checkout.php` | **OPEN** — token issue + verify workstream (JSON APIs are same-origin `credentials: 'include'`; add `SameSite=Lax` + origin check) |
+| MEDIUM | CORS origin hardcoded `localhost:5177` | 47 files under `backend/api/` | **OPEN** — move to a single `config/cors.php` allowlist (env-driven, loopback default) |
+| MEDIUM | `checkPermission()` grants managers all permissions | `includes/session.php` | **PARTIAL** — new JSON APIs enforce `hasPermission()` from `includes/manager_permissions.php` (e.g. `api/admin/services.php` requires `manage_services`); legacy `checkPermission()` still permissive |
+| MEDIUM | `logout.php` incomplete invalidation | `logout.php`, `backend/logout.php` | **OPEN** — `api/auth/logout.php` does `session_unset()` + `session_destroy()`; the two legacy copies only call `session_destroy()` |
+| LOW | `/gira/` hardcoded redirect | `api/submit-request.php` | **FIXED** — returns the SPA route `/service-pay/:id` |
+| LOW | Production `services.title` schema drift | `api/search.php` (prod error_log) | **OPEN** — verify prod schema |
+| REVIEW | Resource share endpoints | `share-*.php` family | **OPEN** — confirm authz before React exposure |
 
 ## 8. Utilities / scripts (must not become routes)
 
@@ -137,10 +139,10 @@ Legacy pretty URLs preserved by `.htaccess` (`/course/:id`, `/publication/:id`, 
 ## 10. Staged plan (execution)
 
 - **Stage 2** — Design-system foundation: audit tokens/components, reduced-motion + focus-visible, shared form primitives.
-- **Stage 3** — Public gaps: Support + Technical Support pages + API; standalone Service Request page.
-- **Stage 4** — Student gaps: service payment API + pay action; order cancel; (quiz player after authoring).
-- **Stage 5** — Admin gaps: quiz authoring in course builder + API.
-- **Stage 6** — Checkout integrity: server-side totals, ALTER TABLE → migration file, `/gira/` path fix.
-- **Stage 7** — QA: `tsc`, `vite build`, routing/refresh checks, visual verification per page category, inventory update.
+- **Stage 3** — Public gaps: Support + Technical Support pages + API; standalone Service Request page. ✅ done
+- **Stage 4** — Student gaps: service payment API + pay action; order cancel; quiz player. ✅ done
+- **Stage 5** — Admin gaps: quiz authoring in course builder + API; in-app service authoring. ✅ done
+- **Stage 6** — Checkout integrity: server-side totals ✅, `ALTER TABLE` → migration file ✅, `/gira/` path fix ✅.
+- **Stage 7** — QA: `tsc`, `vite build`, routing/refresh checks, visual verification per page category, inventory update. Ongoing per change.
 
 Progress: this document is the source of truth; update status cells as stages complete.

@@ -25,6 +25,7 @@ export default function ServiceRequestPage() {
   })
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle')
   const [errMsg, setErrMsg] = useState('')
+  const [requestId, setRequestId] = useState<number | null>(null)
 
   useEffect(() => { fetchServiceList().then(setServices).catch(() => setServices([])) }, [])
 
@@ -36,7 +37,7 @@ export default function ServiceRequestPage() {
     e.preventDefault()
     setStatus('loading'); setErrMsg('')
     try {
-      await submitServiceRequest({
+      const res = await submitServiceRequest({
         service_id: Number(form.service_id) || 0,
         title: form.title,
         description: form.description,
@@ -45,6 +46,7 @@ export default function ServiceRequestPage() {
         budget_range: form.budget_range,
         deadline: form.deadline,
       })
+      setRequestId(res.service_request_id ?? null)
       setStatus('success')
       setForm({ service_id: '', title: '', description: '', requirements: '', urgency: 'medium', budget_range: '', deadline: '' })
     } catch (err) {
@@ -99,8 +101,13 @@ export default function ServiceRequestPage() {
                   <div className="w-16 h-16 rounded-2xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-3xl mx-auto mb-5">✓</div>
                   <h3 className="font-black text-gray-900 text-xl mb-2">Request Submitted</h3>
                   <p className="text-gray-400 text-sm mb-7">Our team will review your brief and contact you with next steps.</p>
-                  <div className="flex gap-3 justify-center">
-                    <button onClick={() => setStatus('idle')} className="bg-gray-900 text-white font-black px-7 py-3 rounded-2xl text-sm hover:bg-gray-800 transition-colors">New Request</button>
+                  <div className="flex flex-wrap gap-3 justify-center">
+                    {requestId !== null && (
+                      <Link to={`/service-pay/${requestId}`} className="bg-emerald-600 text-white font-black px-7 py-3 rounded-2xl text-sm hover:bg-emerald-500 transition-colors">
+                        Pay Now →
+                      </Link>
+                    )}
+                    <button onClick={() => { setStatus('idle'); setRequestId(null) }} className="bg-gray-900 text-white font-black px-7 py-3 rounded-2xl text-sm hover:bg-gray-800 transition-colors">New Request</button>
                     <Link to="/my-services" className="border border-gray-200 text-gray-700 font-black px-7 py-3 rounded-2xl text-sm hover:bg-gray-50 transition-colors">Track My Requests</Link>
                   </div>
                 </div>

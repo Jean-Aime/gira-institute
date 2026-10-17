@@ -53,7 +53,10 @@ export default function ServiceDetailPage() {
       const d = await r.json()
       if (d.success) {
         setSubmitMsg('Request submitted! Redirecting…')
-        setTimeout(() => { if (d.redirect) window.location.href = d.redirect; else setModal(false) }, 1500)
+        setTimeout(() => {
+          if (d.redirect) navigate(d.redirect)
+          else setModal(false)
+        }, 1500)
       } else {
         setSubmitMsg(d.message ?? 'Error submitting request.')
       }

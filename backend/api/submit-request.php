@@ -89,10 +89,14 @@ try {
     // Commit transaction
     $conn->commit();
     
+    // Hand the caller straight to the React payment page for this request instead of
+    // bouncing out of the SPA into the legacy checkout.php page.
     echo json_encode([
-        'success' => true, 
+        'success' => true,
         'message' => 'Request submitted successfully!',
-        'redirect' => '/gira-institute/checkout.php?order_id=' . $order_id
+        'service_request_id' => (int)$request_id,
+        'order_id' => (int)$order_id,
+        'redirect' => '/service-pay/' . (int)$request_id
     ]);
 } catch (PDOException $e) {
     $conn->rollback();
