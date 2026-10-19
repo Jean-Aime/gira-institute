@@ -29,7 +29,7 @@ Cross-checks that passed:
 |---|---|---|---|
 | `/` | `public/HomePage` | `api/public/home.php` | banners, hero videos, services, courses |
 | `/about` | `public/AboutPage` | `api/public/about.php` | team grid is data-driven (`team_members`) |
-| `/focus-areas` | `public/FocusAreasPage` | `api/public/about.php` | |
+| `/focus-areas` | `public/FocusAreasPage` | static `AREAS` array | authored content, no admin editor (by design) |
 | `/contact` | `public/ContactPage` | `api/public/contact.php` | writes `contact_messages` |
 | `/services` | `public/ServicesPage` | `api/public/services.php` | |
 | `/services/:id` | `public/ServiceCategoryPage` | `api/public/service-category.php` | |
@@ -38,11 +38,10 @@ Cross-checks that passed:
 | `/support`, `/technical-support` | `public/SupportPage` | `api/public/support.php` | one component, `variant` prop |
 | `/products` | `public/ProductsPage` | `api/public/products.php` | cart → `/checkout/products` |
 | `/publications`, `/publications/:id` | `Publications*` | `api/public/publications.php`, `publication-detail.php` | |
-| `/courses`, `/courses/:id` | `CoursesPage`, `CourseDetailPage` | `api/courses/*` | |
+| `/courses`, `/courses/:id` | `CoursesPage`, `CourseDetailPage` | `api/courses/index.php`, `detail.php` | list via `hooks/useCourses` |
 | `/search` | `public/SearchPage` | `api/public/search.php` | `services` query is wrapped in `try/catch`; uses `services.name`, not the drifted `title` |
 | `/privacy-policy` | `public/PrivacyPolicyPage` | static | content is real and complete |
-| `/login`, `/register` | `LoginPage`, `RegisterPage` | `api/auth/*` | see S1 |
-| `/service-pay/:id` | `student/ServicePayPage` | `api/student/service-pay.php` | ownership-checked |
+| `/login`, `/register` | `LoginPage`, `RegisterPage` | `api/auth/*` | see U5 |
 
 ## 2. Student portal — 13/14 finished
 
