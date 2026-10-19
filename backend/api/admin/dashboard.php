@@ -3,10 +3,8 @@ require_once '../../includes/session.php';
 require_once '../../config/database.php';
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:5177');
-header('Access-Control-Allow-Credentials: true');
-header('Access-Control-Allow-Methods: GET');
-header('Access-Control-Allow-Headers: Content-Type');
+require_once __DIR__ . '/../../config/cors.php';
+cors('GET');
 
 if (!isLoggedIn()) { http_response_code(401); echo json_encode(['error' => 'Unauthorized']); exit; }
 

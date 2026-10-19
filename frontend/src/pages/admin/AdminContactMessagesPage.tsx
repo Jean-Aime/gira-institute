@@ -1,6 +1,7 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 
-const BASE = '/gira-institute/backend/api/admin/contact-messages.php'
+const BASE = `${API_ROOT}/admin/contact-messages.php`
 
 type Msg = {
   id: number; name: string; email: string; subject: string

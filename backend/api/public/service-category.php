@@ -3,8 +3,8 @@ require_once '../../includes/session.php';
 require_once '../../config/database.php';
 
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: *');
-header('Access-Control-Allow-Methods: GET, OPTIONS');
+require_once __DIR__ . '/../../config/cors.php';
+cors('GET, OPTIONS');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 
 $db   = new Database();

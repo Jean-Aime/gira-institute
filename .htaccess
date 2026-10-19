@@ -28,6 +28,12 @@
     Deny from all
 </Files>
 
+# One-off maintenance, setup and debug scripts are CLI-only. They must never be
+# reachable over HTTP: several of them rewrite files or reset passwords.
+<FilesMatch "^(create-admin|reset-admin|check-admin|update-manager-permissions|simple-content-extractor|debug|preview-course|fix[_-].*|setup-.*|test-.*)\.php$">
+    Require all denied
+</FilesMatch>
+
 # Enable compression
 <IfModule mod_deflate.c>
     AddOutputFilterByType DEFLATE text/plain

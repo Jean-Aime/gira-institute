@@ -1,6 +1,7 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 
-const BASE = '/gira-institute/backend/api/admin/service-requests.php'
+const BASE = `${API_ROOT}/admin/service-requests.php`
 
 type Request = {
   id: number; title: string; description: string; requirements: string

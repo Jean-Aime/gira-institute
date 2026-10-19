@@ -1,10 +1,11 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { fetchCertificates } from '@/api/student'
 import type { Certificate, CertificatesData } from '@/api/student'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 /* ── milestone config ───────────────────────────────────── */
 const MILESTONES = [
@@ -21,7 +22,7 @@ function nextMilestone(total: number) {
 /* ── certificate card ───────────────────────────────────── */
 function CertCard({ cert, userName }: { cert: Certificate; userName: string }) {
   const issued = new Date(cert.completion_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
-  const verifyUrl = `${window.location.origin}/gira-institute/backend/student/certificate-verify.php?cert=${cert.certificate_number}`
+  const verifyUrl = `${window.location.origin}${BACKEND_ROOT}/student/certificate-verify.php?cert=${cert.certificate_number}`
 
   const handleShare = () => {
     if (navigator.share) {

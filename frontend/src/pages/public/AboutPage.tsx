@@ -1,9 +1,10 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchAbout } from '@/api/public'
 import type { TeamMember } from '@/api/public'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 const VALUES = [
   { icon: '◈', title: 'Integrity',  desc: 'Upholding the highest ethical and professional standards in every engagement.' },

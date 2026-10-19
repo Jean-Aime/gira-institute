@@ -1,4 +1,5 @@
-const BASE = '/gira-institute/backend/api'
+import { API_ROOT } from './config'
+const BASE = API_ROOT
 
 export interface Product {
   id: number

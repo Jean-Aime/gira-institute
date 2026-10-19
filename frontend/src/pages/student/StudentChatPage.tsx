@@ -1,7 +1,8 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import { useAuth } from '@/contexts/AuthContext'
 
-const BASE = '/gira-institute/backend/api/student'
+const BASE = `${API_ROOT}/student`
 
 interface Message { id: number; sender_id: number; message: string; sender_name: string; created_at: string }
 

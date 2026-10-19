@@ -1,8 +1,9 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchStudentOrders, cancelOrder, type StudentOrder, type StudentOrdersData } from '@/api/student'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 const WHATSAPP = (order: StudentOrder) => {
   const text = encodeURIComponent(

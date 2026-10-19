@@ -1,8 +1,9 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { fetchPublications, type Publication } from '@/api/public'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 const CATEGORIES = [
   { value: '',         label: 'All'      },

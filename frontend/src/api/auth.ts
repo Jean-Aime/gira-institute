@@ -1,6 +1,7 @@
+import { API_ROOT } from './config'
 import type { User } from '@/types/User'
 
-const BASE = '/gira-institute/backend/api/auth'
+const BASE = `${API_ROOT}/auth`
 
 export async function apiLogin(email: string, password: string): Promise<User> {
   const res = await fetch(`${BASE}/login.php`, {

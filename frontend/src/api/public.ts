@@ -1,4 +1,5 @@
-const BASE = '/gira-institute/backend/api/public'
+import { API_ROOT } from './config'
+const BASE = `${API_ROOT}/public`
 
 export interface HomeCategory {
   id: number; name: string; description: string | null; course_count: number
@@ -185,7 +186,7 @@ export async function submitServiceRequest(data: ServiceRequestForm): Promise<Se
   // submit-request.php is a session-authenticated form endpoint — send as FormData
   const fd = new FormData()
   Object.entries(data).forEach(([k, v]) => { if (v !== undefined && v !== '') fd.append(k, String(v)) })
-  const res = await fetch('/gira-institute/backend/api/submit-request.php', {
+  const res = await fetch(`${API_ROOT}/submit-request.php`, {
     method: 'POST',
     credentials: 'include',
     body: fd,

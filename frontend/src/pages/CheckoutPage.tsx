@@ -1,3 +1,4 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { fetchCourseDetail } from '@/api/courses'
@@ -5,7 +6,7 @@ import { enrollCourse } from '@/api/courses'
 import { useAuth } from '@/contexts/AuthContext'
 import type { Course } from '@/types/Course'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 const PAYMENT_METHODS = [
   {

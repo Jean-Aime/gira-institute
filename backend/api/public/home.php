@@ -1,8 +1,8 @@
 <?php
 try {
 header('Content-Type: application/json');
-header('Access-Control-Allow-Origin: http://localhost:5177');
-header('Access-Control-Allow-Credentials: true');
+require_once __DIR__ . '/../../config/cors.php';
+cors('GET, POST, OPTIONS');
 
 require_once __DIR__ . '/../../config/database.php';
 $database = new Database();

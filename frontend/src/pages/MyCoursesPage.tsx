@@ -1,10 +1,11 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { fetchMyCourses } from '@/api/student'
 import type { MyCoursesEnrollment, MyCoursesData } from '@/api/student'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 const FILTERS = [
   { key: 'all',       label: 'All courses' },

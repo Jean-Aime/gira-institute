@@ -1,10 +1,11 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { placeProductOrder, type Product } from '@/api/products'
 import { PAYMENT_METHODS } from '@/components/paymentMethods'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 const CART_KEY = 'gira_cart'
 
 interface CartItem { product: Product; qty: number }

@@ -1,6 +1,7 @@
+import { API_ROOT } from './config'
 import type { CoursesResponse, CourseDetailResponse } from '@/types/Course'
 
-const BASE = '/gira-institute/backend/api'
+const BASE = API_ROOT
 
 interface CoursesParams {
   category?: number

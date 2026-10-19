@@ -1,9 +1,10 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchHome } from '@/api/public'
 import type { HomeData, HomeCourse, HomeCategory, HeroVideo } from '@/api/public'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 /* ── Reusable public-page section primitives — shared across the site ───────── */
 function Eyebrow({ children }: { children: React.ReactNode }) {

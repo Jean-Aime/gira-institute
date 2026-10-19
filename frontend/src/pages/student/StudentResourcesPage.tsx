@@ -1,6 +1,7 @@
+import { API_ROOT, BACKEND_ROOT } from '@/api/config'
 import { useEffect, useRef, useState } from 'react'
 
-const BASE = '/gira-institute/backend/api/student'
+const BASE = `${API_ROOT}/student`
 
 interface Resource { id: number; title: string; description: string | null; file_path: string | null; file_type: string | null; shared_by_name: string; shared_by_role: string; is_approved: number; created_at: string; shared_by: number }
 
@@ -74,7 +75,7 @@ export default function StudentResourcesPage() {
                   <div className="flex items-center gap-2">
                     {r.file_type && <span className="bg-gray-100 text-gray-500 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{r.file_type}</span>}
                     {r.file_path && r.is_approved && (
-                      <a href={`/gira-institute/backend/${r.file_path}`} target="_blank" rel="noreferrer"
+                      <a href={`${BACKEND_ROOT}/${r.file_path}`} target="_blank" rel="noreferrer"
                         className="bg-gray-900 text-white text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-gray-700 transition-colors">
                         Download
                       </a>

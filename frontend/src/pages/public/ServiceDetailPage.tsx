@@ -47,7 +47,7 @@ export default function ServiceDetailPage() {
       fd.append('urgency',      form.urgency)
       fd.append('deadline',     form.deadline)
       fd.append('budget_range', priceLabel(service!))
-      const r = await fetch('/gira-institute/backend/api/submit-request.php', {
+      const r = await fetch('`+`', {
         method: 'POST', credentials: 'include', body: fd,
       })
       const d = await r.json()

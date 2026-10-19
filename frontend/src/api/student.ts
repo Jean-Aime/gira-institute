@@ -1,4 +1,5 @@
-const BASE = '/gira-institute/backend/api/student'
+import { API_ROOT, BACKEND_ROOT } from './config'
+const BASE = `${API_ROOT}/student`
 
 export interface DashboardStats {
   total: number
@@ -383,7 +384,7 @@ export async function payServiceRequest(
 
 /* ── Order cancel (legacy JSON endpoint) ────────────────── */
 export async function cancelOrder(orderId: number): Promise<void> {
-  const res = await fetch('/gira-institute/backend/student/cancel-order.php', {
+  const res = await fetch(`${BACKEND_ROOT}/student/cancel-order.php`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },

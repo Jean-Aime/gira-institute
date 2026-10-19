@@ -1,4 +1,5 @@
-const BASE = '/gira-institute/backend/api/admin'
+import { API_ROOT } from './config'
+const BASE = `${API_ROOT}/admin`
 const opts = { credentials: 'include' as const }
 
 export interface AdminStats {

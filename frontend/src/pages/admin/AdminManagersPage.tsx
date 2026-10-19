@@ -1,6 +1,7 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 
-const BASE = '/gira-institute/backend/api/admin/managers.php'
+const BASE = `${API_ROOT}/admin/managers.php`
 
 const ALL_PERMS = [
   { key: 'manage_services',     label: 'Services'     },

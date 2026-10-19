@@ -1,6 +1,6 @@
 # GIRA Institute — Frontend Migration Inventory
 
-_Last verified: 2026-10-17 (repository scan of `main`; every §4 gap closed, Stage 6 integrity fixes applied)._
+_Last verified: 2026-10-19 (repository scan of `main`; §4 empty, Stage 6 integrity fixes applied, Stage 8 pre-launch blockers closed)._
 _Canonical application: `backend/`. Root-level PHP files are the retained pre-migration copy (rollback path) and mirror `backend/` 1:1; classifications below apply to both copies unless noted._
 
 Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY** · **UTILITY** · **SECURITY REVIEW**
@@ -117,11 +117,12 @@ All 22 admin and 7 manager React routes map to legacy `admin/` + `manager/` page
 
 | Severity | Finding | Location | Plan |
 |---|---|---|---|
-| CRITICAL | Unauthenticated admin reset scripts w/ hardcoded creds | `create-admin.php`, `reset-admin.php` (root + backend) | **OPEN** — delete after approval; scan production for the same files |
+| CRITICAL | Unauthenticated admin reset scripts w/ hardcoded creds | `create-admin.php`, `reset-admin.php` (root + backend) | **FIXED** — all four copies deleted; the remaining maintenance/`test-*`/`setup-*`/`fix_*` scripts are refused over HTTP by a `FilesMatch` deny in both `.htaccess` files (verified 403). ⚠ Production may still hold copies — check the deployed tree |
 | HIGH | Checkout trusts client `total_amount` | `backend/checkout.php` | **FIXED** — all three branches recompute from DB prices; the posted total is ignored |
 | HIGH | `ALTER TABLE` executed per checkout request | `backend/checkout.php` | **FIXED** — replaced by a `SHOW COLUMNS` guard + `backend/migrations/001_checkout_enrollment_columns.sql` |
 | HIGH | No CSRF on login/register/checkout | `login.php`, `register.php`, `checkout.php` | **OPEN** — token issue + verify workstream (JSON APIs are same-origin `credentials: 'include'`; add `SameSite=Lax` + origin check) |
-| MEDIUM | CORS origin hardcoded `localhost:5177` | 47 files under `backend/api/` | **OPEN** — move to a single `config/cors.php` allowlist (env-driven, loopback default) |
+| MEDIUM | CORS origin hardcoded `localhost:5177` | 47 files under `backend/api/` | **FIXED** — all 49 API entry points call `cors()` from `backend/config/cors.php`; the allowlist comes from `GIRA_ALLOWED_ORIGINS` (comma-separated), defaulting to the two loopback dev origins. Unlisted origins get no `Access-Control-Allow-Origin`; credentials are only granted to listed origins; `cors()` answers preflight itself with 204 |
+| HIGH | SPA unreachable on any host but the dev server | 54 hardcoded `/gira-institute/backend` literals across 45 frontend files; no SPA fallback | **FIXED** — `src/api/config.ts` holds `BACKEND_ROOT`/`API_ROOT`, overridable with `VITE_BACKEND_BASE`/`VITE_API_BASE` at build time; `frontend/public/.htaccess` ships into `dist/` and gives Apache the deep-link fallback (§9) |
 | MEDIUM | `checkPermission()` grants managers all permissions | `includes/session.php` | **PARTIAL** — new JSON APIs enforce `hasPermission()` from `includes/manager_permissions.php` (e.g. `api/admin/services.php` requires `manage_services`); legacy `checkPermission()` still permissive |
 | MEDIUM | `logout.php` incomplete invalidation | `logout.php`, `backend/logout.php` | **OPEN** — `api/auth/logout.php` does `session_unset()` + `session_destroy()`; the two legacy copies only call `session_destroy()` |
 | LOW | `/gira/` hardcoded redirect | `api/submit-request.php` | **FIXED** — returns the SPA route `/service-pay/:id` |
@@ -130,11 +131,29 @@ All 22 admin and 7 manager React routes map to legacy `admin/` + `manager/` page
 
 ## 8. Utilities / scripts (must not become routes)
 
-`test-*.php` (6), `setup-*.php` (2), `fix-*.php` (2), `update-manager-permissions.php`, `check-admin.php`, `track*.php`, `admin/check-permissions.php`, `admin/debug.php`, `admin/simple-content-extractor.php`, `classes/*.php`, `config/*.php`, `includes/*` (incl. `pdf-extractor.php`, `pdf-parser.php`, `document-processor.php`), `backend/migrations/`. **SECURITY REVIEW**: `create-admin.php`, `reset-admin.php`.
+`test-*.php` (6), `setup-*.php` (2), `fix-*.php` (2), `update-manager-permissions.php`, `check-admin.php`, `track*.php`, `admin/check-permissions.php`, `admin/debug.php`, `admin/simple-content-extractor.php`, `classes/*.php`, `config/*.php`, `includes/*` (incl. `pdf-extractor.php`, `pdf-parser.php`, `document-processor.php`), `backend/migrations/`.
 
-## 9. Route map (legacy URL → React route)
+These must not become routes, and nothing in the React app links to them. A `<FilesMatch>` deny in both root and `backend/.htaccess` refuses the maintenance, debug and test scripts over HTTP (verified 403); they remain runnable from the CLI. **Removed:** `create-admin.php`, `reset-admin.php` (root + backend), which reset the admin password with no authentication.
 
-Legacy pretty URLs preserved by `.htaccess` (`/course/:id`, `/publication/:id`, `/service/:id`) remain functional. React canonical routes: see §2–§5. No SPA fallback is configured in Apache; the React app is served by the Vite dev server (5177) in development and by built `dist/` on production hosting. Old PHP URLs stay reachable until each replacement is verified and the cutover strategy is approved.
+## 9. Route map (legacy URL → React route) and deployment
+
+Legacy pretty URLs preserved by `.htaccess` (`/course/:id`, `/publication/:id`, `/service/:id`) remain functional. React canonical routes: see §2–§5. Old PHP URLs stay reachable until each replacement is verified and the cutover strategy is approved.
+
+### Deploying the built SPA
+
+1. `npm run build` in `frontend/`. `dist/` contains `index.html`, hashed assets, the PWA `sw.js` and the `.htaccess` from `frontend/public/`.
+2. Copy `dist/*` to the document root that serves the site. The shipped `.htaccess` rewrites every unmatched path to `index.html` (deep links such as `/admin/orders` or `/learn/12`), while real files, `sw.js`, and anything under `backend/` are served untouched. It sets no `RewriteBase`, so it works at a domain root or under `/gira-institute/`; it also repeats the security headers from the repository root `.htaccess`, so replacing that file during a copy does not drop them. Requires `mod_rewrite` and `AllowOverride All`.
+3. Base URLs are build-time settings. Defaults are `/gira-institute/backend` (files, certificates) and `/gira-institute/backend/api` (JSON). To serve the API elsewhere:
+
+   ```bash
+   VITE_BACKEND_BASE=https://gira.example.com/backend npm run build
+   VITE_API_BASE=https://api.gira.example.com npm run build   # only if the API is on its own host
+   ```
+
+4. Allow the SPA's origin on the API side with `GIRA_ALLOWED_ORIGINS` (set it in the vhost or the process environment, not in a tracked file). When it is set, the loopback dev origins are *not* implicitly allowed.
+5. The React app and the PHP API on one origin need no CORS configuration at all — no `Origin` header is sent, so no CORS headers are returned.
+
+Not yet done for cutover: no 301s from the legacy PHP URLs to their React equivalents, and the root `.htaccess` still rewrites `/course/:id` etc. to the PHP pages. Also, the served app must be tested after being placed *beside* the root-level PHP files: `index.php` would win over `index.html` on a default Apache `DirectoryIndex`.
 
 ## 10. Staged plan (execution)
 
@@ -144,5 +163,6 @@ Legacy pretty URLs preserved by `.htaccess` (`/course/:id`, `/publication/:id`, 
 - **Stage 5** — Admin gaps: quiz authoring in course builder + API; in-app service authoring. ✅ done
 - **Stage 6** — Checkout integrity: server-side totals ✅, `ALTER TABLE` → migration file ✅, `/gira/` path fix ✅.
 - **Stage 7** — QA: `tsc`, `vite build`, routing/refresh checks, visual verification per page category, inventory update. Ongoing per change.
+- **Stage 8** — Pre-launch blockers: admin reset scripts deleted + utility scripts denied ✅; central `cors()` allowlist ✅; SPA fallback `.htaccess` ✅; build-time base URLs ✅. Remaining: CSRF on login/register/checkout, legacy `logout.php` invalidation, production scan for the deleted scripts.
 
 Progress: this document is the source of truth; update status cells as stages complete.

@@ -1,6 +1,7 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 
-const BASE = '/gira-institute/backend/api/admin'
+const BASE = `${API_ROOT}/admin`
 const opts = { credentials: 'include' as const }
 
 interface ZoomClass { id: number; course_id: number; course_title: string; title: string; description: string | null; zoom_link: string; scheduled_datetime: string; duration_minutes: number; student_count: number }

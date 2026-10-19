@@ -1,9 +1,10 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useCallback } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { fetchCoursePlayer, markLessonComplete, submitQuiz } from '@/api/student'
 import type { CoursePlayerData, PlayerLesson, PlayerChapter, PlayerQuiz, QuizSubmitResult } from '@/api/student'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 function videoEmbedUrl(url: string): string | null {
   if (!url) return null

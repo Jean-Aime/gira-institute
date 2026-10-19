@@ -1,7 +1,8 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 
-const BASE = '/gira-institute/backend/api/student'
+const BASE = `${API_ROOT}/student`
 
 interface Order {
   id: number; order_number: string; amount: string; payment_status: string

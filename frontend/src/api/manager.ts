@@ -1,4 +1,5 @@
-const BASE = '/gira-institute/backend/api/manager'
+import { API_ROOT } from './config'
+const BASE = `${API_ROOT}/manager`
 const opts = { credentials: 'include' as const }
 
 export interface ManagerOrder {

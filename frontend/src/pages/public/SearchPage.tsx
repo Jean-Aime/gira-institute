@@ -1,9 +1,10 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { fetchSearch } from '@/api/public'
 import type { SearchData } from '@/api/public'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 export default function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()

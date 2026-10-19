@@ -1,8 +1,9 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 
-const BASE = '/gira-institute/backend/api/manager'
+const BASE = `${API_ROOT}/manager`
 const opts = { credentials: 'include' as const }
 
 interface ManagerDashData {

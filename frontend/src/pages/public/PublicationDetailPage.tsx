@@ -1,9 +1,10 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
 import { fetchPublicationDetail } from '@/api/public'
 import type { PublicationDetailData } from '@/api/public'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 const CAT_COLORS: Record<string, string> = {
   news:     'bg-blue-50 text-blue-700',

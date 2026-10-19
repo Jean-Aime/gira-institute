@@ -1,9 +1,10 @@
+import { API_ROOT, BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import type { Product } from '@/api/products'
 
-const BASE    = '/gira-institute/backend/api/public'
-const BACKEND = '/gira-institute/backend'
+const BASE    = `${API_ROOT}/public`
+const BACKEND = BACKEND_ROOT
 
 interface CartItem { product: Product; qty: number }
 

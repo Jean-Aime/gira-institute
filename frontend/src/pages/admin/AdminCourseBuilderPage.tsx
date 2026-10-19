@@ -1,3 +1,4 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import {
@@ -8,7 +9,7 @@ import {
 } from '@/api/admin'
 import type { CourseContentData, AdminLesson, AdminChapter, AdminCourseDetail, LessonQuiz, QuizQuestion } from '@/api/admin'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 function Field({ label, value, onChange, type = 'text', placeholder = '', textarea = false, rows = 3 }: {
   label: string; value: string; onChange: (v: string) => void

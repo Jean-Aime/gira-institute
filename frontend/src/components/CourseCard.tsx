@@ -1,7 +1,8 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useNavigate } from 'react-router-dom'
 import type { Course } from '@/types/Course'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 export default function CourseCard({ course }: { course: Course }) {
   const navigate = useNavigate()

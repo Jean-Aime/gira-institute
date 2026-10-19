@@ -1,10 +1,11 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import {
   fetchAdminProducts, createAdminProduct, updateAdminProduct, toggleAdminProduct,
   type AdminProduct, type AdminProductsData,
 } from '@/api/admin'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 const STATUS_TABS = [
   { label: 'All',      value: ''  },

@@ -1,6 +1,7 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 
-const BASE = '/gira-institute/backend/api/student'
+const BASE = `${API_ROOT}/student`
 
 interface ZoomClass {
   id: number; title: string; description: string | null; course_title: string

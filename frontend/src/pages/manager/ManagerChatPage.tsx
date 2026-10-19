@@ -1,6 +1,7 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useRef, useState, useCallback } from 'react'
 
-const BASE = '/gira-institute/backend/api/manager'
+const BASE = `${API_ROOT}/manager`
 const opts = { credentials: 'include' as const }
 
 interface Conversation { student_id: number; student_name: string; email: string; unread: number }

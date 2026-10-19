@@ -1,10 +1,11 @@
+import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import { fetchDashboard } from '@/api/student'
 import type { DashboardData } from '@/api/student'
 
-const BACKEND = '/gira-institute/backend'
+const BACKEND = BACKEND_ROOT
 
 function KpiCard({ value, label, sub, color }: { value: string | number; label: string; sub: string; color: string }) {
   return (

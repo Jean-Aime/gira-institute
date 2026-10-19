@@ -1,6 +1,7 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 
-const BASE = '/gira-institute/backend/api/admin'
+const BASE = `${API_ROOT}/admin`
 const opts = { credentials: 'include' as const }
 
 interface HeroVideo { id: number; title: string; youtube_url: string; description: string | null; is_active: number; display_order: number; created_at: string }

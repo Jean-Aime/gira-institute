@@ -1,7 +1,8 @@
+import { API_ROOT, BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useRef } from 'react'
 
-const BASE    = '/gira-institute/backend/api/admin/publications.php'
-const BACKEND = '/gira-institute/backend'
+const BASE    = `${API_ROOT}/admin/publications.php`
+const BACKEND = BACKEND_ROOT
 
 type Pub = {
   id: number; title: string; excerpt: string; content: string

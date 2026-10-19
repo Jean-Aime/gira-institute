@@ -1,6 +1,7 @@
+import { API_ROOT } from '@/api/config'
 import { useEffect, useState } from 'react'
 
-const BASE = '/gira-institute/backend/api/admin'
+const BASE = `${API_ROOT}/admin`
 const opts = { credentials: 'include' as const }
 
 interface Payment { id: number; service_request_id: number; user_name: string; user_email: string; service_title: string | null; amount: string; payment_method: string | null; payment_reference: string | null; payment_date: string; status: string }

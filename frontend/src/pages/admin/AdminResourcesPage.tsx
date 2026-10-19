@@ -1,6 +1,7 @@
+import { API_ROOT, BACKEND_ROOT } from '@/api/config'
 import { useEffect, useRef, useState } from 'react'
 
-const BASE = '/gira-institute/backend/api/admin'
+const BASE = `${API_ROOT}/admin`
 const opts = { credentials: 'include' as const }
 
 interface Resource { id: number; title: string; description: string | null; file_path: string | null; file_type: string | null; shared_by_name: string; shared_by_role: string; is_approved: number; created_at: string }
@@ -127,7 +128,7 @@ export default function AdminResourcesPage() {
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-3">
                       {r.file_path && (
-                        <a href={`/gira-institute/backend/${r.file_path}`} target="_blank" rel="noreferrer" className="text-xs text-white/40 hover:text-white transition-colors">↓</a>
+                        <a href={`${BACKEND_ROOT}/${r.file_path}`} target="_blank" rel="noreferrer" className="text-xs text-white/40 hover:text-white transition-colors">↓</a>
                       )}
                       {!r.is_approved && (
                         <button onClick={() => approve(r.id, 1)} className="text-xs text-green-400/70 hover:text-green-400 transition-colors">Approve</button>
