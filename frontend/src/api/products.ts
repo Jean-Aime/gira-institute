@@ -18,6 +18,7 @@ export interface ProductCheckoutItem {
 
 export interface ProductCheckoutResult {
   success: boolean
+  order_id: number
   order_number: string
   total_amount: number
 }

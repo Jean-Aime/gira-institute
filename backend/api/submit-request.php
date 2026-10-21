@@ -14,6 +14,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit();
 }
 
+// Creates a service request and an order — same-origin submissions only.
+require_once __DIR__ . '/../includes/origin-guard.php';
+reject_untrusted_origin();
+
 $database = new Database();
 $conn = $database->getConnection();
 

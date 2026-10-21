@@ -233,18 +233,34 @@ export async function submitQuiz(
 }
 
 /* ── Orders ────────────────────────────────────────────── */
+export interface ProductOrderItem {
+  product_id: number
+  name: string | null
+  image_url: string | null
+  quantity: number
+  unit_price: string
+  total_price: string
+}
+
 export interface StudentOrder {
+  kind: 'course' | 'product'
   id: number
   order_number: string
   amount: string
   payment_status: string
   payment_method: string | null
+  created_at: string
   order_date: string
-  course_title: string
+  /** Course title, or null for store purchases. */
+  title: string | null
   course_id: number | null
   image_url: string | null
   enrollment_status: string | null
   progress_percentage: number
+  /** Product orders only: fulfilment stage. */
+  fulfilment_status: string | null
+  shipping_address: string | null
+  items?: ProductOrderItem[]
 }
 
 export interface StudentOrdersData {
@@ -257,6 +273,8 @@ export interface StudentOrdersData {
     paid: number
     pending: number
     total_spent: string
+    course_total: string
+    product_total: string
   }
 }
 
@@ -369,7 +387,7 @@ export async function fetchServicePayment(id: number): Promise<ServicePaymentInf
 
 export async function payServiceRequest(
   id: number,
-  payment_method: 'mobile_money' | 'bank_transfer' | 'online',
+  payment_method: 'mobile_money' | 'bank_transfer',
 ): Promise<{ success: boolean; reference: string; amount: number }> {
   const res = await fetch(`${BASE}/service-pay.php`, {
     method: 'POST',

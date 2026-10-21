@@ -54,13 +54,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $future   = (int)($_POST['is_future'] ?? 0);
 
     $image = '';
-    if (!empty($_FILES['profile_image']['tmp_name'])) {
-        $dir = '../../uploads/team/';
-        if (!is_dir($dir)) mkdir($dir, 0755, true);
-        $ext  = pathinfo($_FILES['profile_image']['name'], PATHINFO_EXTENSION);
-        $name2 = uniqid().'.'.$ext;
-        if (move_uploaded_file($_FILES['profile_image']['tmp_name'], $dir.$name2))
-            $image = 'uploads/team/'.$name2;
+    require_once __DIR__ . '/../../includes/upload.php';
+    $saved = gira_store_upload($_FILES['profile_image'] ?? [], '../../uploads/team/', ['jpg', 'jpeg', 'png', 'webp', 'gif'], 'team');
+    if ($saved !== null) {
+        $image = 'uploads/team/' . $saved;
     }
 
     $conn->prepare(

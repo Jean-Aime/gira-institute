@@ -48,6 +48,56 @@ if (!function_exists('gira_allowed_origins')) {
     }
 }
 
+if (!function_exists('gira_origin_is_trusted')) {
+    /**
+     * @return bool true when the Origin header (if any) is allowed to mutate data here.
+     */
+    function gira_origin_is_trusted(): bool
+    {
+        $origin = trim($_SERVER['HTTP_ORIGIN'] ?? '');
+        if ($origin === '') {
+            return true;
+        }
+
+        $normalized = strtolower(rtrim($origin, '/'));
+        if (in_array($normalized, gira_allowed_origins(), true)) {
+            return true;
+        }
+
+        // Compare "host:port" of the Origin against this request's own host.
+        $origin_host = parse_url($normalized, PHP_URL_HOST);
+        $origin_port = parse_url($normalized, PHP_URL_PORT);
+        $scheme      = strtolower((string)(parse_url($normalized, PHP_URL_SCHEME) ?? ''));
+        if (!is_string($origin_host) || $origin_host === '') {
+            return false;
+        }
+        $origin_port = (int)($origin_port ?? ($scheme === 'https' ? 443 : 80));
+
+        // Scheme as the application saw it: honour a TLS-terminating proxy first.
+        $forwarded = strtolower(trim((string)explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0]));
+        $app_scheme = ($forwarded === 'https' || $forwarded === 'http')
+            ? $forwarded
+            : ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http');
+
+        // HTTP_HOST is what the client addressed; it carries a port only when it
+        // is not the scheme default.
+        $host_header = strtolower(trim($_SERVER['HTTP_HOST'] ?? ''));
+        if ($host_header === '' || !preg_match('/^(\[[^\]]+\]|[^:]+)(?::([0-9]+))?$/', $host_header, $m)) {
+            return false;
+        }
+        $req_host = $m[1];
+        $req_port = isset($m[2]) && $m[2] !== '' ? (int)$m[2] : null;
+        if ($req_port === null) {
+            $forwarded_port = trim((string)explode(',', $_SERVER['HTTP_X_FORWARDED_PORT'] ?? '')[0]);
+            $req_port = ($forwarded_port !== '' && ctype_digit($forwarded_port))
+                ? (int)$forwarded_port
+                : ($app_scheme === 'https' ? 443 : 80);
+        }
+
+        return $origin_host === $req_host && $origin_port === $req_port;
+    }
+}
+
 if (!function_exists('cors')) {
     function cors(
         string $methods = 'GET, POST, OPTIONS',
@@ -76,6 +126,21 @@ if (!function_exists('cors')) {
 
         if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
             http_response_code(204);
+            exit;
+        }
+
+        // Same-origin guard for every state-changing API request: a foreign
+        // Origin on POST/PUT/PATCH/DELETE is refused before the handler runs.
+        // Same-origin requests (no Origin, or Origin = this host) and the
+        // allowlisted dev origins pass. This is the site-wide CSRF defence on
+        // top of SameSite=Lax cookies.
+        $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
+        if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
+            && !gira_origin_is_trusted()
+        ) {
+            http_response_code(403);
+            header('Content-Type: application/json');
+            echo json_encode(['success' => false, 'error' => 'Cross-origin request blocked.']);
             exit;
         }
     }

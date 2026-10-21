@@ -1,6 +1,6 @@
 <?php
 require_once '../../includes/session.php';
-checkAdmin();
+apiRequireRole(['admin']);
 require_once '../../config/database.php';
 header('Content-Type: application/json');
 
@@ -33,14 +33,16 @@ if ($method === 'GET') {
     $title       = trim($_POST['title'] ?? '');
     $description = trim($_POST['description'] ?? '');
     $file_path = ''; $file_type = '';
-    if (isset($_FILES['file']) && $_FILES['file']['error'] === 0) {
-        $dir = '../../uploads/resources/';
-        if (!is_dir($dir)) mkdir($dir, 0755, true);
-        $ext      = strtolower(pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION));
-        $filename = 'resource_' . time() . '_' . uniqid() . '.' . $ext;
-        move_uploaded_file($_FILES['file']['tmp_name'], $dir . $filename);
-        $file_path = 'uploads/resources/' . $filename;
-        $file_type = $ext;
+    require_once __DIR__ . '/../../includes/upload.php';
+    $saved = gira_store_upload(
+        $_FILES['file'] ?? [],
+        '../../uploads/resources/',
+        ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'csv', 'zip', 'rar', 'mp4', 'webm', 'mp3', 'jpg', 'jpeg', 'png'],
+        'resource'
+    );
+    if ($saved !== null) {
+        $file_path = 'uploads/resources/' . $saved;
+        $file_type = strtolower((string)pathinfo($saved, PATHINFO_EXTENSION));
     }
     $stmt = $conn->prepare("INSERT INTO shared_resources (title,description,file_path,file_type,shared_by,shared_by_role,is_approved) VALUES (?,?,?,?,?,'admin',1)");
     $stmt->execute([$title, $description, $file_path, $file_type, $_SESSION['user_id']]);

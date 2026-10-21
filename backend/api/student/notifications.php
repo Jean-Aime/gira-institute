@@ -30,66 +30,76 @@ $conn->exec("
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
 ");
 
-// Seed notifications from real events (orders + enrollments) not yet notified
-// Order approved → paid
-$conn->exec("
-    INSERT IGNORE INTO notifications (id, user_id, type, title, body, link, is_read, created_at)
-    SELECT CONCAT('o', o.id) + 0, o.user_id, 'order_approved',
-           CONCAT('Payment confirmed for \"', COALESCE(c.title,'your course'), '\"'),
-           CONCAT('Order #', o.order_number, ' has been marked as paid.'),
-           '/orders',
-           0, o.order_date
-    FROM orders o
-    LEFT JOIN courses c ON c.id = o.course_id
-    WHERE o.payment_status = 'paid'
-      AND o.user_id = $uid
-      AND NOT EXISTS (
-          SELECT 1 FROM notifications n
-          WHERE n.user_id = o.user_id
-            AND n.type = 'order_approved'
-            AND n.body LIKE CONCAT('%', o.order_number, '%')
-      )
-");
+// Seed notifications from real events (orders + enrollments) not yet notified.
+// Best-effort by design: a drifted table or missing column must never take the
+// whole feed down, so the block runs inside a try/catch and writes nothing on
+// failure. The live `orders` table stores its reference in `invoice_number`
+// (there is no `order_number` column) — expose it uniformly as `order_number`.
+$orderRef = "COALESCE(o.invoice_number, CONCAT('ORD-', LPAD(o.id, 6, '0')))";
 
-// Enrollment activated
-$conn->exec("
-    INSERT IGNORE INTO notifications (user_id, type, title, body, link, is_read, created_at)
-    SELECT e.user_id, 'enrollment_active',
-           CONCAT('You are now enrolled in \"', c.title, '\"'),
-           'Your enrollment is active. Start learning now!',
-           CONCAT('/learn/', c.id),
-           0, e.enrollment_date
-    FROM enrollments e
-    JOIN courses c ON c.id = e.course_id
-    WHERE e.status = 'active'
-      AND e.user_id = $uid
-      AND NOT EXISTS (
-          SELECT 1 FROM notifications n
-          WHERE n.user_id = e.user_id
-            AND n.type = 'enrollment_active'
-            AND n.link = CONCAT('/learn/', c.id)
-      )
-");
+try {
+    // Order approved → paid
+    $conn->prepare("
+        INSERT INTO notifications (user_id, type, title, body, link, is_read, created_at)
+        SELECT o.user_id, 'order_approved',
+               CONCAT('Payment confirmed for \"', COALESCE(c.title,'your course'), '\"'),
+               CONCAT('Order #', $orderRef, ' has been marked as paid.'),
+               '/orders', 0, o.order_date
+        FROM orders o
+        LEFT JOIN courses c ON c.id = o.course_id
+        WHERE o.payment_status = 'paid'
+          AND o.user_id = ?
+          AND NOT EXISTS (
+              SELECT 1 FROM notifications n
+              WHERE n.user_id = o.user_id
+                AND n.type = 'order_approved'
+                AND n.body LIKE CONCAT('%', $orderRef, '%')
+          )
+    ")->execute([$uid]);
 
-// Course completed
-$conn->exec("
-    INSERT IGNORE INTO notifications (user_id, type, title, body, link, is_read, created_at)
-    SELECT e.user_id, 'course_completed',
-           CONCAT('🎉 You completed \"', c.title, '\"'),
-           'Your certificate is ready to download.',
-           '/certificates',
-           0, e.updated_at
-    FROM enrollments e
-    JOIN courses c ON c.id = e.course_id
-    WHERE e.status = 'completed'
-      AND e.user_id = $uid
-      AND NOT EXISTS (
-          SELECT 1 FROM notifications n
-          WHERE n.user_id = e.user_id
-            AND n.type = 'course_completed'
-            AND n.body LIKE CONCAT('%', c.title, '%')
-      )
-");
+    // Enrollment activated
+    $conn->prepare("
+        INSERT INTO notifications (user_id, type, title, body, link, is_read, created_at)
+        SELECT e.user_id, 'enrollment_active',
+               CONCAT('You are now enrolled in \"', c.title, '\"'),
+               'Your enrollment is active. Start learning now!',
+               CONCAT('/learn/', c.id),
+               0, e.enrollment_date
+        FROM enrollments e
+        JOIN courses c ON c.id = e.course_id
+        WHERE e.status = 'active'
+          AND e.user_id = ?
+          AND NOT EXISTS (
+              SELECT 1 FROM notifications n
+              WHERE n.user_id = e.user_id
+                AND n.type = 'enrollment_active'
+                AND n.link = CONCAT('/learn/', c.id)
+          )
+    ")->execute([$uid]);
+
+    // Course completed — enrollments has no `updated_at`; fall back to the
+    // completion timestamp, then last access, then the enrollment date.
+    $conn->prepare("
+        INSERT INTO notifications (user_id, type, title, body, link, is_read, created_at)
+        SELECT e.user_id, 'course_completed',
+               CONCAT('🎉 You completed \"', c.title, '\"'),
+               'Your certificate is ready to download.',
+               '/certificates',
+               0, COALESCE(e.completion_date, e.last_accessed, e.enrollment_date)
+        FROM enrollments e
+        JOIN courses c ON c.id = e.course_id
+        WHERE e.status = 'completed'
+          AND e.user_id = ?
+          AND NOT EXISTS (
+              SELECT 1 FROM notifications n
+              WHERE n.user_id = e.user_id
+                AND n.type = 'course_completed'
+                AND n.body LIKE CONCAT('%', c.title, '%')
+          )
+    ")->execute([$uid]);
+} catch (Throwable $e) {
+    error_log('Notifications seeding failed: ' . $e->getMessage());
+}
 
 // POST — mark notifications read
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -125,9 +135,6 @@ foreach ($notifications as &$n) {
     $n['is_read'] = (bool) $n['is_read'];
 }
 unset($n);
-
-$unread = (int) $conn->prepare("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0")
-                     ->execute([$uid]) ? $conn->prepare("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0") : 0;
 
 $countStmt = $conn->prepare("SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0");
 $countStmt->execute([$uid]);

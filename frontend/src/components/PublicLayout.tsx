@@ -284,8 +284,8 @@ export default function PublicLayout() {
             <p>© {new Date().getFullYear()} Global Institute of Research &amp; Advisory. All rights reserved.</p>
             <div className="flex gap-4">
               <Link to="/privacy-policy" className="hover:text-white/45 transition-colors">Privacy</Link>
-              <a href="#" className="hover:text-white/45 transition-colors">Terms</a>
-              <a href="#" className="hover:text-white/45 transition-colors">Cookies</a>
+              <Link to="/terms" className="hover:text-white/45 transition-colors">Terms</Link>
+              <Link to="/cookies" className="hover:text-white/45 transition-colors">Cookies</Link>
             </div>
           </div>
         </div>

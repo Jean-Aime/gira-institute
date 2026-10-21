@@ -16,6 +16,8 @@ const PublicationsPage   = lazy(() => import('@/pages/public/PublicationsPage'))
 const FocusAreasPage     = lazy(() => import('@/pages/public/FocusAreasPage'))
 const ProductsPage       = lazy(() => import('@/pages/public/ProductsPage'))
 const PrivacyPolicyPage  = lazy(() => import('@/pages/public/PrivacyPolicyPage'))
+const TermsPage          = lazy(() => import('@/pages/public/TermsPage'))
+const CookiesPage        = lazy(() => import('@/pages/public/CookiesPage'))
 const PublicationDetailPage = lazy(() => import('@/pages/public/PublicationDetailPage'))
 const SearchPage          = lazy(() => import('@/pages/public/SearchPage'))
 const ServiceCategoryPage = lazy(() => import('@/pages/public/ServiceCategoryPage'))
@@ -51,6 +53,7 @@ const AdminServiceRequestsPage    = lazy(() => import('@/pages/admin/AdminServic
 const AdminManagersPage           = lazy(() => import('@/pages/admin/AdminManagersPage'))
 const AdminEnrollmentsPage        = lazy(() => import('@/pages/admin/AdminEnrollmentsPage'))
 const AdminProductsPage           = lazy(() => import('@/pages/admin/AdminProductsPage'))
+const AdminProductOrdersPage      = lazy(() => import('@/pages/admin/AdminProductOrdersPage'))
 const AdminVideosPage             = lazy(() => import('@/pages/admin/AdminVideosPage'))
 const AdminChatPage               = lazy(() => import('@/pages/admin/AdminChatPage'))
 const AdminResourcesPage          = lazy(() => import('@/pages/admin/AdminResourcesPage'))
@@ -94,6 +97,8 @@ function App() {
           <Route path="/publications"        element={<PublicationsPage />}     />
           <Route path="/publications/:id"    element={<PublicationDetailPage />}/>
           <Route path="/privacy-policy"      element={<PrivacyPolicyPage />}    />
+          <Route path="/terms"               element={<TermsPage />}            />
+          <Route path="/cookies"             element={<CookiesPage />}          />
           <Route path="/search"              element={<SearchPage />}           />
           <Route path="/services/detail/:id" element={<ServiceDetailPage />}    />
           <Route path="/services/:id"        element={<ServiceCategoryPage />}  />
@@ -143,6 +148,7 @@ function App() {
               <Route path="/admin/managers"          element={<AdminManagersPage />}          />
               <Route path="/admin/enrollments"       element={<AdminEnrollmentsPage />}       />
               <Route path="/admin/products"           element={<AdminProductsPage />}          />
+              <Route path="/admin/product-orders"     element={<AdminProductOrdersPage />}     />
               <Route path="/admin/videos"             element={<AdminVideosPage />}            />
               <Route path="/admin/resources"          element={<AdminResourcesPage />}         />
               <Route path="/admin/zoom"               element={<AdminZoomSchedulerPage />}     />

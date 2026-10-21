@@ -3,14 +3,17 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../../config/cors.php';
 cors('POST');
 
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
-session_start();
+require_once __DIR__ . '/../../includes/session.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     echo json_encode(['success' => false, 'message' => 'Method not allowed']);
     exit;
 }
+
+// Registration creates a session for the new account — same guard as login.
+require_once __DIR__ . '/../../includes/origin-guard.php';
+reject_untrusted_origin();
 
 require_once __DIR__ . '/../../config/database.php';
 
@@ -38,9 +41,9 @@ if ($password !== $confirm_password) {
     exit;
 }
 
-if (strlen($password) < 6) {
+if (strlen($password) < 8) {
     http_response_code(422);
-    echo json_encode(['success' => false, 'message' => 'Password must be at least 6 characters']);
+    echo json_encode(['success' => false, 'message' => 'Password must be at least 8 characters']);
     exit;
 }
 

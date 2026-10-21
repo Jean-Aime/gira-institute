@@ -34,6 +34,14 @@
     Require all denied
 </FilesMatch>
 
+# Never browse directories (uploads, vendor, ...).
+Options -Indexes
+
+# Logs and SQL dumps may contain server paths and schema details.
+<FilesMatch "(^error_log$|\.sql$|\.log$)">
+    Require all denied
+</FilesMatch>
+
 # Enable compression
 <IfModule mod_deflate.c>
     AddOutputFilterByType DEFLATE text/plain

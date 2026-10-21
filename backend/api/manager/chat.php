@@ -1,7 +1,7 @@
 <?php
 // Manager chat — reuses same tables as admin chat
 require_once '../../includes/session.php';
-checkAdminOrManager();
+apiRequireRole(['admin', 'manager']);
 require_once '../../config/database.php';
 header('Content-Type: application/json');
 

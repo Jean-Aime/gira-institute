@@ -20,12 +20,24 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+// Writes product_orders and decrements stock — same-origin submissions only.
+require_once __DIR__ . '/../includes/origin-guard.php';
+reject_untrusted_origin();
+
 $body             = json_decode(file_get_contents('php://input'), true);
 $cart             = $body['cart'] ?? null;
 $shipping_address = trim($body['shipping_address'] ?? '');
 $notes            = trim($body['notes'] ?? '');
-$payment_method   = in_array($body['payment_method'] ?? '', ['mobile_money', 'bank_transfer', 'card', 'cash'], true)
-    ? $body['payment_method'] : 'mobile_money';
+$payment_method   = trim($body['payment_method'] ?? '');
+
+// Mobile Money and Bank Transfer are the only live methods — both are settled
+// manually. A card option is not offered until a gateway is wired up, so reject
+// it here instead of storing an order the buyer cannot pay.
+if (!in_array($payment_method, ['mobile_money', 'bank_transfer'], true)) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Please choose Mobile Money or Bank Transfer.']);
+    exit;
+}
 
 if (!is_array($cart) || count($cart) === 0) {
     http_response_code(400);
@@ -94,6 +106,7 @@ try {
 
     echo json_encode([
         'success'      => true,
+        'order_id'     => (int)$order_id,
         'order_number' => $order_number,
         'total_amount' => $server_total,
     ]);

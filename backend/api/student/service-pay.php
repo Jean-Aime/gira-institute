@@ -41,8 +41,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 // POST — record payment (ownership + pending-payment enforced server-side)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $body            = json_decode(file_get_contents('php://input'), true);
-    $payment_method  = trim($body['payment_method'] ?? 'online');
-    $allowed_methods = ['mobile_money', 'bank_transfer', 'online'];
+    $payment_method  = trim($body['payment_method'] ?? '');
+    // Mobile Money and Bank Transfer are the only supported options; both are
+    // verified by staff after the buyer sends proof. Do not accept a card /
+    // online method here until a gateway can actually take the payment.
+    $allowed_methods = ['mobile_money', 'bank_transfer'];
     if (!in_array($payment_method, $allowed_methods, true)) {
         http_response_code(400); echo json_encode(['error' => 'Invalid payment method']); exit;
     }

@@ -1,5 +1,11 @@
 <?php
 session_start();
+
+// Legacy HTML checkout: write requests must come from this site, not a foreign
+// page form-posting our users' session cookies at them.
+require_once __DIR__ . '/includes/origin-guard.php';
+reject_untrusted_origin();
+
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/email.php';
 

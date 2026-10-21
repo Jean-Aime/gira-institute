@@ -1,4 +1,17 @@
 <?php
+// Single source of truth for the session cookie (mirrors backend/includes/session.php).
+$__gira_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+$__gira_fwd   = strtolower(trim((string)explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0]));
+if ($__gira_fwd === 'https' || $__gira_fwd === 'http') {
+    $__gira_https = ($__gira_fwd === 'https');
+}
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'path'     => '/',
+    'secure'   => $__gira_https,
+]);
+unset($__gira_https, $__gira_fwd);
 session_start();
 
 // Check if user is logged in

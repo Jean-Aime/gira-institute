@@ -1,5 +1,6 @@
 <?php
-require_once '../../includes/session.php';
+require_once __DIR__ . '/../../includes/session.php';
+require_once __DIR__ . '/../../includes/notify.php';
 require_once '../../config/database.php';
 
 header('Content-Type: application/json');
@@ -34,7 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($status === 'paid') {
         // Get order details for notification
         $oStmt = $conn->prepare(
-            "SELECT o.user_id, o.order_number, COALESCE(c.title,'your course') AS course_title, c.id AS course_id
+            "SELECT o.user_id,
+                    COALESCE(o.invoice_number, CONCAT('ORD-', LPAD(o.id, 6, '0'))) AS order_number,
+                    COALESCE(c.title,'your course') AS course_title, c.id AS course_id
              FROM orders o LEFT JOIN courses c ON c.id = o.course_id WHERE o.id = ?"
         );
         $oStmt->execute([$id]);
@@ -54,41 +57,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                  WHERE o.id = ?"
             )->execute([$id]);
 
-            // Auto-create notifications table if missing
-            $conn->exec("
-                CREATE TABLE IF NOT EXISTS `notifications` (
-                    `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
-                    `user_id` INT UNSIGNED NOT NULL,
-                    `type` VARCHAR(50) NOT NULL,
-                    `title` VARCHAR(255) NOT NULL,
-                    `body` VARCHAR(500) NOT NULL DEFAULT '',
-                    `link` VARCHAR(255) NOT NULL DEFAULT '',
-                    `is_read` TINYINT(1) NOT NULL DEFAULT 0,
-                    `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (`id`),
-                    KEY `idx_user_read` (`user_id`, `is_read`)
-                ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
-            ");
-
-            // Inject order_approved notification
-            $conn->prepare(
-                "INSERT INTO notifications (user_id, type, title, body, link)
-                 VALUES (?, 'order_approved', ?, ?, '/orders')"
-            )->execute([
+            // Buyer notifications (schema-tolerant — legacy installs use message/related_type)
+            notify_user(
+                $conn,
                 $uid,
+                'order_approved',
                 "Payment confirmed for \"$courseTitle\"",
                 "Order #$orderNum has been marked as paid.",
-            ]);
+                '/orders'
+            );
 
-            // Inject enrollment_active notification
-            $conn->prepare(
-                "INSERT INTO notifications (user_id, type, title, body, link)
-                 VALUES (?, 'enrollment_active', ?, 'Your enrollment is active. Start learning now!', ?)"
-            )->execute([
+            notify_user(
+                $conn,
                 $uid,
+                'enrollment_active',
                 "You are now enrolled in \"$courseTitle\"",
-                "/learn/$courseId",
-            ]);
+                'Your enrollment is active. Start learning now!',
+                "/learn/$courseId"
+            );
         }
     }
 

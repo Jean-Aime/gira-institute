@@ -39,13 +39,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $featured   = (int)($_POST['is_featured'] ?? 0);
 
     $image = '';
-    if (!empty($_FILES['featured_image']['tmp_name'])) {
-        $dir = '../../uploads/publications/';
-        if (!is_dir($dir)) mkdir($dir, 0755, true);
-        $ext  = pathinfo($_FILES['featured_image']['name'], PATHINFO_EXTENSION);
-        $name = 'pub_'.time().'_'.uniqid().'.'.$ext;
-        if (move_uploaded_file($_FILES['featured_image']['tmp_name'], $dir.$name))
-            $image = 'uploads/publications/'.$name;
+    require_once __DIR__ . '/../../includes/upload.php';
+    $saved = gira_store_upload($_FILES['featured_image'] ?? [], '../../uploads/publications/', ['jpg', 'jpeg', 'png', 'webp', 'gif'], 'pub');
+    if ($saved !== null) {
+        $image = 'uploads/publications/' . $saved;
     }
 
     $conn->prepare(

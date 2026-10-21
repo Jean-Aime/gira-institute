@@ -86,6 +86,91 @@ export async function updateOrderStatus(order_id: number, status: string): Promi
   if (!r.ok) throw new Error('Failed to update order')
 }
 
+/* ── Product orders (store fulfilment) ─────────────────── */
+export interface ProductOrderItem {
+  product_id: number
+  name: string | null
+  image_url: string | null
+  quantity: number
+  unit_price: string
+  total_price: string
+}
+
+export type ProductOrderStatus =
+  | 'pending' | 'paid' | 'processing' | 'shipped' | 'delivered' | 'cancelled'
+
+export type ProductPaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded'
+
+export interface AdminProductOrder {
+  id: number
+  user_id: number
+  order_number: string
+  total_amount: string
+  status: ProductOrderStatus
+  payment_status: ProductPaymentStatus
+  payment_method: string | null
+  shipping_address: string | null
+  notes: string | null
+  created_at: string
+  updated_at: string | null
+  full_name: string | null
+  email: string | null
+  phone: string | null
+  items: ProductOrderItem[]
+}
+
+export interface AdminProductOrderSummary {
+  total: string
+  pending: string
+  processing: string
+  shipped: string
+  delivered: string
+  cancelled: string
+  paid: string
+  revenue: string
+}
+
+export interface AdminProductOrdersData {
+  orders: AdminProductOrder[]
+  total: number
+  page: number
+  pages: number
+  summary?: AdminProductOrderSummary
+}
+
+export async function fetchAdminProductOrders(params: {
+  search?: string; status?: string; payment_status?: string; page?: number
+}): Promise<AdminProductOrdersData> {
+  const q = new URLSearchParams()
+  if (params.search)         q.set('search', params.search)
+  if (params.status)         q.set('status', params.status)
+  if (params.payment_status) q.set('payment_status', params.payment_status)
+  if (params.page)           q.set('page', String(params.page))
+  const r = await fetch(`${BASE}/product-orders.php?${q}`, opts)
+  if (!r.ok) throw new Error('Unauthorized')
+  return r.json()
+}
+
+export async function updateAdminProductOrder(
+  order_id: number,
+  patch: {
+    status?: ProductOrderStatus
+    payment_status?: ProductPaymentStatus
+    shipping_address?: string
+    notes?: string
+  },
+): Promise<{ ok: boolean; order: AdminProductOrder }> {
+  const r = await fetch(`${BASE}/product-orders.php`, {
+    ...opts,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ order_id, ...patch }),
+  })
+  const json = await r.json()
+  if (!r.ok) throw new Error(json.error ?? 'Failed to update product order')
+  return json
+}
+
 /* ── Course Builder ──────────────────────────────────────── */
 export interface AdminCourse {
   id: number

@@ -32,7 +32,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($status === 'paid') {
         $oStmt = $conn->prepare(
-            "SELECT o.user_id, o.order_number, COALESCE(c.title,'your course') AS course_title, c.id AS course_id
+            "SELECT o.user_id, COALESCE(o.invoice_number, CONCAT('ORD-', LPAD(o.id, 6, '0'))) AS order_number,
+                    COALESCE(c.title,'your course') AS course_title, c.id AS course_id
              FROM orders o LEFT JOIN courses c ON c.id = o.course_id WHERE o.id = ?"
         );
         $oStmt->execute([$id]);
@@ -114,7 +115,8 @@ $countStmt->execute($params);
 $total = (int) $countStmt->fetchColumn();
 
 $listStmt = $conn->prepare(
-    "SELECT o.id, o.order_number, o.amount, o.payment_status, o.payment_method, o.order_date,
+    "SELECT o.id, COALESCE(o.invoice_number, CONCAT('ORD-', LPAD(o.id, 6, '0'))) AS order_number,
+            o.amount, o.payment_status, o.payment_method, o.order_date,
             u.full_name, u.email,
             COALESCE(c.title, 'N/A') AS course_title
      FROM orders o

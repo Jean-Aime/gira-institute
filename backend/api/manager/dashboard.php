@@ -30,7 +30,8 @@ $stats = $conn->query("
 
 // Recent orders (last 8)
 $recentOrders = $conn->query("
-    SELECT o.id, o.order_number, o.amount, o.payment_status, o.order_date,
+    SELECT o.id, COALESCE(o.invoice_number, CONCAT('ORD-', LPAD(o.id, 6, '0'))) AS order_number,
+           o.amount, o.payment_status, o.order_date,
            u.full_name, u.email,
            COALESCE(c.title,'N/A') AS course_title
     FROM orders o

@@ -1,13 +1,19 @@
 import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
-import { fetchStudentOrders, cancelOrder, type StudentOrder, type StudentOrdersData } from '@/api/student'
+import {
+  fetchStudentOrders, cancelOrder,
+  type StudentOrder, type StudentOrdersData,
+} from '@/api/student'
 
 const BACKEND = BACKEND_ROOT
 
-const WHATSAPP = (order: StudentOrder) => {
+function whatsappLink(order: StudentOrder) {
+  const subject = order.kind === 'product'
+    ? `Items: ${(order.items ?? []).map(i => `${i.name ?? 'Product'} ×${i.quantity}`).join(', ')}`
+    : `Course: ${order.title ?? 'N/A'}`
   const text = encodeURIComponent(
-    `Payment Confirmation\n\nOrder: ${order.order_number}\nCourse: ${order.course_title}\nAmount: RWF ${Number(order.amount).toLocaleString()}\nMethod: ${order.payment_method ?? 'N/A'}\nTransaction ID: [Enter here]`
+    `Payment Confirmation\n\nOrder: ${order.order_number}\n${subject}\nAmount: RWF ${Number(order.amount).toLocaleString()}\nMethod: ${order.payment_method ?? 'N/A'}\nTransaction ID: [Enter here]`
   )
   return `https://wa.me/250788663754?text=${text}`
 }
@@ -18,6 +24,15 @@ const STATUS_TABS = [
   { key: 'pending', label: 'Pending' },
   { key: 'unpaid',  label: 'Unpaid'  },
 ]
+
+const FULFILMENT_STYLES: Record<string, string> = {
+  pending:    'text-amber-600',
+  paid:       'text-emerald-600',
+  processing: 'text-sky-600',
+  shipped:    'text-indigo-600',
+  delivered:  'text-emerald-600',
+  cancelled:  'text-red-500',
+}
 
 function StatusBadge({ status }: { status: string }) {
   const map: Record<string, string> = {
@@ -32,13 +47,36 @@ function StatusBadge({ status }: { status: string }) {
   )
 }
 
+function productImage(order: StudentOrder): string | null {
+  if (order.kind === 'course') {
+    return order.image_url ? `${BACKEND}/${order.image_url.replace(/^\//, '')}` : null
+  }
+  const raw = order.items?.find(i => i.image_url)?.image_url
+  if (!raw) return null
+  return raw.startsWith('http') ? raw : `${BACKEND}/${raw.replace(/^\//, '')}`
+}
+
+function orderTitle(order: StudentOrder) {
+  if (order.kind === 'course') return order.title ?? 'Course enrollment'
+  const items = order.items ?? []
+  if (items.length === 0) return 'Store purchase'
+  if (items.length === 1) return `${items[0].name ?? 'Product'} ×${items[0].quantity}`
+  return `${items[0].name ?? 'Product'} + ${items.length - 1} more`
+}
+
+function invoiceHref(order: StudentOrder) {
+  return order.kind === 'product' ? `/invoice/${order.id}?type=product` : `/invoice/${order.id}`
+}
+
 function OrderRow({ order, onCancel, cancelling }: {
   order: StudentOrder
   onCancel: (id: number) => void
   cancelling: boolean
 }) {
-  const img = order.image_url ? `${BACKEND}/${order.image_url.replace(/^\//, '')}` : null
-  const isPending = order.payment_status === 'pending'
+  const img        = productImage(order)
+  const isPending  = order.payment_status === 'pending'
+  const isProduct  = order.kind === 'product'
+  const items      = order.items ?? []
 
   return (
     <div className="bg-white rounded-2xl border border-gray-100 p-5 hover:shadow-md transition-shadow">
@@ -46,29 +84,51 @@ function OrderRow({ order, onCancel, cancelling }: {
         {/* thumbnail */}
         <div className="w-16 h-16 rounded-xl overflow-hidden shrink-0 bg-gradient-to-br from-gray-900 to-primary-900">
           {img
-            ? <img src={img} alt={order.course_title} className="w-full h-full object-cover" />
-            : <div className="w-full h-full flex items-center justify-center text-white/20 text-2xl font-black">{order.course_title[0]}</div>
+            ? <img src={img} alt="" className="w-full h-full object-cover" />
+            : <div className="w-full h-full flex items-center justify-center text-white/25 text-2xl font-black">
+                {isProduct ? '📦' : (order.title?.[0] ?? 'G')}
+              </div>
           }
         </div>
 
         {/* info */}
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3 mb-1">
-            <h3 className="font-bold text-gray-900 text-sm leading-snug line-clamp-1">{order.course_title}</h3>
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 mb-0.5">
+                <span className={`text-[9px] font-bold uppercase tracking-widest px-1.5 py-0.5 rounded ${
+                  isProduct ? 'bg-primary-50 text-primary-600' : 'bg-gray-100 text-gray-500'
+                }`}>
+                  {isProduct ? 'Store' : 'Course'}
+                </span>
+                {isProduct && order.fulfilment_status && (
+                  <span className={`text-[10px] font-bold capitalize ${FULFILMENT_STYLES[order.fulfilment_status] ?? 'text-gray-400'}`}>
+                    {order.fulfilment_status}
+                  </span>
+                )}
+              </div>
+              <h3 className="font-bold text-gray-900 text-sm leading-snug line-clamp-1">{orderTitle(order)}</h3>
+            </div>
             <StatusBadge status={order.payment_status} />
           </div>
           <p className="text-[10px] font-mono text-gray-400 mb-2">{order.order_number}</p>
           <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400">
             <span className="font-bold text-gray-700">RWF {Number(order.amount).toLocaleString()}</span>
-            {order.payment_method && <span>· {order.payment_method.replace('_', ' ')}</span>}
-            <span>· {new Date(order.order_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+            {order.payment_method && <span>· {order.payment_method.replace(/_/g, ' ')}</span>}
+            {isProduct && (
+              <span>· {items.reduce((n, i) => n + i.quantity, 0)} item{items.reduce((n, i) => n + i.quantity, 0) !== 1 ? 's' : ''}</span>
+            )}
+            <span>· {new Date(order.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
           </div>
+          {isProduct && order.shipping_address && (
+            <p className="text-[11px] text-gray-300 mt-2 line-clamp-1">Ships to: {order.shipping_address}</p>
+          )}
         </div>
       </div>
 
       {/* actions */}
       <div className="flex items-center gap-2 mt-4 pt-4 border-t border-gray-50">
-        {order.course_id && order.enrollment_status === 'active' && (
+        {order.kind === 'course' && order.course_id && order.enrollment_status === 'active' && (
           <Link
             to={`/learn/${order.course_id}`}
             className="flex-1 text-center text-xs font-bold py-2.5 rounded-xl bg-gray-900 hover:bg-gray-800 text-white transition-colors"
@@ -76,7 +136,7 @@ function OrderRow({ order, onCancel, cancelling }: {
             {order.progress_percentage > 0 ? `Continue · ${order.progress_percentage}%` : 'Start learning'}
           </Link>
         )}
-        {order.course_id && order.enrollment_status === 'completed' && (
+        {order.kind === 'course' && order.course_id && order.enrollment_status === 'completed' && (
           <Link
             to={`/learn/${order.course_id}`}
             className="flex-1 text-center text-xs font-bold py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors"
@@ -84,9 +144,23 @@ function OrderRow({ order, onCancel, cancelling }: {
             ✓ Completed — Review
           </Link>
         )}
+        {isProduct && (
+          <Link
+            to="/products"
+            className="flex-1 text-center text-xs font-bold py-2.5 rounded-xl bg-gray-50 hover:bg-gray-100 text-gray-700 transition-colors"
+          >
+            🛍️ Shop again
+          </Link>
+        )}
+        <Link
+          to={invoiceHref(order)}
+          className="text-xs font-bold py-2.5 px-4 rounded-xl bg-white border border-gray-200 hover:border-gray-400 text-gray-600 transition-colors"
+        >
+          Invoice
+        </Link>
         {isPending && (
           <a
-            href={WHATSAPP(order)}
+            href={whatsappLink(order)}
             target="_blank"
             rel="noreferrer"
             className="flex-1 flex items-center justify-center gap-2 text-xs font-bold py-2.5 rounded-xl bg-[#25D366] hover:bg-[#1ebe5d] text-white transition-colors"
@@ -94,17 +168,14 @@ function OrderRow({ order, onCancel, cancelling }: {
             <span>💬</span> Confirm payment
           </a>
         )}
-        {isPending && (
+        {isPending && !isProduct && (
           <button
             onClick={() => onCancel(order.id)}
             disabled={cancelling}
             className="text-xs font-bold py-2.5 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-100 transition-colors disabled:opacity-50"
           >
-            {cancelling === true ? 'Cancelling…' : 'Cancel'}
+            {cancelling ? 'Cancelling…' : 'Cancel'}
           </button>
-        )}
-        {!order.course_id && !isPending && (
-          <span className="text-xs text-gray-300 italic">No course linked</span>
         )}
       </div>
     </div>
@@ -154,18 +225,26 @@ export default function StudentOrdersPage() {
             Orders<span className="text-primary-500">.</span>
           </h1>
         </div>
-        <Link
-          to="/courses"
-          className="flex items-center gap-2 bg-gray-900 text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-800 transition-colors"
-        >
-          <span className="text-primary-400">+</span> Browse courses
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            to="/products"
+            className="flex items-center gap-2 bg-white border border-gray-200 text-gray-700 text-sm font-semibold px-5 py-2.5 rounded-xl hover:border-gray-400 transition-colors"
+          >
+            Visit store
+          </Link>
+          <Link
+            to="/courses"
+            className="flex items-center gap-2 bg-gray-900 text-white text-sm font-semibold px-5 py-2.5 rounded-xl hover:bg-gray-800 transition-colors"
+          >
+            <span className="text-primary-400">+</span> Browse courses
+          </Link>
+        </div>
       </div>
 
       {/* summary KPIs */}
       <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mx-10 mt-6">
         {[
-          { label: 'Total orders',  value: s?.total ?? '—',   sub: 'all time'          },
+          { label: 'Total orders',  value: s?.total ?? '—',   sub: s ? `${s.course_total ?? 0} courses · ${s.product_total ?? 0} store` : ' ' },
           { label: 'Paid',          value: s?.paid ?? '—',    sub: 'confirmed'         },
           { label: 'Pending',       value: s?.pending ?? '—', sub: 'awaiting payment'  },
           { label: 'Total spent',   value: s ? `RWF ${Number(s.total_spent).toLocaleString()}` : '—', sub: 'paid orders' },
@@ -219,18 +298,23 @@ export default function StudentOrdersPage() {
             <p className="text-5xl mb-4">🧾</p>
             <h3 className="font-bold text-gray-700 mb-2">No orders found</h3>
             <p className="text-gray-400 text-sm mb-6">
-              {statusFilter ? 'Try a different filter' : 'Enroll in a course to get started'}
+              {statusFilter ? 'Try a different filter' : 'Enroll in a course or shop the store to get started'}
             </p>
             {!statusFilter && (
-              <Link to="/courses" className="inline-block bg-gray-900 text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-gray-800">
-                Browse courses
-              </Link>
+              <div className="flex items-center justify-center gap-3">
+                <Link to="/courses" className="inline-block bg-gray-900 text-white px-6 py-3 rounded-xl text-sm font-semibold hover:bg-gray-800">
+                  Browse courses
+                </Link>
+                <Link to="/products" className="inline-block bg-white border border-gray-200 text-gray-700 px-6 py-3 rounded-xl text-sm font-semibold hover:border-gray-400">
+                  Visit store
+                </Link>
+              </div>
             )}
           </div>
         ) : (
           <div className="space-y-4">
             {data.orders.map(o => (
-              <OrderRow key={o.id} order={o} onCancel={handleCancel} cancelling={cancelling} />
+              <OrderRow key={`${o.kind}-${o.id}`} order={o} onCancel={handleCancel} cancelling={cancelling} />
             ))}
           </div>
         )}

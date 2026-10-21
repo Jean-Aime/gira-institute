@@ -8,7 +8,6 @@ import {
 const METHODS = [
   { value: 'mobile_money',  label: 'Mobile Money',    sub: 'MTN MoMo or Airtel Money — our team confirms within 24h', icon: '📱' },
   { value: 'bank_transfer', label: 'Bank Transfer',   sub: 'Bank details are shared after you select this method',      icon: '🏦' },
-  { value: 'online',        label: 'Card / Online',   sub: 'Secure online payment handled by our finance team',         icon: '💳' },
 ] as const
 
 export default function ServicePayPage() {
@@ -18,7 +17,7 @@ export default function ServicePayPage() {
   const [info, setInfo]     = useState<ServicePaymentInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError]   = useState('')
-  const [method, setMethod] = useState<'mobile_money' | 'bank_transfer' | 'online'>('mobile_money')
+  const [method, setMethod] = useState<'mobile_money' | 'bank_transfer'>('mobile_money')
   const [paying, setPaying] = useState(false)
   const [reference, setReference] = useState<string | null>(null)
 

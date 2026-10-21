@@ -1,6 +1,6 @@
 <?php
 require_once '../../includes/session.php';
-checkAdminOrManager();
+apiRequireRole(['admin', 'manager']);
 require_once '../../config/database.php';
 header('Content-Type: application/json');
 

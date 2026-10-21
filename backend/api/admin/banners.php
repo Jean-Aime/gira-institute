@@ -46,13 +46,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $active   = (int)($_POST['is_active'] ?? 1);
 
     $image = '';
-    if (!empty($_FILES['banner_image']['tmp_name'])) {
-        $dir = '../../uploads/banners/';
-        if (!is_dir($dir)) mkdir($dir, 0755, true);
-        $ext  = pathinfo($_FILES['banner_image']['name'], PATHINFO_EXTENSION);
-        $name = 'banner_'.time().'_'.uniqid().'.'.$ext;
-        if (move_uploaded_file($_FILES['banner_image']['tmp_name'], $dir.$name))
-            $image = 'uploads/banners/'.$name;
+    require_once __DIR__ . '/../../includes/upload.php';
+    $saved = gira_store_upload($_FILES['banner_image'] ?? [], '../../uploads/banners/', ['jpg', 'jpeg', 'png', 'webp', 'gif'], 'banner');
+    if ($saved !== null) {
+        $image = 'uploads/banners/' . $saved;
     }
 
     $conn->prepare(

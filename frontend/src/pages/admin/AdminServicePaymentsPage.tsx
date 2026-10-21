@@ -88,7 +88,7 @@ export default function AdminServicePaymentsPage() {
                     <p className="text-green-400 font-black text-sm">RWF {fmt(p.amount)}</p>
                   </td>
                   <td className="px-5 py-3.5">
-                    <span className="bg-white/8 text-white/50 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{p.payment_method ?? 'Online'}</span>
+                    <span className="bg-white/8 text-white/50 text-[10px] font-bold px-2 py-0.5 rounded uppercase">{p.payment_method ?? '—'}</span>
                   </td>
                   <td className="px-5 py-3.5 text-white/40 text-xs">{new Date(p.payment_date).toLocaleDateString()}</td>
                   <td className="px-5 py-3.5">

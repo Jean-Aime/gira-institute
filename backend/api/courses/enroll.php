@@ -20,6 +20,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
+// Enrolling creates an order and an enrolment — same-origin submissions only.
+require_once __DIR__ . '/../../includes/origin-guard.php';
+reject_untrusted_origin();
+
 $body           = json_decode(file_get_contents('php://input'), true);
 $course_id      = (int)($body['course_id']      ?? 0);
 $payment_method = trim($body['payment_method']  ?? '');
@@ -27,6 +31,15 @@ $payment_method = trim($body['payment_method']  ?? '');
 if (!$course_id || !$payment_method) {
     http_response_code(400);
     echo json_encode(['error' => 'Missing course_id or payment_method']);
+    exit;
+}
+
+// Only the manual methods are live: Mobile Money and Bank Transfer. Card
+// payments are not available, so reject anything else rather than storing a
+// method the buyer cannot actually use.
+if (!in_array($payment_method, ['mobile_money', 'bank_transfer'], true)) {
+    http_response_code(400);
+    echo json_encode(['error' => 'Please choose Mobile Money or Bank Transfer.']);
     exit;
 }
 
@@ -54,12 +67,19 @@ if ($stmt->fetch()) {
 try {
     $db->beginTransaction();
 
+    // The live `orders` table stores the reference in `invoice_number` (there is
+    // no `order_number` column — see docs/ audit note U1). Generate a readable
+    // reference and store it there, exactly like legacy checkout.php does.
     $order_number = 'ORD-' . date('Y') . '-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
 
-    $stmt = $db->prepare("INSERT INTO orders (user_id, course_id, amount, payment_method, payment_status, order_number)
+    $stmt = $db->prepare("INSERT INTO orders (user_id, course_id, amount, payment_method, payment_status, invoice_number)
                           VALUES (?, ?, ?, ?, 'pending', ?)");
     $stmt->execute([$uid, $course_id, $course['price'], $payment_method, $order_number]);
 
+    // Enrolment starts as `pending` so the course player stays gated until a
+    // manager confirms the manual payment (manager/orders.php flips it to
+    // `active`). The `pending` enum member is added by
+    // backend/migrations/002_enrollments_pending_status.sql.
     $stmt = $db->prepare("INSERT INTO enrollments (user_id, course_id, enrollment_date, status)
                           VALUES (?, ?, NOW(), 'pending')");
     $stmt->execute([$uid, $course_id]);

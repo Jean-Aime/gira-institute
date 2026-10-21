@@ -86,14 +86,10 @@ if ($method === 'GET') {
 /* ── POST (create) ───────────────────────────────────────── */
 if ($method === 'POST') {
     $image_url = '';
-    if (!empty($_FILES['image']['tmp_name'])) {
-        $dir = '../../uploads/products/';
-        if (!is_dir($dir)) mkdir($dir, 0777, true);
-        $ext      = strtolower(pathinfo($_FILES['image']['name'], PATHINFO_EXTENSION));
-        $filename = uniqid() . '.' . $ext;
-        if (move_uploaded_file($_FILES['image']['tmp_name'], $dir . $filename)) {
-            $image_url = 'uploads/products/' . $filename;
-        }
+    require_once __DIR__ . '/../../includes/upload.php';
+    $saved = gira_store_upload($_FILES['image'] ?? [], '../../uploads/products/', ['jpg', 'jpeg', 'png', 'webp', 'gif'], 'product');
+    if ($saved !== null) {
+        $image_url = 'uploads/products/' . $saved;
     }
 
     $name     = trim($_POST['name']           ?? '');

@@ -15,7 +15,7 @@ function loadCart(): CartItem[] {
 }
 
 /* ── success screen ─────────────────────────────────────── */
-function SuccessScreen({ orderNumber, total }: { orderNumber: string; total: number }) {
+function SuccessScreen({ orderNumber, total, orderId }: { orderNumber: string; total: number; orderId: number }) {
   return (
     <div className="min-h-screen bg-[#f5f4f0] flex items-center justify-center p-6">
       <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-12 max-w-md w-full text-center">
@@ -32,13 +32,16 @@ function SuccessScreen({ orderNumber, total }: { orderNumber: string; total: num
         </p>
         <div className="flex flex-col gap-3">
           <Link
-            to="/products"
+            to={orderId ? `/invoice/${orderId}?type=product` : '/orders'}
             className="block bg-gray-900 hover:bg-gray-800 text-white font-bold py-3.5 rounded-xl text-sm transition-colors text-center"
           >
-            Continue shopping
+            View invoice
           </Link>
-          <Link to="/dashboard" className="block bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold py-3.5 rounded-xl text-sm transition-colors">
-            Back to dashboard
+          <Link to="/orders" className="block bg-gray-50 hover:bg-gray-100 text-gray-700 font-semibold py-3.5 rounded-xl text-sm transition-colors">
+            View my orders
+          </Link>
+          <Link to="/products" className="block text-gray-400 hover:text-gray-700 text-xs font-semibold py-1 transition-colors">
+            Continue shopping
           </Link>
         </div>
       </div>
@@ -60,6 +63,7 @@ export default function ProductCheckoutPage() {
   const [error,        setError]        = useState('')
   const [orderNum,     setOrderNum]     = useState('')
   const [orderTotal,   setOrderTotal]   = useState(0)
+  const [orderId,      setOrderId]      = useState(0)
 
   useEffect(() => { if (!authLoading && !user) navigate('/login') }, [user, authLoading, navigate])
 
@@ -88,6 +92,7 @@ export default function ProductCheckoutPage() {
       })
       setOrderNum(res.order_number)
       setOrderTotal(res.total_amount)
+      setOrderId(res.order_id)
       localStorage.removeItem(CART_KEY)
       setStep('done')
     } catch (e) {
@@ -103,7 +108,7 @@ export default function ProductCheckoutPage() {
     </div>
   )
 
-  if (step === 'done') return <SuccessScreen orderNumber={orderNum} total={orderTotal} />
+  if (step === 'done') return <SuccessScreen orderNumber={orderNum} total={orderTotal} orderId={orderId} />
 
   if (cart.length === 0) return (
     <div className="min-h-screen bg-[#f5f4f0] flex items-center justify-center p-6">
@@ -275,7 +280,7 @@ export default function ProductCheckoutPage() {
                 </button>
                 <button
                   onClick={handleConfirm}
-                  disabled={submitting || method === 'card'}
+                  disabled={submitting}
                   className="flex-[2] bg-gray-900 hover:bg-gray-800 disabled:bg-gray-200 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl text-sm transition-all"
                 >
                   {submitting ? (

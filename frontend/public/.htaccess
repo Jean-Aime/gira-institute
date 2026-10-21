@@ -3,12 +3,13 @@
 # Vite copies this file into dist/, so it ships with every build and must sit in
 # the same directory as index.html. If you deploy by copying dist/* over an
 # existing document root, this file replaces that root's .htaccess — which is
-# why the security headers from the repository root .htaccess are repeated here.
+# why it repeats every protection below that the PHP root relies on. If the
+# protections change, update backend/.htaccess and this file together.
 #
 # Deployment prerequisite: mod_rewrite. No RewriteBase is used, so the app works
 # both at a domain root and under a subdirectory such as /gira-institute/.
 
-# Security Headers
+# ── Security Headers ────────────────────────────────────────────────
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options nosniff
     Header always set X-Frame-Options DENY
@@ -16,11 +17,34 @@
     Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
+# ── Directory hygiene ───────────────────────────────────────────────
+# Never browse directories (uploads, vendor, ...).
+Options -Indexes
+
+# Logs and SQL dumps may contain server paths and schema details.
+<FilesMatch "(^error_log$|\.sql$|\.log$)">
+    Require all denied
+</FilesMatch>
+
+# One-off maintenance, setup and debug scripts are CLI-only. They must never be
+# reachable over HTTP: several of them rewrite files or reset passwords. This
+# matters most when the built app is copied over the PHP root and this file
+# replaces the PHP .htaccess.
+<FilesMatch "^(create-admin|reset-admin|check-admin|update-manager-permissions|simple-content-extractor|debug|preview-course|fix[_-].*|setup-.*|test-.*)\.php$">
+    Require all denied
+</FilesMatch>
+
+# ── SPA routing ─────────────────────────────────────────────────────
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
     # The PHP API lives beside the built app. Never hand it to the SPA.
     RewriteRule ^backend/ - [L]
+
+    # SPA entry points that collide with legacy directories (backend/admin/ has
+    # its own index.php). Route the bare portal paths to the React app while
+    # leaving every other legacy URL (files and directories) untouched.
+    RewriteRule ^(admin|student|manager)/?$ index.html [L]
 
     # Real files and directories win: hashed assets, sw.js, manifest, uploads.
     RewriteCond %{REQUEST_FILENAME} -f [OR]
@@ -30,6 +54,9 @@
     # Every other path is a client-side route: /courses/12, /admin/orders, ...
     RewriteRule . index.html [L]
 </IfModule>
+
+# The SPA shell wins over any legacy index.php at the same level.
+DirectoryIndex index.html index.php
 
 # Never serve a stale app shell: a cached index.html keeps pointing at asset
 # filenames that the next deploy has already replaced.
