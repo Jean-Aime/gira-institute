@@ -18,6 +18,40 @@ It is **not launch-ready**. Four classes of problem remain:
 
 Fix those four and the app is genuinely close.
 
+## 1b. Resolution log (2026-10-21)
+
+All four blockers and most high/medium items are now fixed and committed
+(`324cd55` Stage 9 backend, `bc5c6fb` legacy SQL move, `b003f55` Stage 10
+frontend). Full details in `docs/frontend-page-status.md` (§ update
+2026-10-21). Summary:
+
+| Finding | Status |
+|---|---|
+| B3 `orders.order_number` drift (checkout, manager, notifications) | ✅ fixed — `invoice_number` everywhere, notification seeding rebuilt |
+| B4 upload extension allowlists | ✅ fixed — shared `includes/upload.php` + `uploads/.htaccess` |
+| B2 `dist/.htaccess` loses hardening | ✅ fixed — denials, `-Indexes`, `.sql`/`error_log` denied, shipped file now a superset of the PHP one |
+| B1 build base / API root / favicon / PWA scope | ✅ fixed — `VITE_BASE`, `/backend` default, `%BASE_URL%` favicon, scope follows base, API runtime cache removed |
+| B5 `/admin` vs legacy directory | ✅ fixed — bare `/admin`, `/student`, `/manager` route to the SPA before the file/dir check |
+| H1 two trees drift | ✅ critical auth fixes synced to root tree; tree policy documented (still recommend deleting root after confirming production layout) |
+| H2 redirect-style guards in JSON API | ✅ fixed — `apiRequireLogin()`/`apiRequireRole()`, 13 endpoints converted; SPA also handles 401 globally |
+| H3 CSRF | ✅ fixed — origin guard enforced for every unsafe method inside `cors()` |
+| H4 session cookie params | ✅ fixed — centralized, `path /`, `secure` auto |
+| H5 schema sprawl | ✅ organized — numbered `backend/migrations/`, legacy SQL quarantined, README written; runtime DDL remains only in legacy endpoints |
+| H6 login abuse | ✅ fixed — throttle (migration 003), password floor 8, hash rehash on login |
+| M1 SEO | ✅ fixed — per-route titles/descriptions via `usePageMeta` + static meta/OG baseline |
+| M3 error handling | ✅ improved — global fetch guard (credentials + 401→logout), `ErrorBoundary` |
+| M5 duplicated formatting | ✅ started — `utils/format.ts` adopted in the order feed |
+| M8 hardcoded "Completed" status | ✅ fixed — real status badges |
+| M6 `api/search.php` drift | ✅ fixed |
+| M9 PWA dev-only API caching | ✅ fixed — removed entirely (per-user data must not be cached) |
+| M2 fonts (Fraunces/Inter not loaded) | ⚠ open by choice — self-host the WOFF2 files or switch tokens; no third-party requests until then |
+| M4 a11y (dialogs, focus, skip links) | ⚠ open — needs a dedicated pass |
+| M10 tests/CI/ESLint | ⚠ open — recommended next |
+
+Still open for the user (same as §10): which tree is production, the exact
+deployment URL, and whether the production DB already has `orders.order_number`.
+Runtime verification of the new 403/429 paths needs a live Apache + MySQL.
+
 ---
 
 ## 2. Current architecture (as it actually is)

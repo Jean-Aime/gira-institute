@@ -34,12 +34,13 @@ gira-institute/
 ## Local Development
 
 ### Backend (PHP)
-- Served by XAMPP Apache at `http://localhost/gira-institute/backend/`
+- XAMPP Apache aliases `/gira-institute/` → `backend/`, so the app is served at `http://localhost/gira-institute/`
 - Database: MariaDB `gira_elearning` via XAMPP MySQL
+- Schema changes: apply `backend/migrations/*.sql` in numeric order (see `backend/migrations/README.md`)
 
 ### Frontend (React + Vite)
-- Dev server: `http://localhost:5173`
-- Proxies `/gira-institute/backend/api/` to Apache
+- Dev server: `http://localhost:5177`
+- Proxies `/backend` → `http://localhost/gira-institute` (same API paths as a domain-root deployment)
 - Build output: `frontend/dist/`
 
 ```bash

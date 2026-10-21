@@ -21,6 +21,60 @@ _Method: static audit of every route, page, API module and PHP endpoint, plus `p
 
 > **Update, 2026-10-19 — U1 closed.** Product orders are now first class: `api/admin/product-orders.php` (list/filter/summary + fulfilment, payment, shipping and notes updates), `/admin/product-orders` in the admin sidebar, product purchases merged into the student order feed, and product invoices at `/invoice/:id?type=product`. Verified against a live MySQL instance with seeded orders; see §6.
 
+> **Update, 2026-10-21 — Stage 9/10 (independent-audit fixes).** The 2026-10-20 audit
+> (`docs/react-migration-audit-2026-10-20.md`) found four launch blockers plus a
+> stack of security and deployment issues. All are now closed in code:
+>
+> - **B3 schema drift.** `orders.order_number` did not exist (`invoice_number`
+>   does). Fixed in `api/courses/enroll.php` (insert), `api/manager/dashboard.php`,
+>   `api/manager/orders.php` and `api/student/notifications.php` (reads, via
+>   `COALESCE(invoice_number, CONCAT('ORD-', LPAD(id,6,'0')))`); the notification
+>   seeding also stopped writing a fake `id` of 0 and is parameterized and
+>   try/catch-wrapped. `api/search.php` no longer selects the drifted
+>   `services.title`. Course checkout now inserts `enrollments.status='pending'`
+>   (gated until a manager confirms payment); the enum member is added by
+>   `backend/migrations/002_*`.
+> - **B4 upload hardening.** All five admin uploads route through the new shared
+>   `includes/upload.php` (extension allowlist, never-executable blocklist, 25 MB
+>   cap, `getimagesize` for images, random names). `backend/uploads/.htaccess`
+>   refuses PHP execution and directory listings.
+> - **H2 JSON guards.** New `apiRequireLogin()` / `apiRequireRole()` answer
+>   401/403 as JSON; all 13 API endpoints that used the redirecting page guards
+>   were converted. `api/preview-api.php` (course content) now requires login +
+>   enrolment — it previously served paid content to anyone.
+> - **H3 CSRF.** The origin guard now runs automatically inside `cors()` for
+>   every POST/PUT/PATCH/DELETE across the API, not just five endpoints.
+> - **H4/H6 session & brute force.** Cookie params are centralized in
+>   `includes/session.php` (path `/`, `secure` auto-detected); login/register
+>   reuse it. Login is throttled (8 failures/15 min per email+IP,
+>   `includes/login-throttle.php` + migration 003, graceful if the table is
+>   missing), the password floor is 8 characters, and legacy hashes are
+>   rehashed on login.
+> - **B1/B2/B5 deployment contract.** Vite `base` is configurable
+>   (`VITE_BASE`), the API default is now `/backend` (domain-root profile) with
+>   `/gira-institute` for the subdirectory profile via `VITE_BACKEND_BASE`;
+>   the dev proxy uses the same `/backend` paths; PWA `start_url`/`scope` follow
+>   `base` and the API runtime cache was removed (per-user data must never be
+>   cached by URL). The shipped `dist/.htaccess` now repeats the maintenance
+>   script denials, denies `.sql`/`error_log`, disables directory listings,
+>   routes bare `/admin` (and `/student`, `/manager`) to the SPA ahead of the
+>   legacy `admin/` directory, and puts `index.html` first in `DirectoryIndex`.
+>   The favicon is the bundled SVG via `%BASE_URL%`.
+> - **Frontend resilience.** A global fetch guard adds same-origin
+>   `credentials: 'include'` and turns any 401 (outside login/register) into a
+>   logout → redirect-to-login; an `ErrorBoundary` replaces white-screen
+>   crashes; `usePageMeta` gives every public/portal route a real `<title>` and
+>   description (index.html gained static meta/OG as a baseline);
+>   `/admin/service-payments` now renders the actual status instead of a
+>   hardcoded "Completed"; shared `utils/format.ts` (RWF/date) is used by the
+>   order feed.
+>
+> Verification for this update: `php -l` over `backend/api` + `includes` +
+> `config` (69 files, 0 failures); `tsc -p` for both TS projects (0 errors);
+> `vite build` (exit 0, 65 precache entries); built shell inspected (no
+> hardcoded `/gira-institute` asset paths). Not exercised at runtime: the
+> throttled-429 path and the cross-origin 403 path need a live Apache + MySQL.
+
 Cross-checks that passed:
 
 - **65 distinct API endpoints** referenced from `frontend/src` — every one resolves to an existing file under `backend/api/`.
