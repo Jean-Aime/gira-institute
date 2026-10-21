@@ -116,15 +116,18 @@ if ($_POST && isset($_POST['place_order'])) {
     $order_number = 'ORD-' . date('Y') . '-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
     // Amounts are recomputed server-side below — never trust client-submitted totals.
     $total_amount = 0;
-    $payment_method = in_array($_POST['payment_method'] ?? '', ['mobile_money', 'bank_transfer', 'card', 'cash', 'online'], true)
+    // Only the manual methods are live: Mobile Money and Bank Transfer (both
+    // WhatsApp-confirmed). Card payments have no gateway — reject anything else.
+    $payment_method = in_array($_POST['payment_method'] ?? '', ['mobile_money', 'bank_transfer'], true)
         ? $_POST['payment_method'] : 'mobile_money';
     
     try {
         $conn->beginTransaction();
         
         if ($course_id && $course) {
-            // Course enrollment
-            $stmt = $conn->prepare("INSERT INTO orders (user_id, course_id, amount, payment_method, payment_status, order_number) VALUES (?, ?, ?, ?, 'paid', ?)");
+            // Course enrollment — the orders table stores the reference in
+            // `invoice_number` (there is no `order_number` column).
+            $stmt = $conn->prepare("INSERT INTO orders (user_id, course_id, amount, payment_method, payment_status, invoice_number) VALUES (?, ?, ?, ?, 'paid', ?)");
             $stmt->execute([$user_id, $course_id, $course['price'], $payment_method, $order_number]);
             
             // Create course enrollment
@@ -442,15 +445,6 @@ if ($_POST && isset($_POST['place_order'])) {
                                         </div>
                                         <i class="fas fa-university" style="color: var(--secondary-green);"></i>
                                     </label>
-                                    
-                                    <label style="display: flex; align-items: center; padding: 1rem; border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; margin-top: 0.75rem;" class="payment-option">
-                                        <input type="radio" name="payment_method" value="credit_card" required style="margin-right: 1rem;">
-                                        <div style="flex: 1;">
-                                            <div style="font-weight: 600; color: var(--text-primary);">Credit/Debit Card</div>
-                                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Visa, Mastercard accepted</div>
-                                        </div>
-                                        <i class="fas fa-credit-card" style="color: var(--accent-gold);"></i>
-                                    </label>
                                 </div>
                             </div>
                             
@@ -564,15 +558,6 @@ if ($_POST && isset($_POST['place_order'])) {
                                         </div>
                                         <i class="fas fa-university" style="color: var(--secondary-green);"></i>
                                     </label>
-                                    
-                                    <label style="display: flex; align-items: center; padding: 1rem; border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; margin-top: 0.75rem;" class="payment-option">
-                                        <input type="radio" name="payment_method" value="credit_card" required style="margin-right: 1rem;">
-                                        <div style="flex: 1;">
-                                            <div style="font-weight: 600; color: var(--text-primary);">Credit/Debit Card</div>
-                                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Visa, Mastercard accepted</div>
-                                        </div>
-                                        <i class="fas fa-credit-card" style="color: var(--accent-gold);"></i>
-                                    </label>
                                 </div>
                             </div>
                             
@@ -629,7 +614,6 @@ if ($_POST && isset($_POST['place_order'])) {
                                 <option value="">Select Payment Method</option>
                                 <option value="mobile_money">Mobile Money (MTN/Airtel)</option>
                                 <option value="bank_transfer">Bank Transfer</option>
-                                <option value="cash_on_delivery">Cash on Delivery</option>
                             </select>
                         </div>
                         
@@ -862,12 +846,15 @@ if ($_POST && isset($_POST['place_order'])) {
                     </div>
                 `;
             } else {
+                // No card gateway exists — this branch is unreachable because
+                // the card options were removed from the form, but a stray
+                // submission must still land somewhere safe.
                 modalContent = `
                     <div style="text-align: center; padding: 2rem;">
-                        <h3 style="color: var(--primary-blue); margin-bottom: 1rem;">Credit/Debit Card Payment</h3>
+                        <h3 style="color: var(--primary-blue); margin-bottom: 1rem;">Payment Method Not Available</h3>
                         <div style="background: #fef3cd; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
                             <p style="margin: 0; color: #856404;">
-                                <strong>NB:</strong> Card payment integration is still under development. Please use Mobile Money or Bank Transfer for now.
+                                <strong>NB:</strong> Please choose Mobile Money or Bank Transfer.
                             </p>
                         </div>
                         <button onclick="closePaymentModal()" class="btn btn-outline" style="width: 100%;">Choose Another Method</button>

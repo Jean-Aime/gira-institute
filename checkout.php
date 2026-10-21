@@ -1,5 +1,11 @@
 <?php
 session_start();
+
+// Legacy HTML checkout: write requests must come from this site, not a foreign
+// page form-posting our users' session cookies at them.
+require_once __DIR__ . '/includes/origin-guard.php';
+reject_untrusted_origin();
+
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/email.php';
 
@@ -12,14 +18,15 @@ if (!isset($_SESSION['user_id'])) {
 $database = new Database();
 $conn = $database->getConnection();
 
-// Ensure enrollments table supports both courses and services
-try {
-    $conn->exec("ALTER TABLE enrollments 
-                 ADD COLUMN IF NOT EXISTS service_id INT NULL,
-                 ADD COLUMN IF NOT EXISTS order_id INT NULL,
-                 ADD COLUMN IF NOT EXISTS enrollment_type ENUM('course', 'service') DEFAULT 'course'");
-} catch (Exception $e) {
-    // Columns might already exist
+// Schema is managed by backend/migrations/ — verify columns exist instead of altering at runtime.
+$missingCols = [];
+foreach (['service_id', 'order_id', 'enrollment_type'] as $col) {
+    $chk = $conn->prepare("SHOW COLUMNS FROM enrollments LIKE ?");
+    $chk->execute([$col]);
+    if (!$chk->fetch()) $missingCols[] = 'enrollments.' . $col;
+}
+if ($missingCols) {
+    error_log('Checkout: missing schema columns (' . implode(', ', $missingCols) . '). Apply backend/migrations/001_checkout_enrollment_columns.sql before taking orders.');
 }
 
 // Get course, service order, or product info
@@ -107,15 +114,20 @@ if ($course_id) {
 if ($_POST && isset($_POST['place_order'])) {
     $user_id = $_SESSION['user_id'];
     $order_number = 'ORD-' . date('Y') . '-' . str_pad(rand(1, 9999), 4, '0', STR_PAD_LEFT);
-    $total_amount = $_POST['total_amount'];
-    $payment_method = $_POST['payment_method'];
+    // Amounts are recomputed server-side below — never trust client-submitted totals.
+    $total_amount = 0;
+    // Only the manual methods are live: Mobile Money and Bank Transfer (both
+    // WhatsApp-confirmed). Card payments have no gateway — reject anything else.
+    $payment_method = in_array($_POST['payment_method'] ?? '', ['mobile_money', 'bank_transfer'], true)
+        ? $_POST['payment_method'] : 'mobile_money';
     
     try {
         $conn->beginTransaction();
         
         if ($course_id && $course) {
-            // Course enrollment
-            $stmt = $conn->prepare("INSERT INTO orders (user_id, course_id, amount, payment_method, payment_status, order_number) VALUES (?, ?, ?, ?, 'paid', ?)");
+            // Course enrollment — the orders table stores the reference in
+            // `invoice_number` (there is no `order_number` column).
+            $stmt = $conn->prepare("INSERT INTO orders (user_id, course_id, amount, payment_method, payment_status, invoice_number) VALUES (?, ?, ?, ?, 'paid', ?)");
             $stmt->execute([$user_id, $course_id, $course['price'], $payment_method, $order_number]);
             
             // Create course enrollment
@@ -172,32 +184,59 @@ if ($_POST && isset($_POST['place_order'])) {
             $success = "Service payment successful! Order Number: " . $service_order['invoice_number'];
             $redirect_url = "student/my-services-pro.php";
         } else {
-            // Product order
-            $shipping_address = $_POST['shipping_address'];
+            // Product order — cart contents and totals are validated against the database
+            $shipping_address = $_POST['shipping_address'] ?? '';
             $notes = $_POST['notes'] ?? '';
-            
+
+            $cart = json_decode($_POST['cart_data'] ?? '[]', true);
+            if (!is_array($cart) || count($cart) === 0) {
+                throw new Exception('Your cart is empty.');
+            }
+
+            // Resolve products and compute the authoritative total from DB prices
+            $resolved = [];
+            $server_total = 0;
+            foreach ($cart as $item) {
+                $item_id = (int)($item['id'] ?? 0);
+                $qty     = max(1, (int)($item['quantity'] ?? 1));
+                if (!$item_id) continue;
+
+                $stmt = $conn->prepare("SELECT * FROM products WHERE id = ? AND is_active = 1");
+                $stmt->execute([$item_id]);
+                $product = $stmt->fetch(PDO::FETCH_ASSOC);
+                if (!$product) {
+                    throw new Exception('One of the products in your cart is no longer available.');
+                }
+                $resolved[] = ['product' => $product, 'qty' => $qty];
+                $server_total += (float)$product['price'] * $qty;
+            }
+            if (count($resolved) === 0) {
+                throw new Exception('Your cart contains no valid products.');
+            }
+            $total_amount = $server_total;
+
             $stmt = $conn->prepare("INSERT INTO product_orders (user_id, order_number, total_amount, payment_method, shipping_address, notes) VALUES (?, ?, ?, ?, ?, ?)");
             $stmt->execute([$user_id, $order_number, $total_amount, $payment_method, $shipping_address, $notes]);
             $order_id = $conn->lastInsertId();
-            
-            // Add order items from cart
-            $cart = json_decode($_POST['cart_data'], true);
+
+            // Add order items from the validated cart; never oversell stock
             $orderItems = [];
-            foreach ($cart as $item) {
-                $stmt = $conn->prepare("SELECT * FROM products WHERE id = ?");
-                $stmt->execute([$item['id']]);
-                $product = $stmt->fetch(PDO::FETCH_ASSOC);
-                
-                if ($product) {
-                    $stmt = $conn->prepare("INSERT INTO order_items (order_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)");
-                    $stmt->execute([$order_id, $item['id'], $item['quantity'], $product['price'], $product['price'] * $item['quantity']]);
-                    
-                    // Update stock
-                    $stmt = $conn->prepare("UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ?");
-                    $stmt->execute([$item['quantity'], $item['id']]);
-                    
-                    $orderItems[] = "{$product['name']} (x{$item['quantity']}) - RWF " . number_format($product['price'] * $item['quantity']);
+            foreach ($resolved as $entry) {
+                $product = $entry['product'];
+                $qty     = $entry['qty'];
+
+                if ($product['stock_quantity'] !== null) {
+                    $stock = $conn->prepare("UPDATE products SET stock_quantity = stock_quantity - ? WHERE id = ? AND stock_quantity >= ?");
+                    $stock->execute([$qty, $product['id'], $qty]);
+                    if ($stock->rowCount() === 0) {
+                        throw new Exception("Not enough stock for {$product['name']}");
+                    }
                 }
+
+                $stmt = $conn->prepare("INSERT INTO order_items (order_id, product_id, quantity, unit_price, total_price) VALUES (?, ?, ?, ?, ?)");
+                $stmt->execute([$order_id, $product['id'], $qty, $product['price'], $product['price'] * $qty]);
+
+                $orderItems[] = "{$product['name']} (x{$qty}) - RWF " . number_format($product['price'] * $qty);
             }
             
             // Get user details
@@ -406,15 +445,6 @@ if ($_POST && isset($_POST['place_order'])) {
                                         </div>
                                         <i class="fas fa-university" style="color: var(--secondary-green);"></i>
                                     </label>
-                                    
-                                    <label style="display: flex; align-items: center; padding: 1rem; border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; margin-top: 0.75rem;" class="payment-option">
-                                        <input type="radio" name="payment_method" value="credit_card" required style="margin-right: 1rem;">
-                                        <div style="flex: 1;">
-                                            <div style="font-weight: 600; color: var(--text-primary);">Credit/Debit Card</div>
-                                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Visa, Mastercard accepted</div>
-                                        </div>
-                                        <i class="fas fa-credit-card" style="color: var(--accent-gold);"></i>
-                                    </label>
                                 </div>
                             </div>
                             
@@ -528,15 +558,6 @@ if ($_POST && isset($_POST['place_order'])) {
                                         </div>
                                         <i class="fas fa-university" style="color: var(--secondary-green);"></i>
                                     </label>
-                                    
-                                    <label style="display: flex; align-items: center; padding: 1rem; border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; margin-top: 0.75rem;" class="payment-option">
-                                        <input type="radio" name="payment_method" value="credit_card" required style="margin-right: 1rem;">
-                                        <div style="flex: 1;">
-                                            <div style="font-weight: 600; color: var(--text-primary);">Credit/Debit Card</div>
-                                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Visa, Mastercard accepted</div>
-                                        </div>
-                                        <i class="fas fa-credit-card" style="color: var(--accent-gold);"></i>
-                                    </label>
                                 </div>
                             </div>
                             
@@ -593,7 +614,6 @@ if ($_POST && isset($_POST['place_order'])) {
                                 <option value="">Select Payment Method</option>
                                 <option value="mobile_money">Mobile Money (MTN/Airtel)</option>
                                 <option value="bank_transfer">Bank Transfer</option>
-                                <option value="cash_on_delivery">Cash on Delivery</option>
                             </select>
                         </div>
                         
@@ -826,12 +846,15 @@ if ($_POST && isset($_POST['place_order'])) {
                     </div>
                 `;
             } else {
+                // No card gateway exists — this branch is unreachable because
+                // the card options were removed from the form, but a stray
+                // submission must still land somewhere safe.
                 modalContent = `
                     <div style="text-align: center; padding: 2rem;">
-                        <h3 style="color: var(--primary-blue); margin-bottom: 1rem;">Credit/Debit Card Payment</h3>
+                        <h3 style="color: var(--primary-blue); margin-bottom: 1rem;">Payment Method Not Available</h3>
                         <div style="background: #fef3cd; padding: 1.5rem; border-radius: 8px; margin-bottom: 1.5rem;">
                             <p style="margin: 0; color: #856404;">
-                                <strong>NB:</strong> Card payment integration is still under development. Please use Mobile Money or Bank Transfer for now.
+                                <strong>NB:</strong> Please choose Mobile Money or Bank Transfer.
                             </p>
                         </div>
                         <button onclick="closePaymentModal()" class="btn btn-outline" style="width: 100%;">Choose Another Method</button>
