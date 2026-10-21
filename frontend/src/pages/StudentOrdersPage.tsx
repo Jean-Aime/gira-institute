@@ -5,6 +5,7 @@ import {
   fetchStudentOrders, cancelOrder,
   type StudentOrder, type StudentOrdersData,
 } from '@/api/student'
+import { formatRWF, formatDate } from '@/utils/format'
 
 const BACKEND = BACKEND_ROOT
 
@@ -13,7 +14,7 @@ function whatsappLink(order: StudentOrder) {
     ? `Items: ${(order.items ?? []).map(i => `${i.name ?? 'Product'} ×${i.quantity}`).join(', ')}`
     : `Course: ${order.title ?? 'N/A'}`
   const text = encodeURIComponent(
-    `Payment Confirmation\n\nOrder: ${order.order_number}\n${subject}\nAmount: RWF ${Number(order.amount).toLocaleString()}\nMethod: ${order.payment_method ?? 'N/A'}\nTransaction ID: [Enter here]`
+    `Payment Confirmation\n\nOrder: ${order.order_number}\n${subject}\nAmount: ${formatRWF(order.amount)}\nMethod: ${order.payment_method ?? 'N/A'}\nTransaction ID: [Enter here]`
   )
   return `https://wa.me/250788663754?text=${text}`
 }
@@ -113,12 +114,12 @@ function OrderRow({ order, onCancel, cancelling }: {
           </div>
           <p className="text-[10px] font-mono text-gray-400 mb-2">{order.order_number}</p>
           <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400">
-            <span className="font-bold text-gray-700">RWF {Number(order.amount).toLocaleString()}</span>
+            <span className="font-bold text-gray-700">{formatRWF(order.amount)}</span>
             {order.payment_method && <span>· {order.payment_method.replace(/_/g, ' ')}</span>}
             {isProduct && (
               <span>· {items.reduce((n, i) => n + i.quantity, 0)} item{items.reduce((n, i) => n + i.quantity, 0) !== 1 ? 's' : ''}</span>
             )}
-            <span>· {new Date(order.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+            <span>· {formatDate(order.created_at)}</span>
           </div>
           {isProduct && order.shipping_address && (
             <p className="text-[11px] text-gray-300 mt-2 line-clamp-1">Ships to: {order.shipping_address}</p>
@@ -247,7 +248,7 @@ export default function StudentOrdersPage() {
           { label: 'Total orders',  value: s?.total ?? '—',   sub: s ? `${s.course_total ?? 0} courses · ${s.product_total ?? 0} store` : ' ' },
           { label: 'Paid',          value: s?.paid ?? '—',    sub: 'confirmed'         },
           { label: 'Pending',       value: s?.pending ?? '—', sub: 'awaiting payment'  },
-          { label: 'Total spent',   value: s ? `RWF ${Number(s.total_spent).toLocaleString()}` : '—', sub: 'paid orders' },
+          { label: 'Total spent',   value: s ? formatRWF(s.total_spent) : '—', sub: 'paid orders' },
         ].map(({ label, value, sub }) => (
           <div key={label} className="bg-white rounded-2xl border border-gray-100 shadow-sm p-5">
             <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-gray-400 mb-2">{label}</p>

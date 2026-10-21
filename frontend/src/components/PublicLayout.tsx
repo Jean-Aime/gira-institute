@@ -1,6 +1,30 @@
 import { useState, useEffect, useRef } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
+import { usePageMeta } from '@/hooks/usePageMeta'
+
+const PAGE_TITLES: Record<string, { title: string; description?: string }> = {
+  '/':                  { title: 'Home', description: 'GIRA Institute — Global Institute of Research & Advisory. Courses, research services, publications and advisory across Africa.' },
+  '/about':             { title: 'About Us' },
+  '/focus-areas':       { title: 'Focus Areas' },
+  '/contact':           { title: 'Contact' },
+  '/services':          { title: 'Services' },
+  '/services/':         { title: 'Service Category' },
+  '/request-service':   { title: 'Request a Service' },
+  '/support':           { title: 'Student Support' },
+  '/technical-support': { title: 'Technical Support' },
+  '/products':          { title: 'Products' },
+  '/publications':      { title: 'Publications' },
+  '/publications/':     { title: 'Publication' },
+  '/courses':           { title: 'Training Courses' },
+  '/courses/':          { title: 'Course Details' },
+  '/search':            { title: 'Search' },
+  '/privacy-policy':    { title: 'Privacy Policy' },
+  '/terms':             { title: 'Terms of Service' },
+  '/cookies':           { title: 'Cookie Policy' },
+  '/login':             { title: 'Sign In' },
+  '/register':          { title: 'Create Account' },
+}
 
 const NAV_LINKS = [
   { to: '/',             label: 'Home'         },
@@ -32,6 +56,11 @@ export default function PublicLayout() {
   const [searchVal,  setSearchVal]  = useState('')
   const menuRef   = useRef<HTMLDivElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
+
+  const pageMeta =
+    PAGE_TITLES[location.pathname] ??
+    Object.entries(PAGE_TITLES).find(([route]) => route.endsWith('/') && location.pathname.startsWith(route))?.[1]
+  usePageMeta(pageMeta?.title, pageMeta?.description)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20)

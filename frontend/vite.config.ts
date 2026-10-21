@@ -3,7 +3,22 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import path from 'path'
 
+/**
+ * Deployment profiles (see docs/react-migration-audit-2026-10-20.md, B1):
+ *
+ *   - domain root:         the app sits at / and the PHP tree in /backend/ —
+ *     the defaults below work with no extra configuration.
+ *   - subdirectory:        VITE_BASE=/gira-institute
+ *     VITE_BACKEND_BASE=/gira-institute  (the Apache alias serves backend/)
+ *
+ * The dev server proxies /backend → http://localhost/gira-institute (XAMPP
+ * aliases /gira-institute/ to the backend/ directory), so development uses
+ * the same API paths as a domain-root deployment.
+ */
+const base = (process.env.VITE_BASE ?? '/').replace(/\/?$/, '/')
+
 export default defineConfig({
+  base,
   plugins: [
     react(),
     VitePWA({
@@ -16,24 +31,19 @@ export default defineConfig({
         theme_color: '#0f172a',
         background_color: '#0f172a',
         display: 'standalone',
-        start_url: '/',
+        start_url: base,
+        scope: base,
         icons: [
           { src: 'icon-192.svg', sizes: '192x192', type: 'image/svg+xml' },
           { src: 'icon-512.svg', sizes: '512x512', type: 'image/svg+xml', purpose: 'any maskable' },
         ],
       },
       workbox: {
+        // Precache static assets only. API responses are intentionally NOT
+        // cached: course data, invoices and dashboards are per-user, and a
+        // cache keyed only by URL would leak one account's data into another
+        // on shared browsers.
         globPatterns: ['**/*.{js,css,html,svg}'],
-        runtimeCaching: [
-          {
-            urlPattern: /^https?:\/\/localhost\/gira-institute\/backend\/api\//,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              expiration: { maxEntries: 50, maxAgeSeconds: 300 },
-            },
-          },
-        ],
       },
     }),
   ],
@@ -43,13 +53,13 @@ export default defineConfig({
   server: {
     port: 5177,
     proxy: {
-      // Local XAMPP aliases /gira-institute/ → backend/, so strip the extra
-      // /backend segment while the frontend keeps using its canonical
-      // /gira-institute/backend/... base paths (production layout unchanged).
-      '/gira-institute/backend': {
+      // Local XAMPP aliases /gira-institute/ → backend/, so /backend/api/...
+      // maps onto http://localhost/gira-institute/api/... (the alias root is
+      // the backend directory itself).
+      '/backend': {
         target: 'http://localhost',
         changeOrigin: false,
-        rewrite: p => p.replace(/^\/gira-institute\/backend/, '/gira-institute'),
+        rewrite: p => p.replace(/^\/backend/, '/gira-institute'),
       },
     },
   },

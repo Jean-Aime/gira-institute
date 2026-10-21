@@ -184,8 +184,8 @@ export default function RegisterPage() {
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   required
-                  minLength={6}
-                  placeholder="Min. 6 characters"
+                  minLength={8}
+                  placeholder="Min. 8 characters"
                   className="w-full bg-white border border-gray-200 rounded-xl px-4 py-3.5 pr-12 text-sm text-gray-900 placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-primary-200 focus:border-primary-400 transition-all shadow-sm"
                 />
                 <button
@@ -226,7 +226,7 @@ export default function RegisterPage() {
                   value={confirm}
                   onChange={e => setConfirm(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={8}
                   placeholder="Repeat your password"
                   className={`w-full bg-white border rounded-xl px-4 py-3.5 pr-10 text-sm text-gray-900 placeholder-gray-300 focus:outline-none focus:ring-2 transition-all shadow-sm ${
                     confirm.length > 0

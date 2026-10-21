@@ -24,6 +24,13 @@ export default function AdminServicePaymentsPage() {
     !search || p.user_name.toLowerCase().includes(search.toLowerCase()) || p.user_email.toLowerCase().includes(search.toLowerCase())
   )
 
+  const STATUS_STYLES: Record<string, string> = {
+    completed: 'bg-green-500/15 text-green-400',
+    pending:   'bg-yellow-500/15 text-yellow-400',
+    failed:    'bg-red-500/15 text-red-400',
+  }
+  const statusStyle = (status: string) => STATUS_STYLES[status.toLowerCase()] ?? 'bg-white/8 text-white/50'
+
   const KPI = stats ? [
     { label: 'Total Revenue', value: `RWF ${fmt(stats.total_revenue)}`, sub: `${stats.total_payments} payments`, color: 'text-green-400' },
     { label: "Today's Revenue", value: `RWF ${fmt(stats.today_revenue)}`, sub: `${stats.today_payments} today`, color: 'text-blue-400' },
@@ -92,7 +99,9 @@ export default function AdminServicePaymentsPage() {
                   </td>
                   <td className="px-5 py-3.5 text-white/40 text-xs">{new Date(p.payment_date).toLocaleDateString()}</td>
                   <td className="px-5 py-3.5">
-                    <span className="bg-green-500/15 text-green-400 text-xs font-bold px-2.5 py-1 rounded-full">Completed</span>
+                    <span className={`${statusStyle(p.status)} text-xs font-bold px-2.5 py-1 rounded-full capitalize`}>
+                      {p.status || '—'}
+                    </span>
                   </td>
                 </tr>
               ))}

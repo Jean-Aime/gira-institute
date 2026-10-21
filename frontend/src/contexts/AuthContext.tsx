@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { User } from '@/types/User'
 import { apiMe, apiLogout } from '@/api/auth'
+import { AUTH_EXPIRED_EVENT } from '@/api/client'
 
 interface AuthContextValue {
   user: User | null
@@ -20,6 +21,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     apiMe()
       .then(setUser)
       .finally(() => setLoading(false))
+  }, [])
+
+  // Any API 401 (expired session, revoked account) clears the user here; the
+  // route guards then send the visitor back to /login automatically.
+  useEffect(() => {
+    const onAuthExpired = () => setUser(null)
+    window.addEventListener(AUTH_EXPIRED_EVENT, onAuthExpired)
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onAuthExpired)
   }, [])
 
   const logout = async () => {

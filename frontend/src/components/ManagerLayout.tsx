@@ -1,6 +1,7 @@
 import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '@/contexts/AuthContext'
 import NotificationBell from '@/components/NotificationBell'
+import { usePageMeta } from '@/hooks/usePageMeta'
 
 const NAV = [
   { icon: '▣', label: 'Dashboard',   to: '/manager'               },
@@ -15,6 +16,11 @@ const NAV = [
 export default function ManagerLayout() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
+
+  const section = NAV.find(({ to }) =>
+    to === '/manager' ? pathname === '/manager' : pathname.startsWith(to),
+  )
+  usePageMeta(`${section?.label ?? 'Dashboard'} — Manager Portal`)
 
   return (
     <div className="flex min-h-screen bg-gray-950">
