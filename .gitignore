@@ -12,3 +12,6 @@ backend/$PHP_ERR
 backend/$PHP_OUT
 
 # Local/dev artifacts that should not be committed
+
+# Agent scratch space (test scripts, cookie jars, generated fixtures)
+.tmp/

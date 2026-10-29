@@ -1,5 +1,8 @@
 <?php
 require_once '../includes/session.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 require_once '../includes/manager_permissions.php';
 checkAdminOrManager();
 requirePermission('manage_services');
@@ -58,6 +61,7 @@ $services = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Services - GIRA Learning</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">

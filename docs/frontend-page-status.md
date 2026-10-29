@@ -21,6 +21,22 @@ _Method: static audit of every route, page, API module and PHP endpoint, plus `p
 
 > **Update, 2026-10-19 — U1 closed.** Product orders are now first class: `api/admin/product-orders.php` (list/filter/summary + fulfilment, payment, shipping and notes updates), `/admin/product-orders` in the admin sidebar, product purchases merged into the student order feed, and product invoices at `/invoice/:id?type=product`. Verified against a live MySQL instance with seeded orders; see §6.
 
+> **Update, 2026-10-29 — legacy CSRF, schema baseline, endpoint smoke test.**
+> Every mutating legacy screen under `admin/` and `student/` (both trees) now
+> enforces the session token in `includes/session.php`'s guard and loads the
+> token bridge, so no cookie-only form remains. `backend/migrations/000_baseline.sql`
+> is the canonical structure, `007`/`008` repair live drift the audit had not
+> caught (`notifications.body`/`link`, `zoom_class_students.status`, the
+> `enrollments.status` `pending` member, and the `quizzes.lesson_id` foreign key),
+> and `backend/tools/schema-check.php` + `backend/tools/smoke-test.php` make both
+> checks repeatable. Smoke result: 52 passed, 6 parameter-dependent warnings,
+> 0 failures across 47 admin/manager/student endpoints plus the write paths.
+> The same pass repaired legacy screens whose PHP had been split by a stray
+> `?>` (`admin/chat.php`, `settings.php`, `resources.php`, `zoom-scheduler.php`,
+> the `share-*.php` handlers and `add_course.php`), which had left them serving
+> source text instead of running; `admin/resources.php` and the student copy
+> were also aligned with the real `shared_resources` columns.
+
 > **Update, 2026-10-21 — Stage 9/10 (independent-audit fixes).** The 2026-10-20 audit
 > (`docs/react-migration-audit-2026-10-20.md`) found four launch blockers plus a
 > stack of security and deployment issues. All are now closed in code:

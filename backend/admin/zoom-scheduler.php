@@ -1,7 +1,10 @@
 <?php
 require_once '../includes/session.php';
+require_once '../config/database.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 checkAdmin();
-?>
 
 
 $database = new Database();
@@ -14,7 +17,7 @@ if (!isset($_SESSION['csrf_token'])) {
 
 // Handle AJAX requests
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+    if (!gira_csrf_is_valid(gira_csrf_submitted_token())) {
         http_response_code(403);
         echo json_encode(['success' => false, 'error' => 'Invalid request']);
         exit();

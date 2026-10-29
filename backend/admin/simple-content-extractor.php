@@ -1,5 +1,8 @@
 <?php
 require_once '../includes/session.php';
+
+// Reject a write that did not come from a page of this application.
+gira_csrf_require();
 checkAdmin();
 ?>
 

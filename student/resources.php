@@ -1,5 +1,8 @@
 <?php
 require_once __DIR__ . '/../includes/session.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 require_once '../includes/auth.php';
 require_once '../config/database.php';
 
@@ -17,27 +20,10 @@ if (!isset($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Create table if not exists
-try {
-    $conn->exec("CREATE TABLE IF NOT EXISTS shared_resources (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        title VARCHAR(255) NOT NULL,
-        description TEXT,
-        file_path VARCHAR(500),
-        file_type VARCHAR(50),
-        shared_by INT NOT NULL,
-        shared_by_role ENUM('admin','student') NOT NULL,
-        is_approved TINYINT(1) DEFAULT 0,
-        is_active TINYINT(1) DEFAULT 1,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )");
-} catch (PDOException $e) {
-    // Table creation failed
-}
 
 // Handle resource sharing
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+    if (!gira_csrf_is_valid(gira_csrf_submitted_token())) {
         http_response_code(403);
         echo json_encode(['success' => false, 'error' => 'Invalid request']);
         exit();
@@ -72,11 +58,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                 }
             }
             
-            $query = "INSERT INTO shared_resources (title, description, file_path, file_type, shared_by, shared_by_role, is_approved) VALUES (?, ?, ?, ?, ?, 'student', 0)";
+            $original_name = basename((string)($_FILES['resource_file']['name'] ?? ''));
+            $query = "INSERT INTO shared_resources (student_id, title, description, resource_type, file_path, file_name) VALUES (?, ?, ?, 'document', ?, ?)";
             $stmt = $conn->prepare($query);
-            $stmt->execute([$title, $description, $file_path, $file_type, $_SESSION['user_id']]);
-            
-            echo json_encode(['success' => true, 'message' => 'Resource shared successfully. Waiting for admin approval.']);
+            $stmt->execute([$_SESSION['user_id'], $title, $description, $file_path, $original_name]);
+
+            echo json_encode(['success' => true, 'message' => 'Resource shared with the institute.']);
             exit();
         }
     } catch (Exception $e) {
@@ -85,14 +72,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 }
 
-// Get approved resources and student's own resources
-$query = "SELECT sr.*, u.full_name as shared_by_name FROM shared_resources sr 
-          LEFT JOIN users u ON sr.shared_by = u.id 
-          WHERE (sr.is_approved = 1) OR (sr.shared_by = ? AND sr.shared_by_role = 'student')
+// Admin-delivered resources plus the student's own uploads.
+// The columns are the ones `shared_resources` actually has (see
+// backend/migrations/000_baseline.sql); the earlier shape this page was written
+// against (shared_by / is_approved / file_type) never shipped.
+$query = "SELECT sr.*, COALESCE(u.full_name, 'GIRA') AS shared_by_name
+          FROM shared_resources sr
+          LEFT JOIN users u ON u.id = sr.admin_id
+          WHERE sr.admin_id IS NOT NULL OR sr.student_id = ?
           ORDER BY sr.created_at DESC";
 $stmt = $conn->prepare($query);
 $stmt->execute([$_SESSION['user_id']]);
 $resources = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+foreach ($resources as &$resource) {
+    $resource['shared_by'] = $resource['admin_id'] ?? $resource['student_id'];
+    $resource['shared_by_role'] = $resource['admin_id'] ? 'admin' : 'student';
+    $resource['file_type'] = $resource['file_name'] ? strtoupper(pathinfo($resource['file_name'], PATHINFO_EXTENSION)) : '';
+    // Admin-delivered files are available; a student's own upload is theirs to see.
+    $resource['is_approved'] = $resource['admin_id'] ? 1 : 0;
+    if (!$resource['file_path'] && !empty($resource['external_link'])) {
+        $resource['file_path'] = $resource['external_link'];
+        $resource['is_approved'] = 1;
+    }
+}
+unset($resource);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -209,7 +213,7 @@ $resources = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     <div style="background: #f8f9fa; padding: 1rem; border-radius: 8px; margin-top: 1rem;">
                         <small style="color: #6c757d;">
                             <i class="fas fa-info-circle"></i> 
-                            Your shared resource will be reviewed by admin before being made available to other students.
+                            Your upload stays visible to you and to the institute's team.
                         </small>
                     </div>
                 </form>

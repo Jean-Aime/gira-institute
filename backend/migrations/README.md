@@ -1,9 +1,12 @@
 # Database migrations
 
-Numbered files apply **once per environment, in order**, against the
-`gira_elearning` database:
+`000_baseline.sql` is the canonical structure: 52 tables, generated from this
+checkout's `gira_elearning` on 2026-10-29. A new environment starts with the
+baseline, then applies the numbered files after it in order. Baseline and
+migrations together are the contract `backend/tools/schema-check.php` enforces.
 
 ```bash
+mysql gira_elearning < backend/migrations/000_baseline.sql   # new environment only
 mysql gira_elearning < backend/migrations/001_checkout_enrollment_columns.sql
 mysql gira_elearning < backend/migrations/002_enrollments_pending_status.sql
 mysql gira_elearning < backend/migrations/003_login_attempts.sql
@@ -20,6 +23,30 @@ mysql gira_elearning < backend/migrations/006_create_notifications.sql
 | `004_product_orders.sql` | Creates `products`, `product_orders` and `order_items` for the store (no sample data). |
 | `005_create_site_analytics_table.sql` | Creates `site_analytics` for the legacy tracking endpoints. |
 | `006_create_notifications.sql` | Creates the canonical `notifications` table (`type/title/body/link`). Older installs may still use the legacy `title/message/related_*` shape — `includes/notify.php` writes to whichever columns exist. |
+| `007_schema_drift_repairs.sql` | Brings a legacy install up to what the API expects: adds `notifications.body`/`link`, widens `notifications.type` from the four-value ENUM to `VARCHAR(50)` (the API emits `welcome`, `order_approved`, `enrollment_active`), adds `zoom_class_students.status`, and re-states the `enrollments.status` `pending` member from 002. |
+| `008_quizzes_lesson_fk.sql` | Repoints `quizzes.lesson_id` from the legacy `lessons` table to `course_lessons`, which is what `api/admin/quizzes.php` writes and `api/student/quiz.php` joins. Idempotent. |
+
+## Verifying an environment
+
+```bash
+php backend/tools/schema-check.php        # structural + every API SQL statement
+php backend/tools/schema-check.php --all  # + informational legacy-page findings
+```
+
+The tool compares the live database against the baseline and every numbered
+migration, then asks MySQL to parse each literal SQL statement in `backend/api`
+with `EXPLAIN`. A column the code names but the database lacks is reported as
+drift and exits non-zero — that is the failure mode that made the profile,
+notification and resource screens fatal in earlier releases.
+
+The smoke test proves the endpoints that use this schema actually answer:
+
+```bash
+php backend/tools/smoke-test.php --seed --base=http://127.0.0.1:8099 --deep
+php backend/tools/smoke-test.php --clean                 # remove the test accounts
+```
+
+Both tools are CLI-only and denied over HTTP (`backend/tools/.htaccess`).
 
 ## `legacy/`
 
@@ -45,5 +72,9 @@ code was written against. Known drift between the dumps and the code:
 
 ## Policy
 
-Runtime `CREATE TABLE IF NOT EXISTS` still exists in some legacy endpoints.
-New code must not add any: schema changes belong here as numbered migrations.
+Runtime `CREATE TABLE IF NOT EXISTS` still exists in a few legacy endpoints
+(e.g. `admin/share-admin-resource.php`). New code must not add any: schema
+changes belong here as numbered migrations. When touching a legacy file, prefer
+deleting its runtime DDL — `student/resources.php` declared a `shared_resources`
+shape that never shipped and only avoided failing because the real table
+already existed.

@@ -1,13 +1,23 @@
 <?php
 require_once '../includes/session.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 checkAdmin();
 require_once '../config/database.php';
 
 $database = new Database();
 $db = $database->getConnection();
 
-// Handle delete action
+// Handle delete action.
+// A GET delete needs its own token: gira_csrf_require() only inspects mutating
+// methods, and this legacy screen links to ?delete=ID.
 if (isset($_GET['delete']) && is_numeric($_GET['delete'])) {
+    if (!gira_csrf_is_valid(isset($_GET['_csrf']) && is_string($_GET['_csrf']) ? $_GET['_csrf'] : null)) {
+        http_response_code(403);
+        echo 'Request blocked: reload the page and try again.';
+        exit();
+    }
     $query = "DELETE FROM shared_resources WHERE id = ? AND admin_id = ?";
     $stmt = $db->prepare($query);
     $stmt->execute([$_GET['delete'], $_SESSION['user_id']]);
@@ -31,6 +41,7 @@ $resources = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <title>Manage Shared Resources - GIRA Admin</title>
     <link rel="stylesheet" href="../assets/css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">
@@ -127,7 +138,7 @@ $resources = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <script>
         function deleteResource(id) {
             if (confirm('Are you sure you want to delete this resource?')) {
-                window.location.href = '?delete=' + id;
+                window.location.href = '?delete=' + encodeURIComponent(id) + '&_csrf=' + encodeURIComponent('<?php echo $_SESSION['csrf_token']; ?>');
             }
         }
     </script>

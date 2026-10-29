@@ -1,5 +1,8 @@
 <?php
 require_once __DIR__ . '/../includes/session.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 require_once '../includes/auth.php';
 require_once '../config/database.php';
 

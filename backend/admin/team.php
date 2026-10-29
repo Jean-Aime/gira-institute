@@ -1,5 +1,8 @@
 <?php
 require_once '../includes/session.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 checkAdmin();
 require_once '../config/database.php';
 
@@ -184,6 +187,7 @@ $team_members = $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
     }
     </style>
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">

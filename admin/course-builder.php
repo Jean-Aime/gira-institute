@@ -1,5 +1,8 @@
 <?php
 require_once '../includes/session.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 require_once '../includes/manager_permissions.php';
 checkAdminOrManager();
 requirePermission('manage_courses');
@@ -100,6 +103,7 @@ checkAdmin();
     .lesson-item { margin: 0.5rem 0 0.5rem 1rem; padding: 0.5rem; background: #f8f9fa; border-radius: 4px; font-size: 0.9rem; }
     .form-section { background: white; padding: 2rem; border-radius: 8px; margin-bottom: 2rem; }
     </style>
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">

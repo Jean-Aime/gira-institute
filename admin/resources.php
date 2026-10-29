@@ -1,7 +1,10 @@
 <?php
 require_once '../includes/session.php';
+require_once '../config/database.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 checkAdmin();
-?>
 
 
 $database = new Database();
@@ -12,27 +15,9 @@ if (!isset($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
 
-// Create table if not exists
-try {
-    $conn->exec("CREATE TABLE IF NOT EXISTS shared_resources (
-        id INT AUTO_INCREMENT PRIMARY KEY,
-        title VARCHAR(255) NOT NULL,
-        description TEXT,
-        file_path VARCHAR(500),
-        file_type VARCHAR(50),
-        shared_by INT NOT NULL,
-        shared_by_role ENUM('admin','student') NOT NULL,
-        is_approved TINYINT(1) DEFAULT 0,
-        is_active TINYINT(1) DEFAULT 1,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )");
-} catch (PDOException $e) {
-    // Table creation failed
-}
-
 // Handle AJAX requests
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+    if (!gira_csrf_is_valid(gira_csrf_submitted_token())) {
         http_response_code(403);
         echo json_encode(['success' => false, 'error' => 'Invalid request']);
         exit();
@@ -68,20 +53,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
                     }
                 }
                 
-                $query = "INSERT INTO shared_resources (title, description, file_path, file_type, shared_by, shared_by_role, is_approved) VALUES (?, ?, ?, ?, ?, 'admin', 1)";
+                $original_name = basename((string)($_FILES['resource_file']['name'] ?? ''));
+                $query = "INSERT INTO shared_resources (admin_id, title, description, resource_type, file_path, file_name) VALUES (?, ?, ?, 'document', ?, ?)";
                 $stmt = $conn->prepare($query);
-                $stmt->execute([$title, $description, $file_path, $file_type, $_SESSION['user_id']]);
+                $stmt->execute([$_SESSION['user_id'], $title, $description, $file_path, $original_name]);
                 
                 echo json_encode(['success' => true, 'message' => 'Resource shared successfully']);
                 exit();
                 
             case 'approve_resource':
-                $id = intval($_POST['resource_id']);
-                $query = "UPDATE shared_resources SET is_approved = 1 WHERE id = ?";
-                $stmt = $conn->prepare($query);
-                $stmt->execute([$id]);
-                
-                echo json_encode(['success' => true, 'message' => 'Resource approved']);
+                // The live table has no approval column: a shared resource is
+                // available as soon as it is stored.
+                echo json_encode(['success' => true, 'message' => 'Resources are available immediately; no approval needed.']);
                 exit();
                 
             case 'delete_resource':
@@ -99,13 +82,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
     }
 }
 
-// Get all resources
-$query = "SELECT sr.*, u.full_name as shared_by_name FROM shared_resources sr 
-          LEFT JOIN users u ON sr.shared_by = u.id 
+// Get all resources against the columns `shared_resources` actually has.
+$query = "SELECT sr.*, COALESCE(u.full_name, 'GIRA') AS shared_by_name
+          FROM shared_resources sr
+          LEFT JOIN users u ON u.id = sr.admin_id
           ORDER BY sr.created_at DESC";
 $stmt = $conn->prepare($query);
 $stmt->execute();
 $resources = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+foreach ($resources as &$resource) {
+    $resource['shared_by'] = $resource['admin_id'] ?? $resource['student_id'];
+    $resource['shared_by_role'] = $resource['admin_id'] ? 'admin' : 'student';
+    $resource['file_type'] = $resource['file_name'] ? strtoupper(pathinfo($resource['file_name'], PATHINFO_EXTENSION)) : '';
+    $resource['is_approved'] = 1; // no approval step in the live schema
+}
+unset($resource);
 ?>
 <!DOCTYPE html>
 <html lang="en">

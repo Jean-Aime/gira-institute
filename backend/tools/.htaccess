@@ -1,0 +1,9 @@
+# Maintenance tools: CLI only. They read the schema, seed test accounts and
+# call every API endpoint — never reachable over HTTP.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

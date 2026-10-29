@@ -1,7 +1,10 @@
 <?php
 require_once '../includes/session.php';
+require_once '../config/database.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 checkAdmin();
-?>
 
 
 $database = new Database();
@@ -99,6 +102,7 @@ $shared_docs = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Share Documents - Admin Panel</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">

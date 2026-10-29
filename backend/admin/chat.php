@@ -1,7 +1,10 @@
 <?php
 require_once '../includes/session.php';
+require_once '../config/database.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 checkAdmin();
-?>
 
 
 $database = new Database();
@@ -72,6 +75,7 @@ if ($selected_student) {
     <title>Student Chat - GIRA Admin</title>
     <link rel="stylesheet" href="../assets/css/style.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">

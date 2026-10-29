@@ -1,5 +1,8 @@
 <?php
 require_once '../includes/session.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 checkAdminOrManager();
 require_once '../config/database.php';
 
@@ -121,6 +124,7 @@ $current_features = json_decode($service['features'], true) ?? [''];
         }
     }
     </style>
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">

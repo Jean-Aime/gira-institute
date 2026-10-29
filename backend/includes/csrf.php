@@ -140,6 +140,11 @@ if (!function_exists('gira_csrf_require')) {
             return;
         }
 
+        // A write from another site is refused before the token is even read.
+        // The JSON API already does this in cors(); legacy pages reach it here.
+        require_once __DIR__ . '/../config/cors.php';
+        reject_untrusted_origin($html ? 'text/html' : 'application/json');
+
         gira_csrf_session_start();
 
         if (gira_csrf_is_valid(gira_csrf_submitted_token())) {

@@ -1,5 +1,8 @@
 <?php
 require_once '../includes/session.php';
+
+// Reject a stale or forged submission before anything is written.
+gira_csrf_require(true);
 require_once '../config/database.php';
 checkAdmin();
 
@@ -106,6 +109,7 @@ $stats['services'] = $stmt->fetchColumn();
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Enrollments Management - GIRA Admin</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">

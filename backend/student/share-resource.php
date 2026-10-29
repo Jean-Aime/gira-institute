@@ -37,7 +37,7 @@ try {
 
 // Handle resource sharing
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
-    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $_POST['csrf_token'])) {
+    if (!gira_csrf_is_valid(gira_csrf_submitted_token())) {
         http_response_code(403);
         echo json_encode(['success' => false, 'error' => 'Invalid request']);
         exit();
