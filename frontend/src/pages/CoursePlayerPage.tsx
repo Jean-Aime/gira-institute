@@ -2,6 +2,7 @@ import { BACKEND_ROOT } from '@/api/config'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { fetchCoursePlayer, markLessonComplete, submitQuiz } from '@/api/student'
+import { captureEvent } from '@/utils/analytics'
 import type { CoursePlayerData, PlayerLesson, PlayerChapter, PlayerQuiz, QuizSubmitResult } from '@/api/student'
 
 const BACKEND = BACKEND_ROOT
@@ -482,6 +483,20 @@ export default function CoursePlayerPage() {
   const prevItem  = activeIdx > 0 ? allLessons[activeIdx - 1] : null
   const nextItem  = activeIdx >= 0 && activeIdx < allLessons.length - 1 ? allLessons[activeIdx + 1] : null
 
+  const activeLessonId  = activeLesson?.id ?? null
+  const activeChapterId = activeChapter?.id ?? null
+
+  // Feature adoption: a lesson only opens once the student is inside the
+  // course, so this is the "actually learning" signal for the funnel.
+  useEffect(() => {
+    if (!activeLessonId) return
+    captureEvent('lesson_started', {
+      course_id: id,
+      lesson_id: activeLessonId,
+      chapter_id: activeChapterId,
+    })
+  }, [id, activeLessonId, activeChapterId])
+
   const handleSelect = useCallback((l: PlayerLesson, ch: PlayerChapter) => {
     setActiveLesson(l); setActiveChapter(ch)
   }, [])
@@ -491,6 +506,15 @@ export default function CoursePlayerPage() {
     setCompleting(true)
     try {
       const res = await markLessonComplete(id, activeLesson.id)
+      captureEvent('lesson_completed', {
+        course_id: id,
+        lesson_id: activeLesson.id,
+        progress: res.progress,
+        course_status: res.status,
+      })
+      if (res.status === 'completed') {
+        captureEvent('course_completed', { course_id: id })
+      }
       setData(prev => {
         if (!prev) return prev
         return {
@@ -568,6 +592,24 @@ export default function CoursePlayerPage() {
               onNext={nextItem ? () => handleSelect(nextItem.lesson, nextItem.chapter) : null}
               completing={completing}
             />
+          ) : allLessons.length === 0 ? (
+            <div className="h-full flex items-center justify-center px-8">
+              <div className="text-center max-w-md">
+                <p className="text-4xl mb-4">📖</p>
+                <h2 className="text-white font-black text-lg mb-2">Lessons are being prepared</h2>
+                <p className="text-white/40 text-sm mb-6">
+                  Your enrolment is active and {data.course.title} is yours. The chapters for this
+                  course have not been published yet — they appear here as soon as the instructor
+                  adds them.
+                </p>
+                <Link
+                  to="/my-courses"
+                  className="text-primary-400 text-sm font-bold hover:text-primary-300"
+                >
+                  ← Back to my courses
+                </Link>
+              </div>
+            </div>
           ) : (
             <CourseOverview data={data} onSelect={handleSelect} />
           )}

@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiRegister } from '@/api/auth'
 import { useAuth } from '@/contexts/AuthContext'
+import { captureEvent, identifyUser } from '@/utils/analytics'
 
 const STEPS = [
   'Create your account',
@@ -48,6 +49,9 @@ export default function RegisterPage() {
     try {
       const user = await apiRegister(fullName, email, password, confirm)
       setUser(user)
+      // Identify before the event so the signup is counted on the new person.
+      identifyUser({ id: user.id, email: user.email, role: user.role })
+      captureEvent('signup_completed', { role: user.role })
       navigate('/dashboard')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Registration failed')

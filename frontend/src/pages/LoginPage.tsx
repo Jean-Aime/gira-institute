@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { apiLogin } from '@/api/auth'
 import { useAuth } from '@/contexts/AuthContext'
+import { captureEvent, identifyUser } from '@/utils/analytics'
 
 const FEATURES = [
   ['◈', 'World-class curriculum',    'Courses built by industry practitioners'],
@@ -26,6 +27,8 @@ export default function LoginPage() {
     try {
       const user = await apiLogin(email, password)
       setUser(user)
+      identifyUser({ id: user.id, email: user.email, role: user.role })
+      captureEvent('login_completed', { role: user.role })
       if (user.role === 'admin') {
         navigate('/admin')
       } else if (user.role === 'manager') {

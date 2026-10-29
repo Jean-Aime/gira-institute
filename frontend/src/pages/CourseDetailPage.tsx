@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { fetchCourseDetail } from '@/api/courses'
 import { useAuth } from '@/contexts/AuthContext'
+import { captureEvent } from '@/utils/analytics'
 import type { Course, Chapter } from '@/types/Course'
 
 const BACKEND = BACKEND_ROOT
@@ -94,6 +95,15 @@ export default function CourseDetailPage() {
         setCourse(d.course)
         setChapters(d.chapters)
         setEnrollStatus(d.enrollment_status)
+        // Top of the learning funnel: which course was opened, and whether
+        // the visitor already owns it.
+        captureEvent('course_viewed', {
+          course_id: d.course.id,
+          course_title: d.course.title,
+          level: d.course.course_level,
+          price: d.course.price,
+          enrolled: d.is_enrolled,
+        })
       })
       .catch(() => setError('Course not found.'))
       .finally(() => setLoading(false))

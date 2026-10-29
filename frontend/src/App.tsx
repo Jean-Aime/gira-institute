@@ -8,6 +8,8 @@ import StudentLayout   from '@/components/StudentLayout'
 import AdminLayout     from '@/components/AdminLayout'
 import ManagerLayout   from '@/components/ManagerLayout'
 import PublicLayout    from '@/components/PublicLayout'
+import CookieConsent   from '@/components/CookieConsent'
+import { capturePageView } from '@/utils/analytics'
 
 const HomePage           = lazy(() => import('@/pages/public/HomePage'))
 const AboutPage          = lazy(() => import('@/pages/public/AboutPage'))
@@ -102,11 +104,16 @@ function analyticsSessionId(): string {
  * Records one page_view per navigation so /admin/analytics → Website traffic
  * measures the React app, not the old PHP pages. Failures are ignored: a
  * blocked beacon must never affect the visitor's experience.
+ *
+ * The same navigation is sent to PostHog (when the visitor has accepted
+ * analytics), which is what makes the discovery → enrolment → learning funnel
+ * visible there.
  */
 function PageTracker() {
   const { pathname, search } = useLocation()
 
   useEffect(() => {
+    capturePageView(`${pathname}${search}`.slice(0, 500))
     const timer = setTimeout(() => {
       fetch(`${API_ROOT}/public/track.php`, {
         method: 'POST',
@@ -129,6 +136,7 @@ function App() {
   return (
     <Suspense fallback={<PageSpinner />}>
       <PageTracker />
+      <CookieConsent />
       <Routes>
         {/* Public pages with shared navbar/footer */}
         <Route element={<PublicLayout />}>

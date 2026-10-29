@@ -7,6 +7,10 @@ const COOKIE_TYPES = [
     term: 'gira_cart (local storage)',
     def: 'Not a cookie, but a browser storage entry: it holds the items you added to your cart so the cart survives a page reload. It never leaves your device — totals are recalculated on our server at checkout — and it is cleared when your order is placed.',
   },
+  {
+    term: 'PostHog analytics (only if you accept)',
+    def: 'When you press “Accept analytics” on the consent banner we load PostHog, which sets a cookie and local storage entries with a random visitor id. It records the pages you open, the courses you view, enrolments you submit and lessons you complete, so we can see which material is used and improve it. If you decline, or never answer, PostHog is not loaded at all and no analytics data leaves your browser.',
+  },
 ]
 
 const OTHER_TECH = [
@@ -92,9 +96,9 @@ export default function CookiesPage() {
                 <ul className="space-y-2">
                   {[
                     'No advertising or retargeting cookies — we do not buy, sell, or profile you for ads.',
-                    'No third-party analytics or tracking scripts are loaded on this site.',
-                    'No cookie banner, because there is nothing here that needs your consent to function.',
-                    'No selling or sharing of anything stored in your browser with anyone outside GIRA.',
+                    'No third-party analytics beyond PostHog, and only after you accept it in the consent banner.',
+                    'No analytics, sales or profile data is collected before you answer the banner — declining leaves every feature of the site working.',
+                    'No selling or sharing of anything stored in your browser with anyone outside GIRA and its analytics processor.',
                   ].map(t => (
                     <li key={t} className="flex items-start gap-2 text-sm text-gray-500">
                       <span className="text-primary-400 mt-0.5 shrink-0">•</span>
@@ -110,7 +114,9 @@ export default function CookiesPage() {
                   You can block or delete cookies and local storage from your browser settings at any time.
                   Removing the session cookie signs you out; removing <span className="font-mono text-gray-700">gira_cart</span>{' '}
                   empties your cart. You can browse, read, and view courses without either of them. Blocking all
-                  storage entirely will keep you signed out whenever you move between pages.
+                  storage entirely will keep you signed out whenever you move between pages. To change your
+                  analytics choice, clear the <span className="font-mono text-gray-700">gira_cookie_consent</span>{' '}
+                  entry — the banner then asks again on your next visit.
                 </p>
               </div>
 

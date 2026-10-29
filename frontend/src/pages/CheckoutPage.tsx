@@ -4,6 +4,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom'
 import { fetchCourseDetail } from '@/api/courses'
 import { enrollCourse } from '@/api/courses'
 import { useAuth } from '@/contexts/AuthContext'
+import { captureEvent } from '@/utils/analytics'
 import type { Course } from '@/types/Course'
 import { PAYMENT_METHODS } from '@/components/paymentMethods'
 
@@ -75,6 +76,13 @@ export default function CheckoutPage() {
     setError('')
     try {
       const res = await enrollCourse(course.id, method)
+      captureEvent('enrollment_submitted', {
+        course_id: course.id,
+        course_title: course.title,
+        price: course.price,
+        payment_method: method,
+        already_enrolled: res.already_enrolled ?? false,
+      })
       setOrderNum(res.order_number ?? '')
       setStep('done')
     } catch (e) {
