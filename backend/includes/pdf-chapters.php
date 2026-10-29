@@ -66,10 +66,10 @@ if (!function_exists('gira_pdf_build_import')) {
             $warnings[] = 'No chapter or section headings were recognised, so the whole document was imported as one chapter. You can rename it or split it up afterwards.';
             $chapters = gira_pdf_single_chapter($lines, $maxWords);
         } else {
-            $chapters = gira_pdf_segment($lines, $family['chapter'], $family['lesson'], $maxWords, $warnings);
+            $chapters = gira_pdf_segment($lines, $family, $maxWords, $warnings);
         }
 
-        $chapters = gira_pdf_clean_chapters($chapters, $splitLong, $maxWords);
+        $chapters = gira_pdf_clean_chapters($chapters, $splitLong, $maxWords, empty($family['explicit']));
 
         if (!$chapters) {
             $warnings[] = 'Heading patterns were found but every section was empty, so the document was imported as one chapter.';
@@ -121,9 +121,10 @@ if (!function_exists('gira_pdf_build_import')) {
                 }
 
                 $lines[] = [
-                    'text' => $text,
-                    'page' => $pageIndex,
-                    'gap'  => (bool)($line['gap'] ?? false),
+                    'text'  => $text,
+                    'page'  => $pageIndex,
+                    'gap'   => (bool)($line['gap'] ?? false),
+                    'level' => isset($line['level']) ? max(0, min(6, (int)$line['level'])) : 0,
                 ];
             }
         }
@@ -202,6 +203,12 @@ if (!function_exists('gira_pdf_build_import')) {
      */
     function gira_pdf_choose_family(array $lines): ?array
     {
+        // Word documents carry a real outline; trust it over text patterns.
+        $explicit = gira_pdf_explicit_family($lines);
+        if ($explicit !== null) {
+            return $explicit;
+        }
+
         $counts = [];
         foreach (gira_pdf_families() as $name => $family) {
             $counts[$name] = 0;
@@ -238,6 +245,53 @@ if (!function_exists('gira_pdf_build_import')) {
         $label = ucfirst($chapter === 'numbered' ? 'numbered' : $chapter);
 
         return ['chapter' => $chapter, 'lesson' => $lesson, 'label' => $label];
+    }
+
+    /**
+     * Use an explicit outline (Word Heading 1–6) when the document has one.
+     *
+     * @return array{explicit: bool, chapter_level: int, lesson_level: int|null, label: string}|null
+     */
+    function gira_pdf_explicit_family(array $lines): ?array
+    {
+        $counts = [];
+        foreach ($lines as $line) {
+            $level = (int)($line['level'] ?? 0);
+            if ($level >= 1 && $level <= 6) {
+                $counts[$level] = ($counts[$level] ?? 0) + 1;
+            }
+        }
+        if (!$counts) {
+            return null;
+        }
+
+        ksort($counts);
+
+        $chapterLevel = null;
+        foreach ($counts as $level => $count) {
+            if ($count >= 2) {
+                $chapterLevel = (int)$level;
+                break;
+            }
+        }
+        if ($chapterLevel === null) {
+            return null;
+        }
+
+        $lessonLevel = null;
+        foreach ($counts as $level => $count) {
+            if ($level > $chapterLevel && $count >= 2) {
+                $lessonLevel = (int)$level;
+                break;
+            }
+        }
+
+        return [
+            'explicit'      => true,
+            'chapter_level' => $chapterLevel,
+            'lesson_level'  => $lessonLevel,
+            'label'         => 'Word',
+        ];
     }
 
     /** Every heading family the detector knows, with its regex. */
@@ -331,8 +385,29 @@ if (!function_exists('gira_pdf_build_import')) {
     /**
      * Walk the lines and cut them into chapters/lessons at the chosen headings.
      */
-    function gira_pdf_segment(array $lines, string $chapterFamily, ?string $lessonFamily, int $maxWords, array &$warnings): array
+    function gira_pdf_segment(array $lines, array $family, int $maxWords, array &$warnings): array
     {
+        $explicit      = !empty($family['explicit']);
+        $chapterFamily = $explicit ? null : ($family['chapter'] ?? null);
+        $lessonFamily  = $explicit ? null : ($family['lesson'] ?? null);
+        $chapterLevel  = $explicit ? (int)$family['chapter_level'] : 0;
+        $lessonLevel   = $explicit ? ($family['lesson_level'] ?? null) : null;
+
+        $matchesChapter = static function (array $line) use ($explicit, $chapterFamily, $chapterLevel): bool {
+            return $explicit
+                ? (int)($line['level'] ?? 0) === $chapterLevel
+                : gira_pdf_match_heading($line['text'], $chapterFamily) !== null;
+        };
+        $matchesLesson = static function (array $line) use ($explicit, $lessonFamily, $lessonLevel, $chapterLevel): bool {
+            if ($explicit) {
+                return $lessonLevel !== null
+                    && (int)($line['level'] ?? 0) === $lessonLevel
+                    && $lessonLevel > $chapterLevel;
+            }
+
+            return $lessonFamily !== null && gira_pdf_match_heading($line['text'], $lessonFamily) !== null;
+        };
+
         $chapters = [];
         $chapter  = null;
         $lesson   = null;
@@ -367,16 +442,16 @@ if (!function_exists('gira_pdf_build_import')) {
             // bogus "6.0 Tutor Marked Assignment" lesson holding the previous
             // unit's references. Skip the listing until real prose or a new
             // page starts.
-            if (preg_match('/^(contents?|table of contents)$/iu', $text)) {
+            if (!$explicit && preg_match('/^(contents?|table of contents)$/iu', $text)) {
                 $skipListing = true;
                 $listingPage = $line['page'];
                 continue;
             }
-            if ($skipListing) {
+            if (!$explicit && $skipListing) {
                 if ($line['page'] !== $listingPage) {
                     $skipListing = false;
-                } elseif (gira_pdf_match_heading($text, $chapterFamily) !== null
-                    || ($lessonFamily !== null && gira_pdf_match_heading($text, $lessonFamily) !== null)
+                } elseif ($matchesChapter($line)
+                    || $matchesLesson($line)
                     || gira_pdf_is_listing_line($text)) {
                     continue;
                 } else {
@@ -384,11 +459,12 @@ if (!function_exists('gira_pdf_build_import')) {
                 }
             }
 
-            $head = gira_pdf_match_heading($text, $chapterFamily);
-            if ($head !== null) {
+            if ($matchesChapter($line)) {
                 $flushChapter();
                 $chapter = [
-                    'title'       => gira_pdf_heading_title($head, $chapterFamily),
+                    'title'       => $explicit
+                        ? gira_pdf_clean_title($text)
+                        : gira_pdf_heading_title(gira_pdf_match_heading($text, $chapterFamily), $chapterFamily),
                     'description' => '',
                     'content'     => '',
                     'lessons'     => [],
@@ -401,10 +477,12 @@ if (!function_exists('gira_pdf_build_import')) {
                 continue; // front matter before the first chapter heading
             }
 
-            if ($lessonFamily !== null && ($head = gira_pdf_match_heading($text, $lessonFamily)) !== null) {
+            if ($matchesLesson($line)) {
                 $flushLesson();
                 $lesson = [
-                    'title'   => gira_pdf_heading_title($head, $lessonFamily),
+                    'title'   => $explicit
+                        ? gira_pdf_clean_title($text)
+                        : gira_pdf_heading_title(gira_pdf_match_heading($text, $lessonFamily), $lessonFamily),
                     'content' => '',
                 ];
                 continue;
@@ -440,6 +518,18 @@ if (!function_exists('gira_pdf_build_import')) {
         }
 
         return rtrim($buffer) . $separator . $text;
+    }
+
+    /** Render an explicit (Word) heading as a readable title. */
+    function gira_pdf_clean_title(string $text): string
+    {
+        $text = gira_pdf_normalise($text);
+        $text = rtrim($text, " \t:;,.–—-—");
+        if ($text === '') {
+            return 'Untitled';
+        }
+
+        return mb_substr(gira_pdf_sentence_case($text), 0, 240);
     }
 
     /** Render a detected heading as a readable title. */
@@ -495,7 +585,7 @@ if (!function_exists('gira_pdf_build_import')) {
      * Turn the raw segmentation into the shape the importer stores: chapter
      * with lessons, each lesson non-empty and under the text column limit.
      */
-    function gira_pdf_clean_chapters(array $chapters, bool $splitLong, int $maxWords): array
+    function gira_pdf_clean_chapters(array $chapters, bool $splitLong, int $maxWords, bool $dedupe = true): array
     {
         $out = [];
 
@@ -591,6 +681,10 @@ if (!function_exists('gira_pdf_build_import')) {
                 'description' => mb_substr($firstLine, 0, 180),
                 'lessons'     => $clean,
             ];
+        }
+
+        if (!$dedupe) {
+            return $out;
         }
 
         // A table of contents (and repeated summary pages) produce a second

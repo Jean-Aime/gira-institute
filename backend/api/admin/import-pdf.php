@@ -114,8 +114,9 @@ if ($mode === 'preview') {
                 continue;
             }
             $cleanLines[] = [
-                'text' => mb_substr($text, 0, 2000),
-                'gap'  => (bool)($line['gap'] ?? false),
+                'text'  => mb_substr($text, 0, 2000),
+                'gap'   => (bool)($line['gap'] ?? false),
+                'level' => isset($line['level']) ? max(0, min(6, (int)$line['level'])) : 0,
             ];
         }
         if ($cleanLines) {

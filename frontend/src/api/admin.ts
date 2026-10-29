@@ -764,10 +764,10 @@ export async function toggleAdminService(id: number): Promise<{ ok: boolean; is_
   return json
 }
 
-/** Send extracted PDF lines to the detector and get a reviewable structure. */
+/** Send extracted document lines to the detector and get a reviewable structure. */
 export async function previewPdfImport(
   courseId: number,
-  pages: { lines: { text: string; gap: boolean }[] }[],
+  pages: { lines: { text: string; gap: boolean; level?: number }[] }[],
   splitLong: boolean,
 ): Promise<PdfImportPreview> {
   const r = await fetch(`${BASE}/import-pdf.php`, {
@@ -777,6 +777,25 @@ export async function previewPdfImport(
   })
   const json = await r.json().catch(() => null)
   if (!json?.success) throw new Error(json?.error ?? 'The PDF could not be read.')
+  return json
+}
+
+export interface DocxExtractResult {
+  success: true
+  pages: { lines: { text: string; gap: boolean; level?: number }[] }[]
+  stats: { pages: number; lines: number; paragraphs: number; headings: number; chars: number }
+}
+
+/**
+ * Read a Word .docx on the server and get lines back. The browser has no
+ * unzip built in, and the server never stores the uploaded file.
+ */
+export async function extractDocx(file: File): Promise<DocxExtractResult> {
+  const form = new FormData()
+  form.append('file', file)
+  const r = await fetch(`${BASE}/extract-docx.php`, { ...opts, method: 'POST', body: form })
+  const json = await r.json().catch(() => null)
+  if (!r.ok || !json?.success) throw new Error(json?.error ?? 'The Word document could not be read.')
   return json
 }
 

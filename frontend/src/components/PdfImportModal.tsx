@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { previewPdfImport, commitPdfImport } from '@/api/admin'
+import { previewPdfImport, commitPdfImport, extractDocx } from '@/api/admin'
 import type { ImportedChapter, PdfImportStats } from '@/api/admin'
 import { extractPdfLines } from '@/lib/pdfText'
 
@@ -7,8 +7,9 @@ import { extractPdfLines } from '@/lib/pdfText'
  * Turn a PDF into chapters and lessons.
  *
  * Three explicit steps so nothing is committed unseen:
- *   1. pick a PDF and the import options;
- *   2. the browser reads the text, the server detects headings;
+ *   1. pick a PDF or Word document and the import options;
+ *   2. the browser reads a PDF; a .docx is unzipped by the server. Either way
+ *      the server detects the headings;
  *   3. the admin reviews/renames the chapters, unticks what they do not want,
  *      and imports.
  */
@@ -80,7 +81,10 @@ export default function PdfImportModal({
     setProgress({ done: 0, total: 0 })
 
     try {
-      const extracted = await extractPdfLines(file, (done, total) => setProgress({ done, total }))
+      const isWord = /\.docx$/i.test(file.name)
+      const extracted = isWord
+        ? await extractDocx(file)
+        : await extractPdfLines(file, (done, total) => setProgress({ done, total }))
       const preview = await previewPdfImport(courseId, extracted.pages, splitLong)
       setChapters(preview.chapters)
       setStats(preview.stats)
@@ -121,7 +125,7 @@ export default function PdfImportModal({
         <div className="flex items-center justify-between border-b border-white/8 px-6 py-4">
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-orange-400/70">Course builder</p>
-            <h2 className="text-lg font-black text-white">Import chapters from a PDF</h2>
+            <h2 className="text-lg font-black text-white">Import chapters from a document</h2>
           </div>
           <button
             onClick={onClose}
@@ -142,24 +146,24 @@ export default function PdfImportModal({
           {step === 'pick' && (
             <div className="space-y-5">
               <p className="text-sm leading-relaxed text-white/50">
-                We read the PDF&apos;s text, find the chapter and section headings, and show you the
-                result. Nothing is saved until you approve it.
+                We read the document&apos;s text, find the chapter and section headings, and show you
+                the result. Nothing is saved until you approve it.
               </p>
 
               <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-white/15 bg-white/3 px-6 py-10 text-center transition-colors hover:border-orange-400/40 hover:bg-orange-500/5">
                 <span className="text-3xl">📄</span>
                 <span className="text-sm font-bold text-white/70">
-                  {file ? file.name : 'Choose a PDF'}
+                  {file ? file.name : 'Choose a PDF or Word document'}
                 </span>
                 <span className="text-[11px] text-white/30">
                   {file
                     ? `${(file.size / 1024 / 1024).toFixed(1)} MB — click to change`
-                    : 'Text-based PDFs only. Scans need OCR first.'}
+                    : 'Text-based PDFs and .docx files. Scans and .doc need OCR or a re-save.'}
                 </span>
                 <input
                   ref={inputRef}
                   type="file"
-                  accept="application/pdf,.pdf"
+                  accept="application/pdf,.pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,.docx"
                   className="hidden"
                   onChange={event => {
                     setFile(event.target.files?.[0] ?? null)
@@ -207,9 +211,11 @@ export default function PdfImportModal({
             <div className="flex flex-col items-center justify-center gap-4 py-16">
               <div className="h-10 w-10 animate-spin rounded-full border-2 border-orange-500/30 border-t-orange-400" />
               <p className="text-sm font-bold text-white/60">
-                {progress.total > 0
-                  ? `Reading page ${progress.done} of ${progress.total}…`
-                  : 'Opening the PDF…'}
+                {file && /\.docx$/i.test(file.name)
+                  ? 'Reading the Word document…'
+                  : progress.total > 0
+                    ? `Reading page ${progress.done} of ${progress.total}…`
+                    : 'Opening the PDF…'}
               </p>
               <div className="h-1.5 w-64 overflow-hidden rounded-full bg-white/8">
                 <div
@@ -217,7 +223,7 @@ export default function PdfImportModal({
                   style={{ width: `${percent}%` }}
                 />
               </div>
-              <p className="text-[11px] text-white/25">Then we look for the chapter headings. Large PDFs take a few seconds.</p>
+              <p className="text-[11px] text-white/25">Then we look for the chapter headings. Large documents take a few seconds.</p>
             </div>
           )}
 
@@ -336,7 +342,7 @@ export default function PdfImportModal({
           <p className="text-[11px] text-white/25">
             {step === 'review'
               ? `${selected.length} chapters · ${selectedLessons} lessons · ${selectedWords.toLocaleString()} words selected`
-              : 'The original PDF is not stored.'}
+              : 'The original document is not stored.'}
           </p>
           <div className="flex gap-2">
             <button
@@ -352,7 +358,7 @@ export default function PdfImportModal({
                 disabled={!file}
                 className="rounded-xl bg-orange-500 px-5 py-2 text-xs font-bold text-white transition-colors hover:bg-orange-400 disabled:bg-orange-900/60 disabled:text-white/40"
               >
-                Read PDF
+                Read document
               </button>
             )}
             {step === 'review' && (
