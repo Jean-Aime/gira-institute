@@ -44,6 +44,9 @@ export default defineConfig({
         // cache keyed only by URL would leak one account's data into another
         // on shared browsers.
         globPatterns: ['**/*.{js,css,html,svg}'],
+        // The PDF engine (and its worker) is only fetched when an admin opens
+        // the PDF importer. Precaching it would make every visitor download it.
+        globIgnores: ['**/pdf-*.js', '**/pdf.worker*.mjs'],
       },
     }),
   ],

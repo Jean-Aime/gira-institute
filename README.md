@@ -39,6 +39,7 @@ gira-institute/
 - Schema changes: apply `backend/migrations/*.sql` in numeric order (see `backend/migrations/README.md`)
 - Verify the schema and every API query: `php backend/tools/schema-check.php`
 - Exercise every admin/manager/student endpoint: `php backend/tools/smoke-test.php --seed --base=http://localhost/gira-institute --deep`, then `--clean`
+- Author content from a PDF: Admin → Courses → a course → **Import PDF** (see `docs/pdf-course-import.md`)
 
 ### Frontend (React + Vite)
 - Dev server: `http://localhost:5177`

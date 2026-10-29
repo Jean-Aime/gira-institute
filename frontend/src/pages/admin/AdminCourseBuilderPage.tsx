@@ -8,6 +8,7 @@ import {
   fetchLessonQuizzes, saveQuiz, saveQuizQuestions, deleteQuiz,
 } from '@/api/admin'
 import type { CourseContentData, AdminLesson, AdminChapter, AdminCourseDetail, LessonQuiz, QuizQuestion } from '@/api/admin'
+import PdfImportModal from '@/components/PdfImportModal'
 
 const BACKEND = BACKEND_ROOT
 
@@ -374,6 +375,7 @@ export default function AdminCourseBuilderPage() {
   const [saving, setSaving] = useState(false)
   const [flash,  setFlash]  = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
   const [imageFile,    setImageFile]    = useState<File | null>(null)
   const [imagePreview, setImagePreview] = useState<string | null>(null)
   const imageRef = useRef<HTMLInputElement>(null)
@@ -526,19 +528,32 @@ export default function AdminCourseBuilderPage() {
             <p className="text-[10px] font-bold uppercase tracking-[0.15em] text-white/25">
               Curriculum — {data.chapters.length} chapter{data.chapters.length !== 1 ? 's' : ''}
             </p>
-            <button onClick={handleAddChapter} disabled={adding}
-              className="flex items-center gap-2 bg-white/8 hover:bg-white/15 text-white/60 hover:text-white text-xs font-bold px-4 py-2 rounded-xl transition-all disabled:opacity-40">
-              {adding ? <span className="w-3.5 h-3.5 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" /> : '+'}
-              Add chapter
-            </button>
+            <div className="flex items-center gap-2">
+              <button onClick={() => setImportOpen(true)}
+                className="flex items-center gap-2 bg-teal-500/15 hover:bg-teal-500/25 text-teal-300 text-xs font-bold px-4 py-2 rounded-xl transition-all">
+                ⬆ Import PDF
+              </button>
+              <button onClick={handleAddChapter} disabled={adding}
+                className="flex items-center gap-2 bg-white/8 hover:bg-white/15 text-white/60 hover:text-white text-xs font-bold px-4 py-2 rounded-xl transition-all disabled:opacity-40">
+                {adding ? <span className="w-3.5 h-3.5 border-2 border-white/20 border-t-white/60 rounded-full animate-spin" /> : '+'}
+                Add chapter
+              </button>
+            </div>
           </div>
           {data.chapters.length === 0 ? (
             <div className="bg-white/5 border border-dashed border-white/10 rounded-2xl py-16 text-center">
-              <p className="text-white/20 text-sm mb-4">No chapters yet</p>
-              <button onClick={handleAddChapter}
-                className="text-xs font-bold text-orange-400 hover:text-orange-300 bg-orange-500/10 hover:bg-orange-500/20 px-4 py-2 rounded-xl transition-colors">
-                + Add first chapter
-              </button>
+              <p className="text-white/20 text-sm mb-1">No chapters yet</p>
+              <p className="text-white/15 text-[11px] mb-5">Start from your course PDF and let the headings become chapters, or build it by hand.</p>
+              <div className="flex items-center justify-center gap-2">
+                <button onClick={() => setImportOpen(true)}
+                  className="text-xs font-bold text-teal-300 bg-teal-500/15 hover:bg-teal-500/25 px-4 py-2 rounded-xl transition-colors">
+                  ⬆ Import from PDF
+                </button>
+                <button onClick={handleAddChapter}
+                  className="text-xs font-bold text-orange-400 hover:text-orange-300 bg-orange-500/10 hover:bg-orange-500/20 px-4 py-2 rounded-xl transition-colors">
+                  + Add first chapter
+                </button>
+              </div>
             </div>
           ) : (
             <div className="space-y-3">
@@ -555,6 +570,15 @@ export default function AdminCourseBuilderPage() {
           )}
         </div>
       </div>
+
+      {importOpen && (
+        <PdfImportModal
+          courseId={courseId}
+          existingChapters={data.chapters.length}
+          onClose={() => setImportOpen(false)}
+          onImported={message => { showFlash(message); load() }}
+        />
+      )}
     </div>
   )
 }

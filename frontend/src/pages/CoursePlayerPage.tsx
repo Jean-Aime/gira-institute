@@ -1,5 +1,5 @@
 import { BACKEND_ROOT } from '@/api/config'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { fetchCoursePlayer, markLessonComplete, submitQuiz } from '@/api/student'
 import type { CoursePlayerData, PlayerLesson, PlayerChapter, PlayerQuiz, QuizSubmitResult } from '@/api/student'
@@ -294,6 +294,13 @@ function LessonView({
   completing: boolean
 }) {
   const embedUrl = lesson.video_url ? videoEmbedUrl(lesson.video_url) : null
+  const scrollRef = useRef<HTMLDivElement>(null)
+
+  // Opening the next lesson must start at its first line, not at whatever
+  // scroll offset the previous lesson was left at.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ top: 0 })
+  }, [lesson.id])
 
   return (
     <div className="flex flex-col h-full">
@@ -322,7 +329,7 @@ function LessonView({
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-8 py-7">
+      <div ref={scrollRef} className="flex-1 overflow-y-auto px-8 py-7">
         {embedUrl && (
           <div className="mb-8 rounded-2xl overflow-hidden bg-black aspect-video shadow-2xl shadow-black/50">
             <iframe

@@ -226,6 +226,42 @@ export interface CourseContentData {
   categories: { id: number; name: string }[]
 }
 
+/* ── PDF import ──────────────────────────────────────────── */
+
+/** A chapter as detected in the PDF, before the admin approves it. */
+export interface ImportedLesson {
+  title: string
+  content: string
+}
+
+export interface ImportedChapter {
+  title: string
+  description?: string
+  lessons: ImportedLesson[]
+}
+
+export interface PdfImportStats {
+  pages: number
+  lines: number
+  words: number
+  heading_family?: string
+  chapter_count?: number
+  lesson_count?: number
+}
+
+export interface PdfImportPreview {
+  success: true
+  chapters: ImportedChapter[]
+  warnings: string[]
+  stats: PdfImportStats
+}
+
+export interface PdfImportCommit {
+  success: true
+  chapters_created: number
+  lessons_created: number
+}
+
 export async function fetchAdminCourses(search = ''): Promise<{ courses: AdminCourse[] }> {
   const q = search ? `?search=${encodeURIComponent(search)}` : ''
   const r = await fetch(`${BASE}/courses.php${q}`, opts)
@@ -725,5 +761,37 @@ export async function toggleAdminService(id: number): Promise<{ ok: boolean; is_
   const r = await fetch(`${BASE}/services.php?id=${id}`, { ...opts, method: 'DELETE' })
   const json = await r.json()
   if (!r.ok) throw new Error(json.error ?? 'Failed to update service')
+  return json
+}
+
+/** Send extracted PDF lines to the detector and get a reviewable structure. */
+export async function previewPdfImport(
+  courseId: number,
+  pages: { lines: { text: string; gap: boolean }[] }[],
+  splitLong: boolean,
+): Promise<PdfImportPreview> {
+  const r = await fetch(`${BASE}/import-pdf.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode: 'preview', course_id: courseId, pages, split_long: splitLong }),
+  })
+  const json = await r.json().catch(() => null)
+  if (!json?.success) throw new Error(json?.error ?? 'The PDF could not be read.')
+  return json
+}
+
+/** Write the chapters the admin approved into the course. */
+export async function commitPdfImport(
+  courseId: number,
+  chapters: ImportedChapter[],
+  replace: boolean,
+): Promise<PdfImportCommit> {
+  const r = await fetch(`${BASE}/import-pdf.php`, {
+    ...opts, method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode: 'commit', course_id: courseId, chapters, replace }),
+  })
+  const json = await r.json().catch(() => null)
+  if (!r.ok || !json?.success) throw new Error(json?.error ?? 'The import could not be saved.')
   return json
 }

@@ -39,17 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
          VALUES (?, ?, ?, 'chapter', 1, NOW())"
     )->execute([$uid, $course_id, $lesson_id]);
 
-    // Recalculate progress
-    $total = (int)$conn->prepare(
-        "SELECT COUNT(*) FROM course_lessons cl
-         JOIN course_chapters cc ON cl.chapter_id = cc.id
-         WHERE cc.course_id = ?"
-    )->execute([$course_id]) ? $conn->prepare(
-        "SELECT COUNT(*) FROM course_lessons cl
-         JOIN course_chapters cc ON cl.chapter_id = cc.id
-         WHERE cc.course_id = ?"
-    ) : null;
-
+    // Recalculate progress from the current curriculum.
     $totalStmt = $conn->prepare(
         "SELECT COUNT(*) FROM course_lessons cl
          JOIN course_chapters cc ON cl.chapter_id=cc.id WHERE cc.course_id=?"
