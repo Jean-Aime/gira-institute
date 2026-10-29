@@ -3,6 +3,9 @@ session_start();
 require_once '../includes/auth.php';
 require_once '../config/database.php';
 
+require_once __DIR__ . '/../includes/csrf.php';
+gira_csrf_require(true);
+
 $auth = new Auth();
 if (!$auth->isLoggedIn()) {
     header('Location: ../login.php');
@@ -49,14 +52,14 @@ if ($chapter_id) {
 }
 
 // Get completed chapters
-$query = "SELECT chapter_id FROM user_chapter_progress WHERE user_id = ? AND course_id = ?";
+$query = "SELECT section_id FROM user_section_progress WHERE user_id = ? AND course_id = ? AND section_type = 'chapter' AND is_completed = 1";
 $stmt = $conn->prepare($query);
 $stmt->execute([$_SESSION['user_id'], $course_id]);
 $completed_chapters = $stmt->fetchAll(PDO::FETCH_COLUMN);
 
 // Mark chapter complete
 if (isset($_POST['complete_chapter']) && $current_chapter) {
-    $query = "INSERT IGNORE INTO user_chapter_progress (user_id, course_id, chapter_id, completed_at) VALUES (?, ?, ?, NOW())";
+    $query = "INSERT INTO user_section_progress (user_id, course_id, section_id, section_type, is_completed, completed_at) VALUES (?, ?, ?, 'chapter', 1, NOW()) ON DUPLICATE KEY UPDATE is_completed = 1, completed_at = NOW()";
     $stmt = $conn->prepare($query);
     $stmt->execute([$_SESSION['user_id'], $course_id, $current_chapter['id']]);
     
@@ -89,6 +92,7 @@ $progress = count($chapters) > 0 ? round(count($completed_chapters) / count($cha
     .chapter-item.active { background: #3498db; }
     .chapter-item.completed { background: #27ae60; }
     </style>
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="course-layout">

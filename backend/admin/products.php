@@ -2,6 +2,9 @@
 session_start();
 require_once '../config/database.php';
 
+require_once __DIR__ . '/../includes/csrf.php';
+gira_csrf_require(true);
+
 // Check if user is admin
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'admin') {
     header('Location: ../login.php');
@@ -66,6 +69,7 @@ $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <title>Manage Products - GIRA Admin</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link rel="stylesheet" href="../assets/css/style.css">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <?php include 'includes/sidebar.php'; ?>

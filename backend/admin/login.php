@@ -2,6 +2,9 @@
 session_start();
 require_once '../config/database.php';
 
+require_once __DIR__ . '/../includes/csrf.php';
+gira_csrf_require(true);
+
 $error = '';
 
 if ($_POST) {
@@ -146,6 +149,7 @@ if ($_POST) {
         font-weight: 500;
     }
     </style>
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="login-card">

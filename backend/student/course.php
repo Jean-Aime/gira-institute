@@ -123,6 +123,7 @@ if (isset($_POST['complete_lesson']) && $current_lesson_id) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($enrollment['title']); ?> - GIRA E-Learning</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <?php include '../includes/header.php'; ?>
@@ -250,3 +251,4 @@ if (isset($_POST['complete_lesson']) && $current_lesson_id) {
     </div>
 </body>
 </html>
+*/

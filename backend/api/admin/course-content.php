@@ -56,9 +56,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $course_id = (int)($b['course_id'] ?? 0);
         if (!$course_id) { http_response_code(400); echo json_encode(['error'=>'course_id required']); exit; }
-        // next chapter number
-        $num = (int)$conn->prepare("SELECT COALESCE(MAX(chapter_number),0)+1 FROM course_chapters WHERE course_id=?")
-                         ->execute([$course_id]) ? $conn->prepare("SELECT COALESCE(MAX(chapter_number),0)+1 FROM course_chapters WHERE course_id=?") : 1;
+        // Place the chapter after the last one in this course.
         $numStmt = $conn->prepare("SELECT COALESCE(MAX(chapter_number),0)+1 FROM course_chapters WHERE course_id=?");
         $numStmt->execute([$course_id]);
         $num = (int)$numStmt->fetchColumn();

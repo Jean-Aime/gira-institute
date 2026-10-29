@@ -3,6 +3,9 @@ session_start();
 require_once '../config/database.php';
 require_once '../includes/auth.php';
 
+require_once __DIR__ . '/../includes/csrf.php';
+gira_csrf_require(true);
+
 $auth = new Auth();
 if (!$auth->isLoggedIn()) {
     header('Location: ../login.php');
@@ -92,6 +95,7 @@ $stmt->execute([$student_id, $admin_id]);
     <title>Chat with Admin - GIRA</title>
     <link rel="stylesheet" href="../assets/css/student-portal-pro.css">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">

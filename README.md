@@ -39,6 +39,7 @@ gira-institute/
 - Schema changes: apply `backend/migrations/*.sql` in numeric order (see `backend/migrations/README.md`)
 - Verify the schema and every API query: `php backend/tools/schema-check.php`
 - Exercise every admin/manager/student endpoint: `php backend/tools/smoke-test.php --seed --base=http://localhost/gira-institute --deep`, then `--clean`
+- Give a course real content to demo the learning flow: `php backend/tools/seed-demo-course.php --course=2` (add `--clean` to remove it)
 - Author content from a PDF: Admin → Courses → a course → **Import PDF** (see `docs/pdf-course-import.md`)
 
 ### Frontend (React + Vite)
@@ -51,6 +52,15 @@ cd frontend
 npm install
 npm run dev
 ```
+
+### Product analytics (PostHog)
+- Set `VITE_POSTHOG_KEY` (and `VITE_POSTHOG_HOST` for an EU/self-hosted project) in
+  `frontend/.env.local` — see `frontend/.env.example`
+- Events are only sent after a visitor accepts analytics in the consent banner; the choice is
+  stored under `gira_cookie_consent`, the same key the legacy PHP banner uses
+- Instrumented journey: page views, signup/login, `course_viewed` → `enrollment_submitted` →
+  `lesson_started` → `lesson_completed` → `course_completed`, with every signed-in user
+  identified by account id ([analytics.ts](frontend/src/utils/analytics.ts))
 
 ## Tech Stack
 - Backend: PHP 8.2, MariaDB 10.4, Apache (XAMPP)

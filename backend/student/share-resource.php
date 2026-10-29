@@ -3,6 +3,9 @@ session_start();
 require_once '../includes/auth.php';
 require_once '../config/database.php';
 
+require_once __DIR__ . '/../includes/csrf.php';
+gira_csrf_require();
+
 $auth = new Auth();
 if (!$auth->isLoggedIn()) {
     http_response_code(403);

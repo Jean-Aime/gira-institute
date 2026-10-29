@@ -3,6 +3,9 @@ session_start();
 require_once '../includes/auth.php';
 require_once '../config/database.php';
 
+require_once __DIR__ . '/../includes/csrf.php';
+gira_csrf_require(true);
+
 $auth = new Auth();
 if (!$auth->isLoggedIn()) {
     header('Location: ../login.php');
@@ -45,7 +48,7 @@ if ($module_count == 0) {
     ];
     
     foreach ($modules as $index => $module) {
-        $query = "INSERT INTO course_modules (course_id, module_number, title, content, created_at) VALUES (?, ?, ?, ?, NOW())";
+        $query = "INSERT INTO course_modules (course_id, module_number, title, description, created_at) VALUES (?, ?, ?, ?, NOW())";
         $stmt = $conn->prepare($query);
         $stmt->execute([$course_id, $index + 1, $module['title'], $module['content']]);
     }
@@ -111,6 +114,7 @@ $progress_percentage = $total_modules > 0 ? round(($completed_count / $total_mod
     .progress-circle { width: 60px; height: 60px; border-radius: 50%; background: conic-gradient(#27ae60 0deg, #27ae60 <?php echo $progress_percentage * 3.6; ?>deg, #ecf0f1 <?php echo $progress_percentage * 3.6; ?>deg); display: flex; align-items: center; justify-content: center; margin: 1rem auto; }
     .progress-inner { width: 45px; height: 45px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; }
     </style>
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="course-layout">
@@ -176,7 +180,7 @@ $progress_percentage = $total_modules > 0 ? round(($completed_count / $total_mod
             
             <div class="card">
                 <h3>Module Content</h3>
-                <p><?php echo nl2br(htmlspecialchars($current_module['content'])); ?></p>
+                <p><?php echo nl2br(htmlspecialchars($current_module['description'])); ?></p>
             </div>
             
             <div style="display: flex; justify-content: space-between; margin-top: 2rem;">

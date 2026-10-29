@@ -3,6 +3,9 @@ session_start();
 require_once '../includes/auth.php';
 require_once '../config/database.php';
 
+require_once __DIR__ . '/../includes/csrf.php';
+gira_csrf_require(true);
+
 $auth = new Auth();
 if (!$auth->isLoggedIn()) {
     header('Location: ../login.php');
@@ -79,7 +82,7 @@ if ($subheader_id) {
 }
 
 // Get completed items
-$query = "SELECT item_id, item_type FROM user_content_progress WHERE user_id = ? AND course_id = ?";
+$query = "SELECT section_id AS item_id, section_type AS item_type FROM user_section_progress WHERE user_id = ? AND course_id = ? AND is_completed = 1";
 $stmt = $conn->prepare($query);
 $stmt->execute([$_SESSION['user_id'], $course_id]);
 $completed_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -97,7 +100,7 @@ foreach ($completed_items as $item) {
 // Mark item as completed
 if (isset($_POST['complete_item']) && $current_content) {
     $item_id = $content_type === 'subheader' ? $subheader_id : $chapter_id;
-    $query = "INSERT IGNORE INTO user_content_progress (user_id, course_id, item_id, item_type, completed_at) VALUES (?, ?, ?, ?, NOW())";
+    $query = "INSERT INTO user_section_progress (user_id, course_id, section_id, section_type, is_completed, completed_at) VALUES (?, ?, ?, ?, 1, NOW()) ON DUPLICATE KEY UPDATE is_completed = 1, completed_at = NOW()";
     $stmt = $conn->prepare($query);
     $stmt->execute([$_SESSION['user_id'], $course_id, $item_id, $content_type]);
     
@@ -143,6 +146,7 @@ if (isset($_POST['complete_item']) && $current_content) {
     .subheader-item.completed { background: #27ae60; }
     .content-card { background: white; padding: 2rem; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); line-height: 1.8; }
     </style>
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="course-layout">

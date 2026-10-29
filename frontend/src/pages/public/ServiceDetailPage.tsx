@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useNavigate } from 'react-router-dom'
-import { fetchServiceDetail } from '@/api/public'
+import { fetchServiceDetail, submitServiceRequest } from '@/api/public'
 import type { ServiceDetail } from '@/api/public'
 import { useAuth } from '@/contexts/AuthContext'
 
@@ -11,7 +11,8 @@ function priceLabel(s: ServiceDetail) {
   return 'Custom Quote'
 }
 
-type ReqForm = { requirements: string; urgency: string; deadline: string }
+type Urgency = 'low' | 'medium' | 'high'
+type ReqForm = { requirements: string; urgency: '' | Urgency; deadline: string }
 
 export default function ServiceDetailPage() {
   const { id }   = useParams<{ id: string }>()
@@ -39,27 +40,22 @@ export default function ServiceDetailPage() {
     }
     setSubmitting(true)
     try {
-      const fd = new FormData()
-      fd.append('service_id',   String(service!.id))
-      fd.append('title',        `Request for ${service!.subservice_name ?? service!.name}`)
-      fd.append('description',  service!.description)
-      fd.append('requirements', form.requirements)
-      fd.append('urgency',      form.urgency)
-      fd.append('deadline',     form.deadline)
-      fd.append('budget_range', priceLabel(service!))
-      const r = await fetch('`+`', {
-        method: 'POST', credentials: 'include', body: fd,
+      const d = await submitServiceRequest({
+        service_id:   service!.id,
+        title:        `Request for ${service!.subservice_name ?? service!.name}`,
+        description:  service!.description,
+        requirements: form.requirements,
+        urgency:      form.urgency || undefined,
+        deadline:     form.deadline,
+        budget_range: priceLabel(service!),
       })
-      const d = await r.json()
-      if (d.success) {
-        setSubmitMsg('Request submitted! Redirecting…')
-        setTimeout(() => {
-          if (d.redirect) navigate(d.redirect)
-          else setModal(false)
-        }, 1500)
-      } else {
-        setSubmitMsg(d.message ?? 'Error submitting request.')
-      }
+      setSubmitMsg('Request submitted! Redirecting…')
+      setTimeout(() => {
+        if (d.redirect) navigate(d.redirect)
+        else setModal(false)
+      }, 1500)
+    } catch (e) {
+      setSubmitMsg(e instanceof Error ? e.message : 'Error submitting request.')
     } finally { setSubmitting(false) }
   }
 
@@ -254,7 +250,7 @@ export default function ServiceDetailPage() {
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[10px] font-black uppercase tracking-[0.15em] text-gray-400 mb-2">Urgency *</label>
-                  <select value={form.urgency} onChange={e => setForm(f => ({ ...f, urgency: e.target.value }))}
+                  <select value={form.urgency} onChange={e => setForm(f => ({ ...f, urgency: e.target.value as '' | Urgency }))}
                     className="w-full border border-gray-200 rounded-2xl px-5 py-3 text-sm focus:outline-none focus:border-teal-400 transition-all bg-white">
                     <option value="">Select…</option>
                     <option value="low">Low — No rush</option>

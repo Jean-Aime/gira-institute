@@ -2,6 +2,9 @@
 session_start();
 require_once '../config/database.php';
 
+require_once __DIR__ . '/../includes/csrf.php';
+gira_csrf_require(true);
+
 if (!isset($_SESSION['user_id'])) {
     header('Location: ../login.php');
     exit();
@@ -178,6 +181,7 @@ function updateCourseProgress($db, $user_id, $course_id) {
             overflow-y: auto;
         }
     </style>
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="container-fluid p-0">

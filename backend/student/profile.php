@@ -97,6 +97,7 @@ try {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Profile - GIRA E-Learning</title>
     <link rel="stylesheet" href="../assets/css/style.css">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <!-- Mobile Menu Toggle -->
@@ -296,3 +297,4 @@ try {
     </script>
 </body>
 </html>
+*/

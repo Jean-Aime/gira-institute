@@ -2,7 +2,9 @@
 session_start();
 require_once '../includes/auth.php';
 require_once '../config/database.php';
-require_once '../security-fixes.php';
+
+require_once __DIR__ . '/../includes/csrf.php';
+gira_csrf_require(true);
 
 $auth = new Auth();
 if (!$auth->isLoggedIn()) {
@@ -36,7 +38,7 @@ $query = "SELECT cc.*,
            WHERE cl.chapter_id = cc.id AND usp.user_id = ?) as completed_lessons
           FROM course_chapters cc 
           WHERE cc.course_id = ? 
-          ORDER BY cc.chapter_order";
+          ORDER BY cc.display_order, cc.chapter_number";
 $stmt = $conn->prepare($query);
 $stmt->execute([$_SESSION['user_id'], $course_id]);
 $chapters = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -102,7 +104,7 @@ if ($current_lesson && $current_lesson['chapter_id']) {
               (SELECT COUNT(*) FROM user_section_progress WHERE section_id = cl.id AND user_id = ?) as is_completed
               FROM course_lessons cl 
               WHERE cl.chapter_id = ? 
-              ORDER BY cl.lesson_order";
+              ORDER BY cl.id";
     $stmt = $conn->prepare($query);
     $stmt->execute([$_SESSION['user_id'], $current_lesson['chapter_id']]);
     $chapter_lessons = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -119,6 +121,7 @@ if ($current_lesson && $current_lesson['chapter_id']) {
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <!-- Mobile Menu Toggle -->
@@ -168,7 +171,7 @@ if ($current_lesson && $current_lesson['chapter_id']) {
                               (SELECT COUNT(*) FROM user_section_progress WHERE section_id = cl.id AND user_id = ?) as is_completed
                               FROM course_lessons cl 
                               WHERE cl.chapter_id = ? 
-                              ORDER BY cl.lesson_order";
+                              ORDER BY cl.id";
                     $stmt = $conn->prepare($query);
                     $stmt->execute([$_SESSION['user_id'], $chapter['id']]);
                     $lessons = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -352,7 +355,7 @@ if ($current_lesson && $current_lesson['chapter_id']) {
                             <?php if ($chapter['lesson_count'] > 0): ?>
                             <?php
                             // Get first lesson of this chapter
-                            $query = "SELECT id FROM course_lessons WHERE chapter_id = ? ORDER BY lesson_order LIMIT 1";
+                            $query = "SELECT id FROM course_lessons WHERE chapter_id = ? ORDER BY id LIMIT 1";
                             $stmt = $conn->prepare($query);
                             $stmt->execute([$chapter['id']]);
                             $first_lesson = $stmt->fetch(PDO::FETCH_ASSOC);
