@@ -1,11 +1,14 @@
 <?php
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/config/database.php';
 
 $database = new Database();
 $conn = $database->getConnection();
 
 $message = '';
+
+// Writes a contact message: require the token from this session's form.
+gira_csrf_require(true);
 
 if ($_POST) {
     $name = $_POST['name'] ?? '';
@@ -282,7 +285,7 @@ if ($_POST) {
                                 </div>
                             <?php endif; ?>
                             
-                            <form method="POST">
+                            <form method="POST"><?php echo gira_csrf_field(); ?>
                                 <div class="form-row">
                                     <div class="form-group">
                                         <label for="name"><i class="fas fa-user" style="margin-right: 0.5rem;"></i>Full Name</label>

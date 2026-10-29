@@ -34,7 +34,7 @@ frontend). Full details in `docs/frontend-page-status.md` (§ update
 | B5 `/admin` vs legacy directory | ✅ fixed — bare `/admin`, `/student`, `/manager` route to the SPA before the file/dir check |
 | H1 two trees drift | ✅ critical auth fixes synced to root tree; tree policy documented (still recommend deleting root after confirming production layout) |
 | H2 redirect-style guards in JSON API | ✅ fixed — `apiRequireLogin()`/`apiRequireRole()`, 13 endpoints converted; SPA also handles 401 globally |
-| H3 CSRF | ✅ fixed — origin guard enforced for every unsafe method inside `cors()` |
+| H3 CSRF | ✅ fixed — origin guard for every unsafe `cors()` request, plus session-bound tokens on every mutating `api/` endpoint and the legacy auth/checkout/payment/contact/request pages |
 | H4 session cookie params | ✅ fixed — centralized, `path /`, `secure` auto |
 | H5 schema sprawl | ✅ organized — numbered `backend/migrations/`, legacy SQL quarantined, README written; runtime DDL remains only in legacy endpoints |
 | H6 login abuse | ✅ fixed — throttle (migration 003), password floor 8, hash rehash on login |
@@ -170,8 +170,13 @@ Root and `backend/` are 1:1 mirrors with three divergences (`api/`, `includes/`,
 
 For a `fetch()` from React this means: 302 → relative target resolved **inside `api/admin/`** (e.g. `/gira-institute/api/admin/login.php`, which does not exist) → 404 HTML body. The frontend then either throws `SyntaxError` on `res.json()` or, where `res.ok` is checked, shows "Unauthorized" with **no way back to the login screen**. Session expiry is the most common everyday failure; it should be a clean 401 + redirect, globally.
 
-### H3 — No CSRF tokens; origin guard only on 5 of 70 endpoints
-`reject_untrusted_origin()` is wired into `login.php`, `register.php`, `enroll.php`, `product-checkout.php`, `submit-request.php` (+ legacy `checkout.php`). The ~40 admin/manager mutations rely solely on `SameSite=Lax`, which does **not** protect against a same-site (sibling-subdomain) attacker, and the API grants CORS `Allow-Credentials` to any allowlisted origin. For an admin panel that can upload files and edit courses, that is thin.
+### H3 — No CSRF tokens; origin guard only on 5 of 70 endpoints — **RESOLVED 2026-10-29**
+
+Originally: `reject_untrusted_origin()` covered only `login.php`, `register.php`, `enroll.php`, `product-checkout.php`, `submit-request.php` (+ legacy `checkout.php`), and the ~40 admin/manager mutations relied solely on `SameSite=Lax` — no protection against a same-site sibling-subdomain attacker.
+
+**Fix.** `backend/includes/csrf.php` adds a session-bound synchronizer token (64 hex, created per session, `hash_equals` compared). It is enforced twice: inside `cors()` for every unsafe method, and in `includes/session.php` for any script under `/api/`, so endpoints that never call `cors()` are still covered and new ones are covered by default. The token travels as `X-CSRF-Token` (SPA and the legacy bridge) or `_csrf`/`csrf_token` (server-rendered forms). `api/auth/csrf.php` issues it; login and registration rotate it; logout destroys the session and clears the cookie. The SPA adds it in one fetch interceptor and retries once when a rotation made the cached token stale. Legacy auth, checkout, payment, contact, service-request and profile pages render the field; `assets/js/csrf.js` bridges the legacy pages' existing fetch/XHR calls and POST forms.
+
+**Remaining.** The legacy `backend/admin/*.php` screens (and root mirrors) are still cookie-only. They are superseded by the SPA admin routes and their inline scripts post to themselves, so turning a token requirement on there needs per-screen review — tracked as the follow-up to this fix.
 
 ### H4 — Session cookie hardening is per-file and incomplete
 - `session.php:2-5` sets only `httponly` + `samesite`; **no `secure`**, no explicit `path`/`lifetime`.
@@ -232,7 +237,7 @@ Ordered so each phase unblocks the next. Nothing here is a rewrite.
 **Phase 3 — security (B4, H2, H3, H4, H6)**
 - Filename extension allowlist + MIME/size checks on every upload; no PHP execution under `uploads/`.
 - Make page guards return JSON 401/403 for API requests (or replace with `requireRoleJson()`), and add a global 401 → `/login?next=…` handler in the SPA.
-- Decide CSRF strategy: keep origin checks and extend them to all mutations, **or** add a session-bound token header (the client already centralises `opts`, so one interceptor would cover it).
+- ~~Decide CSRF strategy~~ **DONE 2026-10-29** — both: the origin guard stays, and a session-bound token header now protects every mutating `api/` endpoint plus the legacy auth/checkout/payment/contact/request pages. Remaining: legacy `backend/admin/*.php` screens (see H3).
 - Centralise cookie params (`secure` on when HTTPS, path `/`, lifetime), add idle timeout.
 - Rate-limit login/register/contact; raise the password floor.
 

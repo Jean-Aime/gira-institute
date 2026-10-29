@@ -8,20 +8,64 @@
  *   pages share the same login state.
  * - secure: enabled automatically when the request arrived over HTTPS (or a
  *   TLS-terminating proxy said so), so the flag needs no per-environment edit.
+ *
+ * The cookie attributes live in gira_session_start() so the CSRF layer (which
+ * may need the session before this file is reached) starts it the same way.
  */
-$__gira_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
-$__gira_fwd   = strtolower(trim((string)explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0]));
-if ($__gira_fwd === 'https' || $__gira_fwd === 'http') {
-    $__gira_https = ($__gira_fwd === 'https');
+
+if (!function_exists('gira_session_start')) {
+    function gira_session_start(): void
+    {
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            return;
+        }
+
+        $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+        $fwd   = strtolower(trim((string)explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0]));
+        if ($fwd === 'https' || $fwd === 'http') {
+            $https = ($fwd === 'https');
+        }
+
+        session_set_cookie_params([
+            'httponly' => true,
+            'samesite' => 'Lax',
+            'path'     => '/',
+            'secure'   => $https,
+        ]);
+        session_start();
+    }
 }
-session_set_cookie_params([
-    'httponly' => true,
-    'samesite' => 'Lax',
-    'path'     => '/',
-    'secure'   => $__gira_https,
-]);
-unset($__gira_https, $__gira_fwd);
-session_start();
+
+gira_session_start();
+
+require_once __DIR__ . '/csrf.php';
+
+// Make sure the token exists as soon as a session does: legacy screens read
+// $_SESSION['csrf_token'] directly when they build their own form fields.
+gira_csrf_token();
+
+if (!function_exists('sanitizeInput')) {
+    /**
+     * Legacy helper called by student/profile-pro.php. That page escapes every
+     * value on output, so this only normalises whitespace; escaping here too
+     * would store entities and double-encode names on the next render.
+     */
+    function sanitizeInput($value): string
+    {
+        return trim((string)$value);
+    }
+}
+
+/**
+ * Every JSON API mutation must carry this session's CSRF token.
+ *
+ * Enforced here as well as in cors() because a handful of API files include
+ * this file without calling cors(); checking by script path means a new
+ * endpoint under api/ is protected by default instead of by memory.
+ */
+if (strpos(str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? ''), '/api/') !== false) {
+    gira_csrf_require();
+}
 
 // Check if user is logged in
 function checkLogin() {

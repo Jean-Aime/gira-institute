@@ -1,10 +1,13 @@
 <?php
-session_start();
+require_once __DIR__ . '/includes/session.php';
 
 // Legacy HTML checkout: write requests must come from this site, not a foreign
 // page form-posting our users' session cookies at them.
 require_once __DIR__ . '/includes/origin-guard.php';
-reject_untrusted_origin();
+reject_untrusted_origin('text/html');
+
+// ...and they must carry this session's token.
+gira_csrf_require(true);
 
 require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/includes/email.php';
@@ -420,7 +423,7 @@ if ($_POST && isset($_POST['place_order'])) {
                             </div>
                         </div>
                         
-                        <form method="POST" style="margin-bottom: 2rem;">
+                        <form method="POST" style="margin-bottom: 2rem;"><?php echo gira_csrf_field(); ?>
                             <input type="hidden" name="total_amount" value="<?php echo $course['price']; ?>">
                             
                             <div class="form-group">
@@ -533,7 +536,7 @@ if ($_POST && isset($_POST['place_order'])) {
                             </div>
                         </div>
                         
-                        <form method="POST" style="margin-bottom: 2rem;">
+                        <form method="POST" style="margin-bottom: 2rem;"><?php echo gira_csrf_field(); ?>
                             <input type="hidden" name="total_amount" value="<?php echo $service_order['amount']; ?>">
                             
                             <div class="form-group">
@@ -599,7 +602,7 @@ if ($_POST && isset($_POST['place_order'])) {
                 <!-- Checkout Form -->
                 <div class="card">
                     <h3>Shipping & Payment</h3>
-                    <form method="POST" id="checkoutForm">
+                    <form method="POST" id="checkoutForm"><?php echo gira_csrf_field(); ?>
                         <input type="hidden" name="total_amount" id="totalAmountInput">
                         <input type="hidden" name="cart_data" id="cartDataInput">
                         

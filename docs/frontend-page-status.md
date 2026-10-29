@@ -17,7 +17,7 @@ _Method: static audit of every route, page, API module and PHP endpoint, plus `p
 
 > **Update, 2026-10-19 — U3 and U5 closed.** `/terms` and `/cookies` are real routes with content that matches how the site actually behaves, and the footer links point at them. On the security side: a shared same-origin guard now protects the six endpoints that had no CSRF check, both legacy `logout.php` copies clear the session and its cookie, and `checkPermission()` no longer grants managers every module. See §5.
 
-> **Update, 2026-10-19 — U2 closed.** The Credit / Debit Card option is gone from all three checkout flows; only Mobile Money and Bank Transfer (both manual, WhatsApp-confirmed) are offered, and the three order APIs reject any other method. See §5.
+> **Update, 2026-10-19 — U2 closed.** The Credit / Debit Card option is gone from all three checkout flows; only Mobile Money and Bank Transfer (both manual, WhatsApp-confirmed) are offered, and the three order APIs reject any other method. The legacy PHP checkout and service-payment screens were closed out the same way in the 2026-10-28 follow-up. See §5.
 
 > **Update, 2026-10-19 — U1 closed.** Product orders are now first class: `api/admin/product-orders.php` (list/filter/summary + fulfilment, payment, shipping and notes updates), `/admin/product-orders` in the admin sidebar, product purchases merged into the student order feed, and product invoices at `/invoice/:id?type=product`. Verified against a live MySQL instance with seeded orders; see §6.
 
@@ -105,19 +105,19 @@ Cross-checks that passed:
 | `/cookies` | `public/CookiesPage` | static | U3 — lists the actual `PHPSESSID` cookie, the `gira_cart` entry and the offline cache; states that no analytics/ad cookies exist |
 | `/login`, `/register` | `LoginPage`, `RegisterPage` | `api/auth/*` | see U5 |
 
-## 2. Student portal — 13/14 finished
+## 2. Student portal — 14/14 finished
 
 | Route | Page | Endpoint(s) | Status |
 |---|---|---|---|
 | `/dashboard` | `DashboardPage` | `api/student/dashboard.php` | finished |
 | `/my-courses` | `MyCoursesPage` | `api/student/my-courses.php` | finished |
-| `/my-services` | `student/MyServicesPage` | `api/student/my-services.php` | finished (pay CTA) |
-| `/resources` | `student/StudentResourcesPage` | `api/student/resources.php` | finished (share + download, approval state) |
+| `/my-services` | `student/MyServicesPage` | `api/student/my-services.php`, `api/student/service-resources.php` | finished (pay CTA; per-request file exchange with admin) |
+| `/resources` | `student/StudentResourcesPage` | `api/student/resources.php` | finished (documents, videos and links delivered by an admin; unread state) |
 | `/zoom-classes` | `student/StudentZoomClassesPage` | `api/student/zoom-classes.php` | finished (accept/decline/join) |
 | `/chat` | `student/StudentChatPage` | `api/student/chat.php` | finished (4s poll, send) |
 | `/profile` | `ProfilePage` | `api/student/profile.php` | finished |
 | `/certificates` | `CertificatesPage` | `api/student/certificates.php` + view/download PHP renderers | finished (hybrid by design) |
-| `/orders` | `StudentOrdersPage` | `api/student/orders.php` | finished — unified feed of course **and** product purchases |
+| `/orders` | `StudentOrdersPage` | `api/student/orders.php` | finished — unified feed of course **and** product purchases; cancel now posts to the API |
 | `/invoice/:id` | `student/StudentInvoicePage` | `api/student/invoice.php` | finished — course and `?type=product` store invoices |
 | `/checkout/:id` | `CheckoutPage` | `api/courses/enroll.php` | finished — Mobile Money / Bank Transfer only (U2 closed) |
 | `/checkout/products` | `ProductCheckoutPage` | `api/product-checkout.php` | finished — success screen links to the invoice and order history |
@@ -132,8 +132,10 @@ Notable:
 
 - **`/admin/services`** does full CRUD in-app (`api/admin/services.php`), so `admin/service-add.php` / `service-edit.php` are rollback-only.
 - **`/admin/courses/:id`** carries chapters, lessons and the quiz editor (`api/admin/course-content.php`, `quizzes.php`).
-- **`/admin/service-payments`** is read-only by design, but the status column is hardcoded to "Completed" for every row while the query returns all statuses (`AdminServicePaymentsPage.tsx`). Latent today — every inserted payment is `completed` — but it will mislabel a `pending`/`failed` row the moment one exists.
+- **`/admin/service-payments`** is read-only by design and renders the real `status` returned by `api/admin/service-payments.php` — green `completed`, amber `pending`, red `failed`. The old hardcoded "Completed" label is gone (M8 in the migration audit).
 - **`/admin/product-orders`** lists store purchases with line items, KPI summary, search/filters, and updates fulfilment status, payment status, shipping address and internal notes (advancing a paid `pending` order to `processing` and notifying the buyer).
+- **`/admin/analytics`** has two tabs: **Learning** (revenue, students, completion, course performance) and **Website traffic** (`api/admin/site-analytics.php`: unique visitors, page views, today, 30-day trend, hourly split, top pages and recent views, fed by the SPA page-view beacon).
+- **`/admin/resources`** sends a document, video or link to one student; **`/admin/service-requests`** opens each request's file exchange, where staff upload deliverables and see what the client attached.
 
 ## 4. Manager portal — 7/7 finished
 
@@ -167,7 +169,7 @@ Closed by:
 - **`/service-pay/:id`** — the misleading "Card / Online — secure online payment" entry is gone (it recorded an `online` payment and left verification to staff, exactly like the other two methods).
 - **APIs** — `api/courses/enroll.php`, `api/product-checkout.php` and `api/student/service-pay.php` accept only `mobile_money` and `bank_transfer`; anything else returns 400 instead of being stored. `product-checkout.php` previously coerced an unknown method to `mobile_money` silently.
 
-Not changed: the legacy PHP screens `backend/checkout.php` and `backend/service-payment.php` still show a card radio ("Visa, Mastercard accepted") with a "still under development" note. They are pre-SPA pages, linked only from other legacy PHP pages, not from the React app. Remove them when the legacy tree is retired.
+The legacy PHP screens were closed in the 2026-10-28 follow-up. `backend/checkout.php` dropped its card and cash-on-delivery options and its card modal. `backend/service-payment.php` now offers only Mobile Money and Bank Transfer, replaces the card instruction with the real WhatsApp confirmation step, and rejects any other `payment_method` with a 400 instead of silently storing `online`. Both now store the same `mobile_money` / `bank_transfer` values as `api/student/service-pay.php`, so the admin payment table shows one vocabulary. Both files are synced to the root rollback tree.
 
 ### U3 — Terms and Cookies pages missing — **CLOSED 2026-10-19**
 
@@ -190,11 +192,45 @@ All three items are fixed:
 - **Legacy `logout.php`** (root and `backend/`) now clear `$_SESSION`, delete the session cookie and then destroy the session; `api/auth/logout.php` additionally deletes the cookie.
 - **`checkPermission()`** in `includes/session.php` delegates to `hasPermission()` for managers instead of returning `true` for every module. It has no callers in the tree — every legacy admin screen already used `requirePermission()`/`hasPermission()` — so this closes the documented over-grant without changing any reachable behaviour.
 
-Open by choice: these are origin checks, not per-session CSRF tokens. Tokens would also cover clients that strip `Origin`; they require a hidden field or header on every mutating form, so the origin check is the proportionate first fix for this codebase.
+**Per-session tokens followed on 2026-10-29.** Every mutating JSON API request now needs a 64-hex token bound to the session, sent as `X-CSRF-Token` or as a `_csrf`/`csrf_token` form field. It is enforced in two independent places — `cors()` and `includes/session.php` (by script path) — so an endpoint under `api/` is protected by default instead of by memory. `api/auth/csrf.php` issues the token, login and registration rotate it, logout destroys the session and its cookie, and the SPA attaches it in a single fetch interceptor that retries once when a rotation made the cached token stale. The legacy auth, checkout, payment, contact and service-request pages render the token into their forms and load `assets/js/csrf.js`, which adds it to their existing fetch/XHR calls and POST forms.
+
+Not covered by this sweep: the legacy PHP **admin screens** (`backend/admin/*.php` and their root mirrors) still rely on the session cookie alone. They are superseded by the SPA admin routes, and their inline scripts post to themselves in ways that need individual review before a token requirement is safe to switch on — half-wiring them would break working screens, so they are left as the documented follow-up.
+
+### U6 — Legacy-only surfaces with no SPA equivalent — **CLOSED 2026-10-29**
+
+A schema-level review of the running MySQL database (not just the SQL dump) found that three "migrated" features queried columns the database does not have, and three legacy-only capabilities had no React route. All six are now closed against the deployed schema.
+
+**Broken despite being marked migrated**
+
+- **Profile** — `api/student/profile.php` selected `users.address`, which the live table does not have, so `/profile` fataled. The endpoint and `ProfilePage` now use the real columns (`full_name`, `email`, `phone`, `bio`). No column was invented for a field the legacy app never stored.
+- **Notifications** — the live table is `title / message / type ENUM('order','payment','course','system') / related_id / related_type / is_read`, while the endpoint selected `body`/`link` and inserted free-form type strings after a no-op `CREATE TABLE IF NOT EXISTS`. It now reads the real columns and maps them to the `body`/`link` keys the bell renders, seeds paid orders and active/completed enrollments, and de-duplicates by `(related_type, related_id)` instead of by formatted text.
+- **Resources** — the live `shared_resources` table is the 1:1 model (`admin_id`, `student_id`, `resource_type ENUM('document','video','link')`, `file_path`, `file_name`, `video_url`, `external_link`, `is_read`). Both endpoints assumed a community model with approval columns that never existed. They now read and write the deployed shape: an admin shares with a chosen student, the student reads/opens/marks read, and admin can delete. Legacy `../uploads/...` paths are normalised before the SPA links to them.
+
+**Newly migrated**
+
+- **Website analytics** — `api/admin/site-analytics.php` (30-day aggregates, daily trend, hourly today, top pages, recent views), `api/public/track.php` (validated POST beacon) and a `PageTracker` in `App.tsx` that records one `page_view` per navigation with a per-tab session id. The legacy `admin/site-analytics.php` page is superseded.
+- **Service request files** — `api/student/service-resources.php` and `api/admin/service-resources.php` over the existing `service_resources` table. Students attach working files once a request is assigned and see every deliverable; admins upload from the expanded request and the student gets a notification. The legacy `admin/service-resources.php`, `admin/share-admin-resource.php`, `student/service-resources.php` and `student/share-resource.php` are superseded.
+- **Order cancel** — folded into `api/student/orders.php` (POST, ownership + `status='pending'` + unpaid enforced); the React orders page no longer calls the legacy `backend/student/cancel-order.php`.
+
+**Retired, not migrated**
+
+- **`admin/share-document.php`** is unusable legacy: it references a `shared_documents` table that does not exist in this database, and the file itself is corrupted (repeated `require_once`/`checkAdmin()` fragments inside its HTML). Its intended outcome — send a student a file and notify them — is covered by `/admin/resources` plus the existing chat, so no second, unused table was created.
+- **Legacy analytics writers** (`track.php`, `track-analytics.php`, `setup-*-analytics.php`) are internal/setup scripts; the SPA beacon is the active path.
+- **Soft delete stays** — `api/admin/courses.php` DELETE deactivates a course (`is_active`) deliberately. A hard delete would orphan enrollments, orders and progress, so it was not added.
 
 ## 6. How this was verified / limitations
 
 Verified in the original audit: route/link/orphan graph, endpoint existence for 65 endpoints, HTTP-method coverage for 66 calls, `php -l` on 81 backend files, and the source facts cited in U2/U3/U5.
+
+Verified for CSRF tokens (2026-10-29, PHP 8.2.12, live MySQL, PHP's built-in server for both trees):
+
+- Helper unit matrix 12/12: GET untouched; POST rejected without a token, with a wrong token, with a truncated token, and on DELETE; accepted via the header, `_csrf` and the legacy `csrf_token` field; rotation invalidates the old token; the rendered field carries the token; the legacy `generateCSRFToken()`/`validateCSRFToken()` aliases work; a second call is a no-op.
+- Backend tree 24/24: token endpoint 200, 64 hex, `Cache-Control: no-store`; login 403 without/with a bad token; login reaches the credential check (401) with a good one; a foreign `Origin` is still rejected first; GET endpoints untouched; preflight 204; register 422 with a token; legacy contact and login forms render `_csrf`, reject a tokenless POST with the HTML block page, and accept a tokened one; `api/submit-request.php` rejects a tokenless POST before its login check.
+- Root tree 10/10: same contact accept/reject, `api/submit-request.php` 403, checkout origin block page, shim served.
+- SPA through the Vite dev proxy: token fetch 200/64; login 401 and register 422 (real handler answers, not 403); after a real login rotated the token, the next mutation logged 403 → token refetch → 422, proving the automatic retry.
+- `npm run build` (`tsc -b` + `vite build`) exit 0; `php -l` clean on all 66 touched PHP files. Test rows (two contact messages, one user) were deleted and both test servers stopped.
+
+Not checked: the legacy admin screens noted above, and any deployed host.
 
 Verified for U2 (2026-10-19):
 
@@ -215,6 +251,18 @@ Verified for U3 and U5 (2026-10-19):
 - **Real browser origin** — from the running dev server at `http://localhost:5177` through the Vite proxy, `POST /api/auth/login.php` returns `401 Invalid email or password`, not 403, so the legitimate flow is not blocked; `enroll.php` and `product-checkout.php` return 401 unauthenticated.
 - **Logout** — `GET /logout.php` answers 302 with `Set-Cookie: PHPSESSID=deleted; expires=Thu, 01 Jan 1970 …`.
 - **Pages** — `/terms` and `/cookies` render in the browser with the correct headings, the footer's Privacy/Terms/Cookies links navigate between routes, and the only console errors are the expected `me.php` 401s for a signed-out visitor.
+
+Verified for the U2 legacy close-out and the origin-guard repair (2026-10-28):
+
+- **Guard helper restored.** Stage 9 moved the shared guard into `config/cors.php`, but `reject_untrusted_origin()` was removed while seven call sites still invoked it, so every guarded endpoint would fatal with "Call to undefined function". The function is back in `config/cors.php` (JSON by default, readable HTML when passed `'text/html'`), the legacy screens use the HTML variant, and `includes/origin-guard.php` remains a compatibility shim.
+- **Rollback tree repaired.** Root `checkout.php` required `includes/origin-guard.php` and that file's `../config/cors.php` dependency did not exist at root. Both files were added, so the rollback copy loads instead of dying on the include.
+- **`php -l`** clean on `backend/config/cors.php`, `backend/includes/origin-guard.php`, both `checkout.php` and both `service-payment.php` copies.
+- **Guard unit matrix** — 10/10: no `Origin` trusted; foreign and lookalike hosts blocked; same `host:port` trusted (with and without a trailing slash); different port and scheme downgrade blocked; `X-Forwarded-Proto` honoured; IPv6 loopback trusted; `GIRA_ALLOWED_ORIGINS` entry trusted while its lookalike is blocked.
+- **Guard over HTTP** — foreign `Origin` returns 403 on `login.php`, `register.php`, `enroll.php`, `product-checkout.php`, `submit-request.php`, `checkout.php` and `service-payment.php`; the two legacy pages return the HTML "Request blocked" page. `submit-request.php` now checks the origin before the session, so a cross-site POST is 403 instead of a 200 "Please login" notice. A same-host `Origin` or no `Origin` passes the guard (302 to login unauthenticated, 500 on `login.php` because MySQL was down this pass).
+- **Root tree over HTTP** — `/checkout.php` and `/service-payment.php` both return 403 for a foreign `Origin` and 302 to `login.php` for a same-origin POST, with no include or undefined-function fatal in the server log.
+- **Card copy** — a tree-wide grep of `*.php`, `*.ts` and `*.tsx` for Visa/Mastercard/"Credit/Debit Card"/`credit_card`/"secure online payment" (excluding `vendor`, `node_modules`, `dist`) returns nothing.
+
+Not verified in this pass: the new 400 branch on legacy `service-payment.php` (it needs a live MySQL row plus an authenticated session; MySQL was not running), and the legacy submit still marks the request paid immediately, which is the pre-existing manual-verification model unchanged by this cleanup.
 
 Not verified: `checkPermission()`'s new path against a live manager row (the function has no callers, so nothing exercises it); and any check against a deployed production host, where `GIRA_ALLOWED_ORIGINS` should be set to the real site origin.
 

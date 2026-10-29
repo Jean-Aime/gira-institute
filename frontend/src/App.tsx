@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
+import { API_ROOT } from '@/api/config'
 import ProtectedRoute  from '@/components/ProtectedRoute'
 import AdminRoute      from '@/components/AdminRoute'
 import ManagerRoute    from '@/components/ManagerRoute'
@@ -82,9 +83,52 @@ function PageSpinner() {
   )
 }
 
+/** Stable per-tab id so one visit is not counted as many visitors. */
+function analyticsSessionId(): string {
+  const key = 'gira.analytics.sid'
+  try {
+    let id = sessionStorage.getItem(key)
+    if (!id) {
+      id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+      sessionStorage.setItem(key, id)
+    }
+    return id
+  } catch {
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`
+  }
+}
+
+/**
+ * Records one page_view per navigation so /admin/analytics → Website traffic
+ * measures the React app, not the old PHP pages. Failures are ignored: a
+ * blocked beacon must never affect the visitor's experience.
+ */
+function PageTracker() {
+  const { pathname, search } = useLocation()
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetch(`${API_ROOT}/public/track.php`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        keepalive: true,
+        body: JSON.stringify({
+          session_id: analyticsSessionId(),
+          event_type: 'page_view',
+          page_url: `${pathname}${search}`.slice(0, 500),
+        }),
+      }).catch(() => {})
+    }, 300)
+    return () => clearTimeout(timer)
+  }, [pathname, search])
+
+  return null
+}
+
 function App() {
   return (
     <Suspense fallback={<PageSpinner />}>
+      <PageTracker />
       <Routes>
         {/* Public pages with shared navbar/footer */}
         <Route element={<PublicLayout />}>

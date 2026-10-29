@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/../includes/session.php';
 require_once '../includes/auth.php';
 require_once '../config/database.php';
 
@@ -102,6 +102,7 @@ if (!$course) {
             color: #6c757d;
         }
     </style>
+<?php include __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="container-fluid">

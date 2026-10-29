@@ -395,6 +395,7 @@ try {
         }
     }
     </style>
+<?php include __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="header">

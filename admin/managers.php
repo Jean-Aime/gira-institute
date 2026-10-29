@@ -254,6 +254,7 @@ try {
         .managers-grid { grid-template-columns: 1fr; }
     }
     </style>
+<?php include __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="header">

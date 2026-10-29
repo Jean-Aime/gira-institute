@@ -1,4 +1,4 @@
-import { API_ROOT, BACKEND_ROOT } from './config'
+import { API_ROOT } from './config'
 const BASE = `${API_ROOT}/student`
 
 export interface DashboardStats {
@@ -64,7 +64,6 @@ export interface ProfileUser {
   full_name: string
   email: string
   phone: string | null
-  address: string | null
   bio: string | null
   created_at: string
 }
@@ -402,12 +401,12 @@ export async function payServiceRequest(
 
 /* ── Order cancel (legacy JSON endpoint) ────────────────── */
 export async function cancelOrder(orderId: number): Promise<void> {
-  const res = await fetch(`${BACKEND_ROOT}/student/cancel-order.php`, {
+  const res = await fetch(`${BASE}/orders.php`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ order_id: orderId }),
   })
   const json = await res.json()
-  if (!json.success) throw new Error(json.message ?? 'Failed to cancel order')
+  if (!res.ok || !json.success) throw new Error(json.message ?? 'Failed to cancel order')
 }

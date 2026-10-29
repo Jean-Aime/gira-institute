@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require_once 'includes/auth.php';
 require_once 'config/database.php';
 
@@ -26,6 +26,7 @@ if ($service_id) {
 
 // Handle form submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    gira_csrf_require(true);
     try {
         // Create service requests table if not exists
         $conn->exec("CREATE TABLE IF NOT EXISTS service_requests (
@@ -97,7 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="alert alert-error"><?php echo $error; ?></div>
             <?php endif; ?>
             
-            <form method="POST">
+            <form method="POST"><?php echo gira_csrf_field(); ?>
                 <div class="form-group">
                     <label>Service Title</label>
                     <input type="text" name="title" class="form-control" 

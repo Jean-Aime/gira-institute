@@ -80,8 +80,12 @@ $_SESSION['email']     = $email;
 $_SESSION['full_name'] = $full_name;
 $_SESSION['role']      = 'student';
 
+// Fresh account, fresh token (see login.php).
+$csrf_token = gira_csrf_rotate();
+
 echo json_encode([
     'success' => true,
+    'csrf_token' => $csrf_token,
     'user' => [
         'id'        => $user_id,
         'full_name' => $full_name,

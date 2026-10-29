@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/config/database.php';
 
 if (!isset($_SESSION['user_id'])) {
@@ -29,6 +29,8 @@ $error = '';
 $success = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    gira_csrf_require(true);
+
     $title = trim($_POST['title']);
     $description = trim($_POST['description']);
     $requirements = trim($_POST['requirements']);
@@ -92,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         <div class="alert alert-success"><?php echo $success; ?></div>
                         <?php else: ?>
                         
-                        <form method="POST" style="margin-top: 2rem;">
+                        <form method="POST" style="margin-top: 2rem;"><?php echo gira_csrf_field(); ?>
                             <div class="form-group">
                                 <label for="title">Request Title *</label>
                                 <input type="text" id="title" name="title" class="form-control" required 

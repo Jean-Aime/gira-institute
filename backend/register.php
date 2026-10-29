@@ -1,9 +1,12 @@
 <?php
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/config/database.php';
 
 $error = '';
 $success = '';
+
+// Registration creates an account: same-origin, same-session only.
+gira_csrf_require(true);
 
 if ($_POST) {
     $database = new Database();
@@ -36,10 +39,12 @@ if ($_POST) {
                 if ($stmt->execute([$full_name, $email, $username, $hashed_password])) {
                     // Auto-login
                     $user_id = $conn->lastInsertId();
+                    session_regenerate_id(true);
                     $_SESSION['user_id'] = $user_id;
                     $_SESSION['email'] = $email;
                     $_SESSION['full_name'] = $full_name;
                     $_SESSION['role'] = 'student';
+                    gira_csrf_rotate();
                     
                     header('Location: student/dashboard.php');
                     exit;
@@ -313,7 +318,7 @@ if ($_POST) {
             <div class="form-section">
                 <h2 style="font-size: 1.5rem; font-weight: 700; color: #1e293b; margin-bottom: 2rem; text-align: center;">Create Your Account</h2>
                 
-                <form method="POST">
+                <form method="POST"><?php echo gira_csrf_field(); ?>
                     <div class="form-group">
                         <label class="form-label" for="full_name">
                             <i class="fas fa-user" style="margin-right: 0.5rem; color: #3b82f6;"></i>

@@ -1,5 +1,5 @@
-import { API_ROOT } from '@/api/config'
-import { useEffect, useState } from 'react'
+import { API_ROOT, BACKEND_ROOT } from '@/api/config'
+import { useEffect, useRef, useState } from 'react'
 
 const BASE = `${API_ROOT}/admin/service-requests.php`
 
@@ -26,6 +26,105 @@ const URGENCY_STYLES: Record<string, string> = {
   urgent: 'bg-red-500/20 text-red-400',
 }
 const STATUSES = ['pending', 'assigned', 'in_progress', 'completed', 'cancelled']
+
+interface ServiceFile {
+  id: number
+  title: string
+  description: string | null
+  file_path: string | null
+  file_type: string | null
+  shared_by_name: string | null
+  shared_by_role: 'admin' | 'student'
+  created_at: string
+}
+
+/** Deliverable files on one request: upload, list and remove. */
+function ServiceFiles({ requestId }: { requestId: number }) {
+  const [files,  setFiles]  = useState<ServiceFile[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [busy,   setBusy]   = useState(false)
+  const [title,  setTitle]  = useState('')
+  const [error,  setError]  = useState('')
+  const fileRef             = useRef<HTMLInputElement>(null)
+
+  const load = () => {
+    fetch(`${API_ROOT}/admin/service-resources.php?request_id=${requestId}`, { credentials: 'include' })
+      .then(r => r.json())
+      .then(d => setFiles(d.resources ?? []))
+      .catch(() => setFiles([]))
+      .finally(() => setLoaded(true))
+  }
+  useEffect(load, [requestId])
+
+  const upload = async () => {
+    const file = fileRef.current?.files?.[0]
+    if (!title.trim() || !file) { setError('A title and a file are required'); return }
+    setBusy(true); setError('')
+    try {
+      const fd = new FormData()
+      fd.append('service_request_id', String(requestId))
+      fd.append('title', title.trim())
+      fd.append('file', file)
+      const res = await fetch(`${API_ROOT}/admin/service-resources.php`, { method: 'POST', credentials: 'include', body: fd })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Upload failed')
+      setTitle(''); if (fileRef.current) fileRef.current.value = ''
+      load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Upload failed')
+    } finally { setBusy(false) }
+  }
+
+  const remove = async (id: number) => {
+    if (!confirm('Delete this file?')) return
+    await fetch(`${API_ROOT}/admin/service-resources.php?id=${id}`, { method: 'DELETE', credentials: 'include' })
+    load()
+  }
+
+  return (
+    <div className="pt-4 border-t border-white/5">
+      <p className="text-[10px] font-bold uppercase tracking-widest text-white/25 mb-3">Files ({files.length})</p>
+
+      {!loaded ? (
+        <p className="text-xs text-white/25">Loading…</p>
+      ) : files.length === 0 ? (
+        <p className="text-xs text-white/25 mb-3">No files on this request yet.</p>
+      ) : (
+        <div className="space-y-2 mb-3">
+          {files.map(f => (
+            <div key={f.id} className="flex items-center justify-between gap-3 bg-white/5 rounded-xl px-3 py-2">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-white/80 truncate">{f.title}</p>
+                <p className="text-[10px] text-white/30">
+                  {f.shared_by_role === 'admin' ? 'From admin' : 'From student'} · {new Date(f.created_at).toLocaleDateString()}
+                </p>
+              </div>
+              <div className="flex items-center gap-3 shrink-0">
+                {f.file_path && (
+                  <a href={`${BACKEND_ROOT}/${f.file_path}`} target="_blank" rel="noreferrer"
+                    className="text-[10px] font-bold text-white/50 hover:text-white transition-colors">Open</a>
+                )}
+                <button onClick={() => remove(f.id)} className="text-[10px] text-red-400/60 hover:text-red-400 transition-colors">Delete</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div className="flex flex-col sm:flex-row gap-2">
+        <input value={title} onChange={e => setTitle(e.target.value)} placeholder="File title"
+          className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-xs text-white/70 placeholder-white/20 focus:outline-none focus:border-orange-500/50" />
+        <input ref={fileRef} type="file"
+          className="text-white/40 text-xs file:mr-2 file:bg-white/10 file:border-0 file:text-white/60 file:px-2.5 file:py-1.5 file:rounded-lg file:text-[11px]" />
+        <button onClick={upload} disabled={busy}
+          className="bg-orange-500 hover:bg-orange-400 disabled:opacity-50 text-white text-[11px] font-bold px-4 py-2 rounded-xl transition-colors">
+          {busy ? 'Uploading…' : 'Upload'}
+        </button>
+      </div>
+      {error && <p className="text-red-400 text-[10px] mt-2">{error}</p>}
+    </div>
+  )
+}
 
 export default function AdminServiceRequestsPage() {
   const [requests,  setRequests]  = useState<Request[]>([])
@@ -178,6 +277,8 @@ export default function AdminServiceRequestsPage() {
                   {r.deadline && (
                     <p className="text-[10px] text-white/25">Deadline: {new Date(r.deadline).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</p>
                   )}
+
+                  <ServiceFiles requestId={r.id} />
 
                   <div className="flex items-center gap-2 flex-wrap pt-2 border-t border-white/5">
                     <p className="text-[10px] font-bold uppercase tracking-widest text-white/20 mr-1">Update status:</p>

@@ -3,9 +3,12 @@ header('Content-Type: application/json');
 require_once __DIR__ . '/../../config/cors.php';
 cors('POST');
 
-session_set_cookie_params(['httponly' => true, 'samesite' => 'Lax']);
-session_start();
+require_once __DIR__ . '/../../includes/session.php';
+
 session_unset();
+session_destroy();
+
+// Expire the cookie too, so the browser stops sending the dead session id.
 if (ini_get('session.use_cookies')) {
     $params = session_get_cookie_params();
     setcookie(session_name(), '', [
@@ -14,10 +17,9 @@ if (ini_get('session.use_cookies')) {
         'domain'   => $params['domain'],
         'secure'   => $params['secure'],
         'httponly' => $params['httponly'],
-        'samesite' => $params['samesite'] ?? 'Lax',
+        'samesite' => 'Lax',
     ]);
 }
-session_destroy();
 
 echo json_encode(['success' => true]);
 ?>

@@ -1,5 +1,14 @@
 <?php
-session_start();
+require_once __DIR__ . '/includes/session.php';
+
+// Legacy HTML payment screen: a write must not be triggered by a foreign page
+// form-posting our users' session cookies at us.
+require_once __DIR__ . '/includes/origin-guard.php';
+reject_untrusted_origin('text/html');
+
+// ...and it must carry this session's token.
+gira_csrf_require(true);
+
 require_once 'includes/auth.php';
 require_once 'config/database.php';
 
@@ -42,54 +51,66 @@ if (!$service_request) {
 
 // Handle payment submission
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    try {
-        // Ensure payment columns exist before updating
-        $conn->exec("ALTER TABLE service_requests 
-                     ADD COLUMN IF NOT EXISTS payment_status ENUM('pending','paid','failed') DEFAULT 'pending',
-                     ADD COLUMN IF NOT EXISTS payment_date TIMESTAMP NULL");
-        
-        // Update payment status
-        $query = "UPDATE service_requests SET payment_status = 'paid', payment_date = NOW() WHERE id = ? AND user_id = ?";
-        $stmt = $conn->prepare($query);
-        $stmt->execute([$request_id, $_SESSION['user_id']]);
-        
-        // Verify the update worked
-        $verify_query = "SELECT payment_status FROM service_requests WHERE id = ? AND user_id = ?";
-        $verify_stmt = $conn->prepare($verify_query);
-        $verify_stmt->execute([$request_id, $_SESSION['user_id']]);
-        $updated_status = $verify_stmt->fetchColumn();
-        
-        if ($updated_status !== 'paid') {
-            throw new Exception('Payment status update failed');
+    // Mobile Money and Bank Transfer are the only methods offered: the buyer
+    // transfers and staff verify the payment. Do not re-add a card / online
+    // option until a gateway can actually take the payment. The stored values
+    // match api/student/service-pay.php so both flows read the same in admin.
+    $allowed_methods = ['momo' => 'mobile_money', 'bank' => 'bank_transfer'];
+    $submitted_method = $_POST['payment_method'] ?? '';
+
+    if (!isset($allowed_methods[$submitted_method])) {
+        http_response_code(400);
+        $error = 'Choose a payment method: Mobile Money or Bank Transfer.';
+    } else {
+        try {
+            // Ensure payment columns exist before updating
+            $conn->exec("ALTER TABLE service_requests
+                         ADD COLUMN IF NOT EXISTS payment_status ENUM('pending','paid','failed') DEFAULT 'pending',
+                         ADD COLUMN IF NOT EXISTS payment_date TIMESTAMP NULL");
+
+            // Update payment status
+            $query = "UPDATE service_requests SET payment_status = 'paid', payment_date = NOW() WHERE id = ? AND user_id = ?";
+            $stmt = $conn->prepare($query);
+            $stmt->execute([$request_id, $_SESSION['user_id']]);
+
+            // Verify the update worked
+            $verify_query = "SELECT payment_status FROM service_requests WHERE id = ? AND user_id = ?";
+            $verify_stmt = $conn->prepare($verify_query);
+            $verify_stmt->execute([$request_id, $_SESSION['user_id']]);
+            $updated_status = $verify_stmt->fetchColumn();
+
+            if ($updated_status !== 'paid') {
+                throw new Exception('Payment status update failed');
+            }
+
+            // Create payment record
+            $conn->exec("CREATE TABLE IF NOT EXISTS service_payments (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                service_request_id INT NOT NULL,
+                user_id INT NOT NULL,
+                amount DECIMAL(10,2) NOT NULL,
+                payment_method VARCHAR(50),
+                payment_reference VARCHAR(100),
+                payment_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                status ENUM('pending','completed','failed') DEFAULT 'completed'
+            )");
+
+            $query = "INSERT INTO service_payments (service_request_id, user_id, amount, payment_method, payment_reference)
+                      VALUES (?, ?, ?, ?, ?)";
+            $stmt = $conn->prepare($query);
+            $stmt->execute([
+                $request_id,
+                $_SESSION['user_id'],
+                $service_request['base_price'],
+                $allowed_methods[$submitted_method],
+                'PAY_' . time() . '_' . $request_id
+            ]);
+
+            header('Location: student/my-services-pro.php?payment=success');
+            exit();
+        } catch (Exception $e) {
+            $error = "Payment processing failed: " . $e->getMessage();
         }
-        
-        // Create payment record
-        $conn->exec("CREATE TABLE IF NOT EXISTS service_payments (
-            id INT AUTO_INCREMENT PRIMARY KEY,
-            service_request_id INT NOT NULL,
-            user_id INT NOT NULL,
-            amount DECIMAL(10,2) NOT NULL,
-            payment_method VARCHAR(50),
-            payment_reference VARCHAR(100),
-            payment_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            status ENUM('pending','completed','failed') DEFAULT 'completed'
-        )");
-        
-        $query = "INSERT INTO service_payments (service_request_id, user_id, amount, payment_method, payment_reference) 
-                  VALUES (?, ?, ?, ?, ?)";
-        $stmt = $conn->prepare($query);
-        $stmt->execute([
-            $request_id, 
-            $_SESSION['user_id'], 
-            $service_request['base_price'],
-            $_POST['payment_method'] ?? 'online',
-            'PAY_' . time() . '_' . $request_id
-        ]);
-        
-        header('Location: student/my-services-pro.php?payment=success');
-        exit();
-    } catch (Exception $e) {
-        $error = "Payment processing failed: " . $e->getMessage();
     }
 }
 ?>
@@ -177,10 +198,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             </div>
                         </div>
                         
-                        <form method="POST" style="margin-bottom: 2rem;">
+                        <form method="POST" style="margin-bottom: 2rem;"><?php echo gira_csrf_field(); ?>
                             <div class="form-group">
                                 <label style="font-weight: 600; color: var(--text-primary); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;">
-                                    <i class="fas fa-credit-card"></i> Payment Method
+                                    <i class="fas fa-money-bill-wave"></i> Payment Method
                                 </label>
                                 <div style="space-y: 0.75rem;">
                                     <label style="display: flex; align-items: center; padding: 1rem; border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.3s ease;" class="payment-option">
@@ -200,21 +221,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                         </div>
                                         <i class="fas fa-university" style="color: var(--secondary-green);"></i>
                                     </label>
-                                    
-                                    <label style="display: flex; align-items: center; padding: 1rem; border: 2px solid var(--border-color); border-radius: 12px; cursor: pointer; transition: all 0.3s ease; margin-top: 0.75rem;" class="payment-option">
-                                        <input type="radio" name="payment_method" value="card" required style="margin-right: 1rem;">
-                                        <div style="flex: 1;">
-                                            <div style="font-weight: 600; color: var(--text-primary);">Credit/Debit Card</div>
-                                            <div style="font-size: 0.85rem; color: var(--text-secondary);">Visa, Mastercard accepted</div>
-                                        </div>
-                                        <i class="fas fa-credit-card" style="color: var(--accent-gold);"></i>
-                                    </label>
                                 </div>
                             </div>
                             
                             <button type="submit" class="btn" style="width: 100%; padding: 1.25rem; font-size: 1.1rem; font-weight: 600; background: var(--gradient-secondary); border: none; border-radius: 12px; color: white; box-shadow: 0 8px 25px rgba(16, 185, 129, 0.3); transition: all 0.3s ease;">
-                                <i class="fas fa-credit-card" style="margin-right: 0.75rem;"></i>
-                                Pay Now - RWF <?php echo number_format($service_request['base_price']); ?>
+                                <i class="fas fa-check-circle" style="margin-right: 0.75rem;"></i>
+                                Confirm Payment - RWF <?php echo number_format($service_request['base_price']); ?>
                             </button>
                         </form>
                         
@@ -225,16 +237,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             <div style="color: #0369a1; font-size: 0.9rem; line-height: 1.6;">
                                 <strong>Mobile Money:</strong> Send RWF <?php echo number_format($service_request['base_price']); ?> to +250 788 663 754<br>
                                 <strong>Bank Transfer:</strong> Account #123456789 (Bank of Kigali)<br>
-                                <strong>Card:</strong> Secure online payment processing
+                                <strong>Confirm:</strong> Send the transfer confirmation on WhatsApp to +250 788 663 754 so we can verify your payment.
                             </div>
                         </div>
                         
                         <div style="background: #f0f9ff; padding: 1.5rem; border-radius: 12px; border: 1px solid #bae6fd;">
                             <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem; color: #0369a1; font-weight: 600;">
-                                <i class="fas fa-shield-alt"></i> Secure Payment
+                                <i class="fas fa-shield-alt"></i> Before You Pay
                             </div>
                             <ul style="margin: 0; padding-left: 1.5rem; color: #0369a1; font-size: 0.9rem; line-height: 1.6;">
-                                <li>SSL encrypted transactions</li>
+                                <li>Only transfer to the number and account shown above</li>
+                                <li>Keep your transfer confirmation as proof</li>
                                 <li>Service delivery guarantee</li>
                                 <li>Professional quality assurance</li>
                             </ul>

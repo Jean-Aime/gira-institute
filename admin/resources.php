@@ -115,6 +115,7 @@ $resources = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <title>Shared Resources - GIRA Admin</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="../assets/css/style.css">
+<?php include __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="dashboard">

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import SiteTrafficPanel from '@/components/SiteTrafficPanel'
 import { fetchAnalytics, type AnalyticsData, type RevenueSeries, type UserSeries } from '@/api/admin'
 
 // ── pure-SVG sparkline ────────────────────────────────────────────────────────
@@ -103,12 +104,13 @@ function Kpi({
 export default function AdminAnalyticsPage() {
   const [data, setData]   = useState<AnalyticsData | null>(null)
   const [error, setError] = useState(false)
+  const [tab, setTab]     = useState<'learning' | 'website'>('learning')
 
   useEffect(() => {
     fetchAnalytics().then(setData).catch(() => setError(true))
   }, [])
 
-  if (error) return (
+  if (error && tab === 'learning') return (
     <div className="flex items-center justify-center min-h-screen">
       <p className="text-white/40 text-sm">Failed to load analytics.</p>
     </div>
@@ -130,8 +132,19 @@ export default function AdminAnalyticsPage() {
         <h1 className="text-3xl font-black text-white tracking-tight">
           Analytics<span className="text-orange-400">.</span>
         </h1>
+        <div className="flex gap-1 bg-white/5 rounded-xl p-1 w-fit mt-5">
+          {([['learning', 'Learning'], ['website', 'Website traffic']] as const).map(([key, label]) => (
+            <button key={key} onClick={() => setTab(key)}
+              className={`px-4 py-2 rounded-lg text-xs font-bold transition-all ${tab === key ? 'bg-white/10 text-white' : 'text-white/35 hover:text-white/60'}`}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {tab === 'website' && <SiteTrafficPanel />}
+
+      {tab === 'learning' && (<>
       {/* KPI row */}
       {!data ? (
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
@@ -245,6 +258,7 @@ export default function AdminAnalyticsPage() {
           </table>
         )}
       </div>
+      </>)}
     </div>
   )
 }

@@ -15,7 +15,10 @@ $db  = (new Database())->getConnection();
 
 /* ── GET ─────────────────────────────────────────────────── */
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
-    $stmt = $db->prepare("SELECT id, full_name, email, phone, address, bio, created_at FROM users WHERE id = ?");
+    // The live `users` table has no `address` column (checked against the
+    // running MySQL schema, not just the SQL dump): selecting it fataled this
+    // endpoint and the whole profile page with it.
+    $stmt = $db->prepare("SELECT id, full_name, email, phone, bio, created_at FROM users WHERE id = ?");
     $stmt->execute([$uid]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -66,7 +69,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $full_name = trim($body['full_name'] ?? '');
         $email     = trim($body['email']     ?? '');
         $phone     = trim($body['phone']     ?? '');
-        $address   = trim($body['address']   ?? '');
         $bio       = trim($body['bio']       ?? '');
 
         if (!$full_name || !$email) { http_response_code(400); echo json_encode(['error' => 'Name and email are required']); exit; }
@@ -77,8 +79,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $stmt->execute([$email, $uid]);
         if ($stmt->fetch()) { http_response_code(409); echo json_encode(['error' => 'Email already in use']); exit; }
 
-        $stmt = $db->prepare("UPDATE users SET full_name=?, email=?, phone=?, address=?, bio=?, updated_at=NOW() WHERE id=?");
-        $stmt->execute([$full_name, $email, $phone, $address, $bio, $uid]);
+        $stmt = $db->prepare("UPDATE users SET full_name=?, email=?, phone=?, bio=?, updated_at=NOW() WHERE id=?");
+        $stmt->execute([$full_name, $email, $phone, $bio, $uid]);
 
         $_SESSION['full_name'] = $full_name;
         echo json_encode(['success' => true, 'full_name' => $full_name]);

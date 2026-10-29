@@ -59,7 +59,6 @@ export default function ProfilePage() {
         full_name: d.user.full_name,
         email:     d.user.email,
         phone:     d.user.phone    ?? '',
-        address:   d.user.address  ?? '',
         bio:       d.user.bio      ?? '',
       })
     }).catch(() => {})
@@ -189,7 +188,6 @@ export default function ProfilePage() {
                     <Field label="Full name"  value={form.full_name ?? ''} onChange={v => setForm(f => ({ ...f, full_name: v }))} />
                     <Field label="Email"      value={form.email     ?? ''} onChange={v => setForm(f => ({ ...f, email: v }))}     type="email" />
                     <Field label="Phone"      value={form.phone     ?? ''} onChange={v => setForm(f => ({ ...f, phone: v }))}     placeholder="+250 7XX XXX XXX" />
-                    <Field label="Address"    value={form.address   ?? ''} onChange={v => setForm(f => ({ ...f, address: v }))}   placeholder="City, Country" />
                   </div>
                   <div className="mt-4">
                     <Field label="About me" value={form.bio ?? ''} onChange={v => setForm(f => ({ ...f, bio: v }))} placeholder="Tell us about yourself…" textarea />
@@ -211,7 +209,7 @@ export default function ProfilePage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => u && setForm({ full_name: u.full_name, email: u.email, phone: u.phone ?? '', address: u.address ?? '', bio: u.bio ?? '' })}
+                    onClick={() => u && setForm({ full_name: u.full_name, email: u.email, phone: u.phone ?? '', bio: u.bio ?? '' })}
                     className="text-gray-400 hover:text-gray-700 text-sm font-medium transition-colors"
                   >
                     Reset

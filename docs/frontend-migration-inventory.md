@@ -44,7 +44,7 @@ Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY
 | `checkout.php` | Course + service + product order creation | `/checkout/:id` (course), `/checkout/products` (products), `/service-pay/:id` (service) | MIGRATED — every branch recomputes totals server-side; legacy page retained for rollback |
 | `course-access.php` | Enrolled-access gate redirector | superseded by `/learn/:courseId` + enrollment status | LEGACY — keep PHP |
 | `preview-course.php` | 1-byte stub | — | DEAD FILE |
-| `track.php`, `track-analytics.php`, `setup-analytics.php`, `setup-site-analytics.php` | Analytics pixel + one-time setup | internal | UTILITY / BACKEND ONLY |
+| `track.php`, `track-analytics.php`, `setup-analytics.php`, `setup-site-analytics.php` | Analytics pixel + one-time setup | `api/public/track.php` (SPA beacon) → `/admin/analytics` Website traffic tab | MIGRATED — legacy writers stay internal |
 
 ## 3. Student portal (`backend/student/`)
 
@@ -58,7 +58,7 @@ Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY
 | `certificates.php` / `-pro`, `certificate-view/download/verify.php` | Certificates (Step 29 rewrite) | `/certificates`; view/download/verify remain PHP (session-auth, cert-number URLs) | MIGRATED (hybrid approved — PHP files are document renderers, keep) |
 | `profile.php` / `-pro` | Profile | `/profile` | MIGRATED |
 | `chat.php` | Student chat | `/chat` | MIGRATED |
-| `resources.php`, `service-resources.php`, `share-resource.php`, `shared-resources.php`, `view-resource.php` | Course/service resources | `/resources` (`api/student/resources.php`) | MIGRATED (share/view helpers stay PHP) |
+| `resources.php`, `service-resources.php`, `share-resource.php`, `shared-resources.php`, `view-resource.php` | Course/service resources | `/resources` (`api/student/resources.php`) + per-request files on `/my-services` (`api/student/service-resources.php`) | MIGRATED — admin-delivered documents/videos/links and service deliverables |
 | `zoom-classes.php` | Zoom classes | `/zoom-classes` | MIGRATED |
 | `submit_quiz.php` (legacy `ajax/`) | Server-scored quiz submission | `/learn/:courseId` (`QuizPanel` → `api/student/quiz.php`) | MIGRATED (§4.7) |
 | `get-lesson-content.php` | Lesson content (old `user_lesson_progress` schema) | — | LEGACY (§6) |
@@ -101,7 +101,7 @@ The original work queue is empty. Each entry keeps its final state plus any deli
 
 All 22 admin and 7 manager React routes map to legacy `admin/` + `manager/` pages (dashboard, orders, courses + builder, students, categories, analytics, settings, publications, team, banners, services, messages, service-requests, managers, enrollments, products, videos, resources, zoom, service-payments, chat; manager: dashboard, orders, students, enrollments, analytics, chat, settings). Classification of remaining admin PHP:
 
-- **BACKEND ONLY** (keep): `api/admin/*` (23 JSON endpoints), `get-course-students.php`, `get-lesson-content.php`, `course-completion-handler.php`, `share-admin-resource.php`, `share-document.php`, `share-resources.php` (privileged share endpoints — see §7 review list).
+- **BACKEND ONLY** (keep): `api/admin/*` (25 JSON endpoints), `get-course-students.php`, `get-lesson-content.php`, `course-completion-handler.php`, `share-admin-resource.php`, `share-resources.php` (privileged share endpoints, superseded by `api/admin/resources.php` and `api/admin/service-resources.php`). `share-document.php` is retired: its `shared_documents` table does not exist and the file is corrupted.
 - **LEGACY UI, superseded** (keep for rollback; do not link): `dashboard`, `orders`, `courses`, `course-add/edit`, `course-builder*`, `course-content*`, `course-progress-dashboard`, `students`, `enrollments`, `analytics`, `site-analytics`, `settings`, `publications`, `team`, `banners`, `services`, `service-add/edit`, `contact-messages`, `service-requests`, `service-payments`, `managers`, `products`, `product-orders`, `videos`, `resources`, `manage-resources`, `zoom-scheduler`, `chat`, `categories`, `index`, `login`, `includes/sidebar`.
 - **UTILITY**: `check-permissions.php`, `debug.php`, `simple-content-extractor.php`.
 - **Service authoring (Step 52)**: `AdminServicesPage` now creates and edits services in-app through `api/admin/services.php` (validated POST, single-record GET, permission `manage_services` for managers). `admin/service-add.php` / `admin/service-edit.php` stay as rollback only — nothing in React links to them.
@@ -120,14 +120,14 @@ All 22 admin and 7 manager React routes map to legacy `admin/` + `manager/` page
 | CRITICAL | Unauthenticated admin reset scripts w/ hardcoded creds | `create-admin.php`, `reset-admin.php` (root + backend) | **FIXED** — all four copies deleted; the remaining maintenance/`test-*`/`setup-*`/`fix_*` scripts are refused over HTTP by a `FilesMatch` deny in both `.htaccess` files (verified 403). ⚠ Production may still hold copies — check the deployed tree |
 | HIGH | Checkout trusts client `total_amount` | `backend/checkout.php` | **FIXED** — all three branches recompute from DB prices; the posted total is ignored |
 | HIGH | `ALTER TABLE` executed per checkout request | `backend/checkout.php` | **FIXED** — replaced by a `SHOW COLUMNS` guard + `backend/migrations/001_checkout_enrollment_columns.sql` |
-| HIGH | No CSRF on login/register/checkout | `login.php`, `register.php`, `checkout.php` | **FIXED (Stage 9)** — the origin guard now runs inside `cors()` for every POST/PUT/PATCH/DELETE in the JSON API, on top of SameSite=Lax; login/register/enrolment keep their explicit guard too. Per-session tokens remain a possible follow-up for clients that strip `Origin` |
+| HIGH | No CSRF on login/register/checkout | `login.php`, `register.php`, `checkout.php` | **FIXED** — Stage 9 added the origin guard inside `cors()`; the 2026-10-29 pass added per-session synchronizer tokens on top. Every mutating `api/` endpoint is enforced in `cors()` and again by script path in `includes/session.php`; `api/auth/csrf.php` issues the token, login/register rotate it, logout destroys the session. The SPA attaches it in the fetch interceptor (with one retry on rotation); legacy auth/checkout/payment/contact/request pages render `_csrf` and load `assets/js/csrf.js` for their existing fetch/XHR calls. Legacy `backend/admin/*.php` screens remain cookie-only (documented follow-up) |
 | MEDIUM | CORS origin hardcoded `localhost:5177` | 47 files under `backend/api/` | **FIXED** — all 49 API entry points call `cors()` from `backend/config/cors.php`; the allowlist comes from `GIRA_ALLOWED_ORIGINS` (comma-separated), defaulting to the two loopback dev origins. Unlisted origins get no `Access-Control-Allow-Origin`; credentials are only granted to listed origins; `cors()` answers preflight itself with 204 |
 | HIGH | SPA unreachable on any host but the dev server | 54 hardcoded `/gira-institute/backend` literals across 45 frontend files; no SPA fallback | **FIXED** — `src/api/config.ts` holds `BACKEND_ROOT`/`API_ROOT` (default `/backend`, domain-root profile), overridable with `VITE_BASE`/`VITE_BACKEND_BASE` at build time; `frontend/public/.htaccess` ships into `dist/` with the deep-link fallback, the maintenance-script denials, `Options -Indexes`, and SPA-first routing for bare `/admin`, `/student`, `/manager` (§9) |
 | MEDIUM | `checkPermission()` grants managers all permissions | `includes/session.php` | **PARTIAL** — new JSON APIs enforce `hasPermission()` from `includes/manager_permissions.php` (e.g. `api/admin/services.php` requires `manage_services`); legacy `checkPermission()` still permissive |
 | MEDIUM | `logout.php` incomplete invalidation | `logout.php`, `backend/logout.php` | **FIXED (Stage 8)** — `api/auth/logout.php` does `session_unset()` + `session_destroy()` and deletes the cookie; both legacy copies clear the session and its cookie too |
 | LOW | `/gira/` hardcoded redirect | `api/submit-request.php` | **FIXED** — returns the SPA route `/service-pay/:id` |
 | LOW | Production `services.title` schema drift | `api/search.php` (prod error_log) | **FIXED (Stage 9)** — selects `name AS title` / `base_price AS price`, wrapped in try/catch |
-| REVIEW | Resource share endpoints | `share-*.php` family | **OPEN** — confirm authz before React exposure (React does not link to them; legacy-only) |
+| REVIEW | Resource share endpoints | `share-*.php` family | **CLOSED 2026-10-29** — React uses the new JSON APIs (`api/admin/resources.php`, `api/admin/service-resources.php`), which enforce `apiRequireRole(['admin'])`, validate the student/request relationship and store uploads through the shared allowlist helper. The legacy `share-*.php` screens remain rollback-only. |
 
 ## 8. Utilities / scripts (must not become routes)
 

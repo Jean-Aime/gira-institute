@@ -1,8 +1,11 @@
 <?php
-session_start();
+require_once __DIR__ . '/includes/session.php';
 require_once __DIR__ . '/config/database.php';
 
 $error = '';
+
+// A login is a session change: only a form rendered by this session may post it.
+gira_csrf_require(true);
 
 if ($_POST) {
     $email = $_POST['email'] ?? '';
@@ -24,6 +27,9 @@ if ($_POST) {
             $_SESSION['email'] = $user['email'];
             $_SESSION['full_name'] = $user['full_name'];
             $_SESSION['role'] = $user['role'] ?? 'student';
+
+            // New privilege level, new token (matches api/auth/login.php).
+            gira_csrf_rotate();
             
             // Redirect based on role
             if ($user['role'] === 'admin') {
@@ -302,7 +308,7 @@ if ($_POST) {
             <div class="form-section">
                 <h2 style="font-size: 1.5rem; font-weight: 700; color: #1e293b; margin-bottom: 2rem; text-align: center;">Welcome Back</h2>
                 
-                <form method="POST">
+                <form method="POST"><?php echo gira_csrf_field(); ?>
                     <div class="form-group">
                         <label class="form-label" for="email">
                             <i class="fas fa-envelope" style="margin-right: 0.5rem; color: #3b82f6;"></i>

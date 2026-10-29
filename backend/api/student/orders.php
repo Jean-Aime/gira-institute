@@ -12,13 +12,43 @@ require_once __DIR__ . '/../../includes/session.php';
 
 header('Content-Type: application/json');
 require_once __DIR__ . '/../../config/cors.php';
-cors('GET, OPTIONS');
+cors('GET, POST, OPTIONS');
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 if (!isLoggedIn()) { http_response_code(401); echo json_encode(['error' => 'Unauthenticated']); exit; }
 
 $uid    = getUserId();
 $db     = (new Database())->getConnection();
+
+/* ── POST: cancel a pending, unpaid order ─────────────────────────────────
+ * Used to live in backend/student/cancel-order.php outside the API tree. The
+ * rule is unchanged: the order must belong to this student, still be pending
+ * and unpaid. A paid order goes through support, never a self-serve cancel. */
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $body = json_decode(file_get_contents('php://input'), true) ?? [];
+    $id   = (int) ($body['order_id'] ?? $body['id'] ?? 0);
+
+    if ($id <= 0) {
+        http_response_code(422);
+        echo json_encode(['success' => false, 'message' => 'Order ID is required']);
+        exit;
+    }
+
+    $stmt = $db->prepare(
+        "UPDATE orders SET status = 'cancelled', updated_at = NOW()
+         WHERE id = ? AND user_id = ? AND status = 'pending' AND payment_status != 'paid'"
+    );
+    $stmt->execute([$id, $uid]);
+
+    if ($stmt->rowCount() === 0) {
+        http_response_code(409);
+        echo json_encode(['success' => false, 'message' => 'Order not found or cannot be cancelled']);
+        exit;
+    }
+
+    echo json_encode(['success' => true, 'message' => 'Order cancelled successfully']);
+    exit;
+}
 $status = trim($_GET['status'] ?? '');
 $page   = max(1, (int)($_GET['page'] ?? 1));
 $limit  = 10;

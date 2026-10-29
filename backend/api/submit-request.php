@@ -1,8 +1,12 @@
 <?php
-session_start();
+require_once __DIR__ . '/../includes/session.php';
 require_once '../config/database.php';
 
 header('Content-Type: application/json');
+
+// Creates a service request and an order — same-origin submissions only.
+require_once __DIR__ . '/../includes/origin-guard.php';
+reject_untrusted_origin();
 
 if (!isset($_SESSION['user_id'])) {
     echo json_encode(['success' => false, 'message' => 'Please login to submit a request.']);
@@ -13,10 +17,6 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo json_encode(['success' => false, 'message' => 'Invalid request method.']);
     exit();
 }
-
-// Creates a service request and an order — same-origin submissions only.
-require_once __DIR__ . '/../includes/origin-guard.php';
-reject_untrusted_origin();
 
 $database = new Database();
 $conn = $database->getConnection();

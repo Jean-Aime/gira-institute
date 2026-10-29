@@ -385,6 +385,7 @@ try {
         .actions-cell .btn { padding: 0.25rem 0.4rem; font-size: 0.7rem; }
     }
     </style>
+<?php include __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="header">

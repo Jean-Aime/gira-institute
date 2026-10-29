@@ -40,6 +40,8 @@ if (!isset($fontAwesomeIncluded)) {
 }
 ?>
 
+<?php include __DIR__ . '/csrf-assets.php'; ?>
+
 <!-- Top Header -->
 <div class="top-header">
     <div class="container">

@@ -98,10 +98,44 @@ if (!function_exists('gira_origin_is_trusted')) {
     }
 }
 
+if (!function_exists('reject_untrusted_origin')) {
+    /**
+     * End the request with 403 when the Origin is not trusted.
+     *
+     * cors() already answers JSON for state-changing API calls, but legacy HTML
+     * pages (checkout.php, service-payment.php) do not go through cors(), so
+     * they include includes/origin-guard.php and call this directly. They pass
+     * 'text/html' so a blocked browser POST gets a readable page, not raw JSON.
+     */
+    function reject_untrusted_origin(string $contentType = 'application/json'): void
+    {
+        if (gira_origin_is_trusted()) {
+            return;
+        }
+
+        http_response_code(403);
+
+        if (stripos($contentType, 'text/html') !== false) {
+            header('Content-Type: text/html; charset=utf-8');
+            echo '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+               . '<title>Request blocked</title></head>'
+               . '<body style="font-family:system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1.5rem;line-height:1.6">'
+               . '<h1>Request blocked</h1>'
+               . '<p>This request came from another site. Go back, reload the page and try again.</p>'
+               . '</body></html>';
+            exit;
+        }
+
+        header('Content-Type: application/json');
+        echo json_encode(['success' => false, 'error' => 'Cross-origin request blocked.']);
+        exit;
+    }
+}
+
 if (!function_exists('cors')) {
     function cors(
         string $methods = 'GET, POST, OPTIONS',
-        string $headers = 'Content-Type, X-Requested-With, Accept'
+        string $headers = 'Content-Type, X-Requested-With, Accept, X-CSRF-Token'
     ): void {
         $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 
@@ -135,13 +169,20 @@ if (!function_exists('cors')) {
         // allowlisted dev origins pass. This is the site-wide CSRF defence on
         // top of SameSite=Lax cookies.
         $method = strtoupper($_SERVER['REQUEST_METHOD'] ?? 'GET');
-        if (in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)
-            && !gira_origin_is_trusted()
-        ) {
+        if (!in_array($method, ['POST', 'PUT', 'PATCH', 'DELETE'], true)) {
+            return;
+        }
+
+        if (!gira_origin_is_trusted()) {
             http_response_code(403);
             header('Content-Type: application/json');
             echo json_encode(['success' => false, 'error' => 'Cross-origin request blocked.']);
             exit;
         }
+
+        // Second layer: the request must carry this session's token. A foreign
+        // page cannot read it, so even a forged same-origin-looking POST fails.
+        require_once __DIR__ . '/../includes/session.php';
+        gira_csrf_require();
     }
 }

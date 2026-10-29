@@ -1,4 +1,5 @@
 import { API_ROOT } from './config'
+import { resetCsrfToken, setCsrfToken } from './client'
 import type { User } from '@/types/User'
 
 const BASE = `${API_ROOT}/auth`
@@ -12,6 +13,8 @@ export async function apiLogin(email: string, password: string): Promise<User> {
   })
   const data = await res.json()
   if (!data.success) throw new Error(data.message)
+  // The server rotates the token on login; keep the cached one in step.
+  if (typeof data.csrf_token === 'string') setCsrfToken(data.csrf_token)
   return data.user
 }
 
@@ -29,6 +32,7 @@ export async function apiRegister(
   })
   const data = await res.json()
   if (!data.success) throw new Error(data.message)
+  if (typeof data.csrf_token === 'string') setCsrfToken(data.csrf_token)
   return data.user
 }
 
@@ -39,8 +43,13 @@ export async function apiMe(): Promise<User | null> {
 }
 
 export async function apiLogout(): Promise<void> {
-  await fetch(`${BASE}/logout.php`, {
-    method: 'POST',
-    credentials: 'include',
-  })
+  try {
+    await fetch(`${BASE}/logout.php`, {
+      method: 'POST',
+      credentials: 'include',
+    })
+  } finally {
+    // The session is gone either way; never reuse its token.
+    resetCsrfToken()
+  }
 }

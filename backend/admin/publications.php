@@ -347,6 +347,7 @@ try {
         .modal-body { padding: 1rem; }
     }
     </style>
+<?php include __DIR__ . '/../includes/csrf-assets.php'; ?>
 </head>
 <body>
     <div class="header">

@@ -66,8 +66,13 @@ $_SESSION['email']     = $user['email'];
 $_SESSION['full_name'] = $user['full_name'];
 $_SESSION['role']      = $user['role'] ?? 'student';
 
+// New privilege level, new token: a token obtained while signed out must not
+// keep working once this session is authenticated.
+$csrf_token = gira_csrf_rotate();
+
 echo json_encode([
     'success' => true,
+    'csrf_token' => $csrf_token,
     'user' => [
         'id'        => (int)$user['id'],
         'full_name' => $user['full_name'],

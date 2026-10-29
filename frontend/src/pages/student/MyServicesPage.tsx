@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { API_ROOT, BACKEND_ROOT } from '@/api/config'
 import { fetchMyServices, cancelServiceRequest, type ServiceRequest, type MyServicesData } from '@/api/student'
 
 const STATUS_TABS = [
@@ -69,6 +70,110 @@ function ProgressStepper({ status }: { status: string }) {
   )
 }
 
+interface ServiceFile {
+  id: number
+  title: string
+  description: string | null
+  file_path: string | null
+  file_type: string | null
+  shared_by_name: string | null
+  shared_by_role: 'admin' | 'student'
+  created_at: string
+}
+
+/** Files exchanged on one request — loaded on first open, not for every card. */
+function ServiceFiles({ requestId, canUpload }: { requestId: number; canUpload: boolean }) {
+  const [open,    setOpen]    = useState(false)
+  const [files,   setFiles]   = useState<ServiceFile[]>([])
+  const [loaded,  setLoaded]  = useState(false)
+  const [busy,    setBusy]    = useState(false)
+  const [title,   setTitle]   = useState('')
+  const [error,   setError]   = useState('')
+  const fileRef               = useRef<HTMLInputElement>(null)
+
+  const load = () => {
+    fetch(`${API_ROOT}/student/service-resources.php?request_id=${requestId}`, { credentials: 'include' })
+      .then(r => r.json())
+      .then(d => setFiles(d.resources ?? []))
+      .catch(() => setFiles([]))
+      .finally(() => setLoaded(true))
+  }
+
+  const toggle = () => {
+    setOpen(v => !v)
+    if (!loaded) load()
+  }
+
+  const upload = async () => {
+    const file = fileRef.current?.files?.[0]
+    if (!title.trim() || !file) { setError('A title and a file are required'); return }
+    setBusy(true); setError('')
+    try {
+      const fd = new FormData()
+      fd.append('service_request_id', String(requestId))
+      fd.append('title', title.trim())
+      fd.append('file', file)
+      const res = await fetch(`${API_ROOT}/student/service-resources.php`, { method: 'POST', credentials: 'include', body: fd })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error ?? 'Upload failed')
+      setTitle(''); if (fileRef.current) fileRef.current.value = ''
+      load()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Upload failed')
+    } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="mt-4 pt-4 border-t border-gray-100">
+      <button onClick={toggle} className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-gray-400 hover:text-gray-700 transition-colors">
+        📎 {open ? 'Hide files' : 'Files'}{loaded && files.length > 0 ? ` (${files.length})` : ''}
+      </button>
+
+      {open && (
+        <div className="mt-3 space-y-2">
+          {!loaded ? (
+            <p className="text-xs text-gray-300">Loading…</p>
+          ) : files.length === 0 ? (
+            <p className="text-xs text-gray-400">No files on this request yet.</p>
+          ) : (
+            files.map(f => (
+              <div key={f.id} className="flex items-center justify-between gap-3 bg-gray-50 rounded-xl px-3 py-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold text-gray-700 truncate">{f.title}</p>
+                  <p className="text-[10px] text-gray-400">
+                    {f.shared_by_role === 'admin' ? 'From GIRA' : 'From you'} · {new Date(f.created_at).toLocaleDateString()}
+                  </p>
+                </div>
+                {f.file_path && (
+                  <a href={`${BACKEND_ROOT}/${f.file_path}`} target="_blank" rel="noreferrer"
+                    className="shrink-0 text-[10px] font-bold bg-gray-900 text-white px-3 py-1.5 rounded-lg hover:bg-gray-700 transition-colors">
+                    Open
+                  </a>
+                )}
+              </div>
+            ))
+          )}
+
+          {canUpload && (
+            <div className="bg-gray-50 rounded-xl p-3 space-y-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Attach a file</p>
+              <input value={title} onChange={e => setTitle(e.target.value)} placeholder="File title"
+                className="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:border-gray-900" />
+              <input ref={fileRef} type="file"
+                className="w-full text-gray-500 text-xs file:mr-2 file:bg-white file:border file:border-gray-200 file:text-gray-600 file:px-2.5 file:py-1.5 file:rounded-lg file:text-[11px]" />
+              {error && <p className="text-red-500 text-[10px]">{error}</p>}
+              <button onClick={upload} disabled={busy}
+                className="w-full bg-gray-900 hover:bg-gray-700 disabled:opacity-50 text-white text-[11px] font-bold py-2 rounded-lg transition-colors">
+                {busy ? 'Uploading…' : 'Upload'}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
+}
+
 function RequestCard({ req, onCancel, cancelling }: {
   req: ServiceRequest
   onCancel: (id: number) => void
@@ -124,6 +229,8 @@ function RequestCard({ req, onCancel, cancelling }: {
         )}
 
         <ProgressStepper status={req.status} />
+
+        <ServiceFiles requestId={req.id} canUpload={['assigned', 'in_progress', 'completed'].includes(req.status)} />
 
         {req.requirements && (
           <button
