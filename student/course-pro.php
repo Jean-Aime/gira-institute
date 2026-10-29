@@ -20,7 +20,7 @@ $course_id = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 $query = "SELECT e.*, c.title, c.description, c.image_url, c.duration, c.price 
           FROM enrollments e 
           JOIN courses c ON e.course_id = c.id 
-          WHERE e.user_id = ? AND e.course_id = ? AND e.status = 'active'";
+          WHERE e.user_id = ? AND e.course_id = ? AND e.status IN ('active', 'completed')";
 $stmt = $conn->prepare($query);
 $stmt->execute([$_SESSION['user_id'], $course_id]);
 $enrollment = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -35,7 +35,7 @@ $query = "SELECT cc.*,
           (SELECT COUNT(*) FROM course_lessons cl WHERE cl.chapter_id = cc.id) as lesson_count,
           (SELECT COUNT(*) FROM user_section_progress usp 
            JOIN course_lessons cl ON usp.section_id = cl.id 
-           WHERE cl.chapter_id = cc.id AND usp.user_id = ?) as completed_lessons
+           WHERE cl.chapter_id = cc.id AND usp.user_id = ? AND usp.is_completed = 1) as completed_lessons
           FROM course_chapters cc 
           WHERE cc.course_id = ? 
           ORDER BY cc.display_order, cc.chapter_number";
@@ -49,7 +49,7 @@ $current_lesson = null;
 
 if ($current_lesson_id) {
     $query = "SELECT cl.*, cc.title as chapter_title, cc.id as chapter_id,
-              (SELECT COUNT(*) FROM user_section_progress WHERE section_id = cl.id AND user_id = ?) as is_completed
+              (SELECT COUNT(*) FROM user_section_progress WHERE section_id = cl.id AND user_id = ? AND is_completed = 1) as is_completed
               FROM course_lessons cl 
               JOIN course_chapters cc ON cl.chapter_id = cc.id 
               WHERE cl.id = ? AND cc.course_id = ?";
@@ -65,8 +65,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['complete_lesson']) &&
     }
     
     // Mark lesson as completed
-    $query = "INSERT IGNORE INTO user_section_progress (user_id, course_id, section_id, completed_at) 
-              VALUES (?, ?, ?, NOW())";
+    $query = "INSERT INTO user_section_progress (user_id, course_id, section_id, section_type, is_completed, completed_at) 
+              VALUES (?, ?, ?, 'chapter', 1, NOW())
+              ON DUPLICATE KEY UPDATE is_completed = 1, completed_at = NOW()";
     $stmt = $conn->prepare($query);
     $stmt->execute([$_SESSION['user_id'], $course_id, $current_lesson_id]);
     
@@ -81,7 +82,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['complete_lesson']) &&
     $query = "SELECT COUNT(*) as completed_lessons FROM user_section_progress usp
               JOIN course_lessons cl ON usp.section_id = cl.id
               JOIN course_chapters cc ON cl.chapter_id = cc.id
-              WHERE usp.user_id = ? AND cc.course_id = ?";
+              WHERE usp.user_id = ? AND cc.course_id = ? AND usp.is_completed = 1";
     $stmt = $conn->prepare($query);
     $stmt->execute([$_SESSION['user_id'], $course_id]);
     $completed_lessons = $stmt->fetch(PDO::FETCH_ASSOC)['completed_lessons'];
@@ -101,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['complete_lesson']) &&
 $chapter_lessons = [];
 if ($current_lesson && $current_lesson['chapter_id']) {
     $query = "SELECT cl.*, 
-              (SELECT COUNT(*) FROM user_section_progress WHERE section_id = cl.id AND user_id = ?) as is_completed
+              (SELECT COUNT(*) FROM user_section_progress WHERE section_id = cl.id AND user_id = ? AND is_completed = 1) as is_completed
               FROM course_lessons cl 
               WHERE cl.chapter_id = ? 
               ORDER BY cl.id";
@@ -168,7 +169,7 @@ if ($current_lesson && $current_lesson['chapter_id']) {
                     <?php
                     // Get lessons for this chapter
                     $query = "SELECT cl.*, 
-                              (SELECT COUNT(*) FROM user_section_progress WHERE section_id = cl.id AND user_id = ?) as is_completed
+                              (SELECT COUNT(*) FROM user_section_progress WHERE section_id = cl.id AND user_id = ? AND is_completed = 1) as is_completed
                               FROM course_lessons cl 
                               WHERE cl.chapter_id = ? 
                               ORDER BY cl.id";

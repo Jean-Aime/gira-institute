@@ -51,7 +51,7 @@ Status legend: **MIGRATED** · **PARTIAL** · **NOT MIGRATED** · **BACKEND ONLY
 | Legacy PHP | Purpose | React route | Status |
 |---|---|---|---|
 | `dashboard.php` / `dashboard-pro.php` | Student dashboard | `/dashboard` | MIGRATED |
-| `my-courses.php` / `-pro`, `course.php`/`course-pro`/`course-viewer`/`course-reader`/`pdf-course`/`simple-course`/`structured-course`/`course-learning-auto`/`course-learning-advanced` | Course learning variants (two progress schemas, §6) | `/learn/:courseId` (`CoursePlayerPage` → `api/student/course-player.php`, `user_section_progress`, quizzes via `api/student/quiz.php`) | MIGRATED (player); legacy variants remain for rollback — **do not delete** without approved schema consolidation |
+| `my-courses.php` / `-pro`, `course.php`/`course-pro`/`course-viewer`/`course-reader`/`pdf-course`/`simple-course`/`structured-course`/`course-learning-auto`/`course-learning-advanced` | Course learning variants (two progress schemas, §6) | `/learn/:courseId` (`CoursePlayerPage` → `api/student/course-player.php`, `user_section_progress`, quizzes via `api/student/quiz.php`) | MIGRATED (player); legacy variants remain for rollback — **do not delete** without approved schema consolidation. `course-viewer.php` and `course-learning-advanced.php` are now retired redirects to `course-pro.php` (see §6) |
 | `my-services.php` / `-pro` | My service requests | `/my-services` | MIGRATED — Pay action routes to `/service-pay/:id` (§4.5) |
 | `orders.php` / `-pro`, `cancel-order.php` | Orders + cancel | `/orders` | MIGRATED — cancel button for pending orders (§4.6, JSON residue noted) |
 | `invoice.php` | Order invoice | `/invoice/:id` | MIGRATED |
@@ -110,7 +110,7 @@ All 22 admin and 7 manager React routes map to legacy `admin/` + `manager/` page
 ## 6. Course-progress schemas (documented, unchanged)
 
 - `user_section_progress` + `course_subheaders` — **active path** (React player via `api/student/course-player.php`; also legacy `course-learning.php`, `course-learning-pro.php`, certificates/my-courses "-pro" pages).
-- `user_lesson_progress` + `user_chapter_progress` — legacy path (`student/course-learning-advanced.php`, `student/get-lesson-content.php`).
+- `user_lesson_progress` + `user_chapter_progress` + `user_module_progress` — **do not exist on any installed database**. The two screens written against them (`student/course-learning-advanced.php`, `student/course-viewer.php`, plus the `backend/student/` mirrors) fataled on every open and were linked from nowhere, so on 2026-10-29 they were **retired as redirects to `course-pro.php`** rather than given a third progress model. `student/get-lesson-content.php` is the last file still naming the retired tables and is unreachable (no caller).
 - **Decision: no merge without a separately approved migration plan.** React uses only the section-progress path.
 
 ## 7. Security review queue (verification from context-recovery audit)
