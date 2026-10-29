@@ -80,7 +80,7 @@ if ($isAdmin || hasPermission('manage_banners')) {
 // Publications - if has permission
 if ($isAdmin || hasPermission('manage_publications')) {
     try {
-        $query = "SELECT COUNT(*) as count FROM publications WHERE is_active = 1";
+        $query = "SELECT COUNT(*) as count FROM publications WHERE is_published = 1";
         $stmt = $conn->prepare($query);
         $stmt->execute();
         $stats['publications'] = $stmt->fetch(PDO::FETCH_ASSOC)['count'];

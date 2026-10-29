@@ -50,15 +50,10 @@ if ($_SERVER['REQUEST_METHOD'] == 'POST') {
         $video_url = $_POST['video_url'] ?? '';
         $duration = $_POST['duration'] ?? 0;
         
-        // Get next lesson number
-        $query = "SELECT MAX(lesson_number) as max_num FROM course_lessons WHERE chapter_id = ?";
+        // Lesson order is the row id: the schema has no lesson_number column.
+        $query = "INSERT INTO course_lessons (chapter_id, title, content, video_url, duration, created_at) VALUES (?, ?, ?, ?, ?, NOW())";
         $stmt = $conn->prepare($query);
-        $stmt->execute([$chapter_id]);
-        $max_num = $stmt->fetch(PDO::FETCH_ASSOC)['max_num'] ?? 0;
-        
-        $query = "INSERT INTO course_lessons (chapter_id, lesson_number, title, content, video_url, duration, created_at) VALUES (?, ?, ?, ?, ?, ?, NOW())";
-        $stmt = $conn->prepare($query);
-        $stmt->execute([$chapter_id, $max_num + 1, $title, $content, $video_url, $duration]);
+        $stmt->execute([$chapter_id, $title, $content, $video_url, $duration]);
         
         // Update chapter lesson count
         $query = "UPDATE course_chapters SET lesson_count = (SELECT COUNT(*) FROM course_lessons WHERE chapter_id = ?) WHERE id = ?";
@@ -77,7 +72,7 @@ $chapters = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $lessons = [];
 foreach ($chapters as $chapter) {
-    $query = "SELECT * FROM course_lessons WHERE chapter_id = ? ORDER BY lesson_number";
+    $query = "SELECT * FROM course_lessons WHERE chapter_id = ? ORDER BY id";
     $stmt = $conn->prepare($query);
     $stmt->execute([$chapter['id']]);
     $lessons[$chapter['id']] = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -130,9 +125,9 @@ foreach ($chapters as $chapter) {
                             <?php echo $chapter['lesson_count']; ?> lessons
                         </div>
                         <?php if (isset($lessons[$chapter['id']])): ?>
-                        <?php foreach ($lessons[$chapter['id']] as $lesson): ?>
+                        <?php foreach ($lessons[$chapter['id']] as $lessonIndex => $lesson): ?>
                         <div class="lesson-item">
-                            <?php echo $lesson['lesson_number']; ?>. <?php echo htmlspecialchars($lesson['title']); ?>
+                            <?php echo $lessonIndex + 1; ?>. <?php echo htmlspecialchars($lesson['title']); ?>
                             <?php if ($lesson['duration']): ?>
                             <span style="color: #666;">(<?php echo $lesson['duration']; ?>min)</span>
                             <?php endif; ?>

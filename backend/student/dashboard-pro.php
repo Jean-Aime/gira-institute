@@ -55,9 +55,9 @@ try {
               JOIN enrollments e ON c.id = e.course_id 
               JOIN zoom_class_students zcs ON zc.id = zcs.class_id
               WHERE e.user_id = ? AND zcs.student_id = ? 
-              AND zc.class_date >= NOW() 
-              AND zc.class_date <= DATE_ADD(NOW(), INTERVAL 7 DAY)
-              ORDER BY zc.class_date ASC LIMIT 3";
+              AND zc.scheduled_datetime >= NOW() 
+              AND zc.scheduled_datetime <= DATE_ADD(NOW(), INTERVAL 7 DAY)
+              ORDER BY zc.scheduled_datetime ASC LIMIT 3";
     $stmt = $conn->prepare($query);
     $stmt->execute([$_SESSION['user_id'], $_SESSION['user_id']]);
     $upcoming_zoom_classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -235,10 +235,10 @@ try {
                 <div class="zoom-classes-grid">
                     <?php foreach ($upcoming_zoom_classes as $class): ?>
                     <?php
-                    $scheduled = new DateTime($class['class_date']);
+                    $scheduled = new DateTime($class['scheduled_datetime']);
                     $now = new DateTime();
                     $time_diff = $scheduled->getTimestamp() - $now->getTimestamp();
-                    $is_live = $time_diff <= 0 && $time_diff >= -($class['duration'] * 60);
+                    $is_live = $time_diff <= 0 && $time_diff >= -($class['duration_minutes'] * 60);
                     $is_soon = $time_diff > 0 && $time_diff <= 3600; // Within 1 hour
                     ?>
                     <div class="zoom-class-card <?php echo $is_live ? 'live' : ($is_soon ? 'soon' : ''); ?>">
@@ -261,7 +261,7 @@ try {
                             </div>
                             <div class="class-duration">
                                 <i class="icon">⏱️</i>
-                                <?php echo $class['duration']; ?> minutes
+                                <?php echo $class['duration_minutes']; ?> minutes
                             </div>
                         </div>
                         <a href="<?php echo htmlspecialchars($class['zoom_link']); ?>" target="_blank" class="btn class-join-btn <?php echo $is_live ? 'live' : ''; ?>">

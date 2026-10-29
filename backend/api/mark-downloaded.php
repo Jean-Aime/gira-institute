@@ -1,23 +1,24 @@
 <?php
-require_once __DIR__ . '/../includes/session.php';
-require_once '../config/database.php';
+/**
+ * Retired: download tracking for `shared_documents`.
+ *
+ * That table does not exist on any installed database — the document-sharing
+ * feature it belonged to was replaced by course/service resources
+ * (`api/student/resources.php`, `api/admin/resources.php`). Nothing in the SPA
+ * or the legacy pages calls this endpoint, so it only ever produced a 500 when
+ * something old tried it.
+ *
+ * `share-document.php` already answers the same question; this stub keeps the
+ * URL honest rather than deleting it and leaving a 404 behind.
+ */
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_SESSION['user_id'])) {
-    $input = json_decode(file_get_contents('php://input'), true);
-    $doc_id = $input['doc_id'] ?? null;
-    
-    if ($doc_id) {
-        $database = new Database();
-        $db = $database->getConnection();
-        
-        $stmt = $db->prepare("
-            UPDATE shared_documents 
-            SET is_downloaded = 1, downloaded_at = NOW() 
-            WHERE id = ? AND student_id = ?
-        ");
-        $stmt->execute([$doc_id, $_SESSION['user_id']]);
-        
-        echo json_encode(['success' => true]);
-    }
-}
-?>
+require_once __DIR__ . '/../includes/session.php';
+
+header('Content-Type: application/json');
+
+http_response_code(410);
+echo json_encode([
+    'success' => false,
+    'error'   => 'This endpoint has been retired.',
+    'message' => 'shared_documents no longer exists. Resource downloads are recorded by the resources API.',
+]);

@@ -110,7 +110,7 @@ All 22 admin and 7 manager React routes map to legacy `admin/` + `manager/` page
 ## 6. Course-progress schemas (documented, unchanged)
 
 - `user_section_progress` + `course_subheaders` — **active path** (React player via `api/student/course-player.php`; also legacy `course-learning.php`, `course-learning-pro.php`, certificates/my-courses "-pro" pages).
-- `user_lesson_progress` + `user_chapter_progress` + `user_module_progress` — **do not exist on any installed database**. The two screens written against them (`student/course-learning-advanced.php`, `student/course-viewer.php`, plus the `backend/student/` mirrors) fataled on every open and were linked from nowhere, so on 2026-10-29 they were **retired as redirects to `course-pro.php`** rather than given a third progress model. `student/get-lesson-content.php` is the last file still naming the retired tables and is unreachable (no caller).
+- `user_lesson_progress` + `user_chapter_progress` + `user_module_progress` — **do not exist on any installed database**. The two screens written against them (`student/course-learning-advanced.php`, `student/course-viewer.php`, plus the `backend/student/` mirrors) fataled on every open and were linked from nowhere, so on 2026-10-29 they were **retired as redirects to `course-pro.php`** rather than given a third progress model. `student/course-learning-auto.php` followed for the same reason: its whole UI came from `api/content-api.php`, which served a module → unit → header model the schema never had. `student/get-lesson-content.php` now reads `user_section_progress` like every other reader.
 - **Decision: no merge without a separately approved migration plan.** React uses only the section-progress path.
 
 ## 7. Security review queue (verification from context-recovery audit)
@@ -131,7 +131,9 @@ All 22 admin and 7 manager React routes map to legacy `admin/` + `manager/` page
 
 ## 8. Utilities / scripts (must not become routes)
 
-`test-*.php` (6), `setup-*.php` (2), `fix-*.php` (2), `update-manager-permissions.php`, `check-admin.php`, `track*.php`, `admin/check-permissions.php`, `admin/debug.php`, `admin/simple-content-extractor.php`, `classes/*.php`, `config/*.php`, `includes/*` (incl. `pdf-extractor.php`, `pdf-parser.php`, `document-processor.php`), `backend/migrations/`.
+`test-*.php` (6), `setup-*.php` (2), `fix-*.php` (2), `update-manager-permissions.php`, `check-admin.php`, `track*.php`, `admin/check-permissions.php`, `admin/debug.php`, `classes/*.php`, `config/*.php`, `includes/*` (incl. `pdf-extractor.php`, `pdf-parser.php`, `document-processor.php`), `backend/migrations/`.
+
+**Retired 2026-10-29** (each answers 410 with a message; no SQL, no writes): `admin/simple-content-extractor.php` (uploaded straight into `course_units.module_id` / `course_headers.unit_id` / `course_modules.content`, none of which exist), `api/content-api.php` (the module → unit → header reader for the same model) and `api/mark-downloaded.php` (`shared_documents`). Both `api/` stubs and their `backend/` mirrors are byte-identical, and `backend/tools/schema-check.php` no longer needs an exemption list for them.
 
 These must not become routes, and nothing in the React app links to them. A `<FilesMatch>` deny in both root and `backend/.htaccess` refuses the maintenance, debug and test scripts over HTTP (verified 403); they remain runnable from the CLI. **Removed:** `create-admin.php`, `reset-admin.php` (root + backend), which reset the admin password with no authentication.
 

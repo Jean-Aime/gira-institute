@@ -26,7 +26,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $full_name = sanitizeInput($_POST['full_name']);
         $email = sanitizeInput($_POST['email']);
         $phone = sanitizeInput($_POST['phone'] ?? '');
-        $address = sanitizeInput($_POST['address'] ?? '');
         $bio = sanitizeInput($_POST['bio'] ?? '');
         
         if (empty($full_name) || empty($email)) {
@@ -44,9 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $error = 'Email already exists for another user.';
                 } else {
                     // Update user profile
-                    $query = "UPDATE users SET full_name = ?, email = ?, phone = ?, address = ?, bio = ?, updated_at = NOW() WHERE id = ?";
+                    $query = "UPDATE users SET full_name = ?, email = ?, phone = ?, bio = ?, updated_at = NOW() WHERE id = ?";
                     $stmt = $conn->prepare($query);
-                    $stmt->execute([$full_name, $email, $phone, $address, $bio, $_SESSION['user_id']]);
+                    $stmt->execute([$full_name, $email, $phone, $bio, $_SESSION['user_id']]);
                     
                     $_SESSION['full_name'] = $full_name;
                     $message = 'Profile updated successfully!';
@@ -274,12 +273,6 @@ try {
                                            placeholder="+250 XXX XXX XXX">
                                 </div>
                                 
-                                <div class="form-group">
-                                    <label for="address">Address</label>
-                                    <input type="text" id="address" name="address" class="form-control" 
-                                           value="<?php echo htmlspecialchars($user['address'] ?? ''); ?>"
-                                           placeholder="City, Country">
-                                </div>
                             </div>
                             
                             <div class="form-group">

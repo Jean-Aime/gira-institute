@@ -45,11 +45,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $content = trim($_POST['lesson_content']);
         $video_url = trim($_POST['video_url']);
         $duration = (int)$_POST['duration_minutes'];
-        $lesson_number = (int)$_POST['lesson_number'];
         
-        $insert_query = "INSERT INTO course_lessons (course_id, chapter_id, lesson_number, title, content, video_url, duration_minutes) VALUES (?, ?, ?, ?, ?, ?, ?)";
+        $insert_query = "INSERT INTO course_lessons (chapter_id, title, content, video_url, duration) VALUES (?, ?, ?, ?, ?)";
         $insert_stmt = $db->prepare($insert_query);
-        $insert_stmt->execute([$course_id, $chapter_id, $lesson_number, $title, $content, $video_url, $duration]);
+        $insert_stmt->execute([$chapter_id, $title, $content, $video_url, $duration]);
         
         header("Location: course-builder-advanced.php?id=$course_id&success=lesson_added");
         exit();
@@ -67,7 +66,7 @@ $lessons = [];
 try {
     $lessons_query = "SELECT cl.*, cc.title as chapter_title FROM course_lessons cl 
                       LEFT JOIN course_chapters cc ON cl.chapter_id = cc.id 
-                      WHERE cl.course_id = ? ORDER BY cl.chapter_id, cl.lesson_number";
+                      WHERE cc.course_id = ? ORDER BY cl.chapter_id, cl.id";
     $lessons_stmt = $db->prepare($lessons_query);
     $lessons_stmt->execute([$course_id]);
     $lessons = $lessons_stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -174,12 +173,12 @@ try {
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php foreach ($lessons as $lesson): ?>
+                                <?php foreach ($lessons as $lessonIndex => $lesson): ?>
                                     <tr>
                                         <td><?php echo htmlspecialchars($lesson['chapter_title'] ?? 'No Chapter'); ?></td>
-                                        <td><?php echo $lesson['lesson_number']; ?></td>
+                                        <td><?php echo $lessonIndex + 1; ?></td>
                                         <td><?php echo htmlspecialchars($lesson['title']); ?></td>
-                                        <td><?php echo $lesson['duration_minutes']; ?> min</td>
+                                        <td><?php echo $lesson['duration']; ?> min</td>
                                         <td>
                                             <?php if ($lesson['video_url']): ?>
                                                 <i class="fas fa-video text-success"></i>
@@ -222,7 +221,7 @@ try {
                         <div class="col-md-3">
                             <div class="card text-center">
                                 <div class="card-body">
-                                    <h5 class="card-title"><?php echo array_sum(array_column($lessons, 'duration_minutes')); ?></h5>
+                                    <h5 class="card-title"><?php echo array_sum(array_column($lessons, 'duration')); ?></h5>
                                     <p class="card-text">Total Minutes</p>
                                 </div>
                             </div>
@@ -295,12 +294,6 @@ try {
                                             </option>
                                         <?php endforeach; ?>
                                     </select>
-                                </div>
-                            </div>
-                            <div class="col-md-6">
-                                <div class="mb-3">
-                                    <label class="form-label">Lesson Number</label>
-                                    <input type="number" class="form-control" name="lesson_number" value="1" required>
                                 </div>
                             </div>
                         </div>

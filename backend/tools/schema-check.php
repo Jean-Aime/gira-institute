@@ -303,19 +303,9 @@ $files = array_values(array_unique(array_map(function (string $file): string {
 }, $files)));
 sort($files);
 
-// Endpoints kept only for rollback: they were written against a schema shape
-// that never shipped (the old lesson-progress model and shared_documents).
-// They are unreachable from the SPA and are documented as legacy in
-// docs/frontend-migration-inventory.md, so their SQL is not a contract.
-$legacyOnly = [
-    'backend/api/content-api.php',
-    'backend/api/mark-downloaded.php',
-];
-
-$files = array_values(array_filter($files, function (string $file) use ($root, $legacyOnly): bool {
-    $relative = str_replace('\\', '/', substr($file, strlen($root) + 1));
-    return !in_array($relative, $legacyOnly, true);
-}));
+// Endpoints that served the module/unit/header model and `shared_documents`
+// were retired on 2026-10-29 (they now answer 410 and hold no SQL), so every
+// remaining file is checked: there is no exempt list to keep in step.
 
 echo "== queries ==\n";
 

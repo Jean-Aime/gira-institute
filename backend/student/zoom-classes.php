@@ -63,15 +63,15 @@ $zoom_classes = [];
 try {
     $query = "SELECT zc.*, c.title as course_title, zcs.status as student_status,
               CASE 
-                WHEN zc.class_date > NOW() THEN 'upcoming'
-                WHEN zc.class_date <= NOW() AND DATE_ADD(zc.class_date, INTERVAL zc.duration MINUTE) > NOW() THEN 'live'
+                WHEN zc.scheduled_datetime > NOW() THEN 'upcoming'
+                WHEN zc.scheduled_datetime <= NOW() AND DATE_ADD(zc.scheduled_datetime, INTERVAL zc.duration_minutes MINUTE) > NOW() THEN 'live'
                 ELSE 'completed'
               END as class_status
               FROM zoom_classes zc
               JOIN zoom_class_students zcs ON zc.id = zcs.class_id
               JOIN courses c ON zc.course_id = c.id
               WHERE zcs.student_id = ?
-              ORDER BY zc.class_date ASC";
+              ORDER BY zc.scheduled_datetime ASC";
     $stmt = $conn->prepare($query);
     $stmt->execute([$user_id]);
     $zoom_classes = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -313,11 +313,11 @@ try {
                     </div>
                     <div class="class-datetime">
                         <i class="fas fa-calendar"></i>
-                        <?php echo date('M j, Y \a\t g:i A', strtotime($class['class_date'])); ?>
+                        <?php echo date('M j, Y \a\t g:i A', strtotime($class['scheduled_datetime'])); ?>
                     </div>
                     <div class="class-duration">
                         <i class="fas fa-clock"></i>
-                        <?php echo $class['duration']; ?> minutes
+                        <?php echo $class['duration_minutes']; ?> minutes
                     </div>
                 </div>
                 

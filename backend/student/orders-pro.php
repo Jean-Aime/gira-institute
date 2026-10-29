@@ -18,12 +18,12 @@ try {
     $query = "SELECT o.*, 
                 CASE 
                     WHEN o.course_id IS NOT NULL THEN c.title
-                    WHEN o.service_request_id IS NOT NULL THEN CONCAT('Service: ', s.name)
+                    WHEN o.service_id IS NOT NULL THEN CONCAT('Service: ', s.name)
                     ELSE 'Unknown Item'
                 END as item_name,
                 CASE 
                     WHEN o.course_id IS NOT NULL THEN 'course'
-                    WHEN o.service_request_id IS NOT NULL THEN 'service'
+                    WHEN o.service_id IS NOT NULL THEN 'service'
                     ELSE 'unknown'
                 END as item_type,
                 CASE 
@@ -32,13 +32,13 @@ try {
                 END as item_image,
                 CASE 
                     WHEN o.course_id IS NOT NULL THEN c.description
-                    WHEN o.service_request_id IS NOT NULL THEN s.description
+                    WHEN o.service_id IS NOT NULL THEN s.description
                     ELSE NULL
                 END as item_description
               FROM orders o
               LEFT JOIN courses c ON o.course_id = c.id
-              LEFT JOIN service_requests sr ON o.service_request_id = sr.id
-              LEFT JOIN services s ON sr.service_id = s.id
+              LEFT JOIN services s ON o.service_id = s.id
+              LEFT JOIN service_requests sr ON sr.service_id = o.service_id AND sr.user_id = o.user_id
               WHERE o.user_id = ?
               ORDER BY o.order_date DESC";
     $stmt = $conn->prepare($query);
@@ -82,15 +82,15 @@ try {
     $query = "SELECT o.*, 
                 CASE 
                     WHEN o.course_id IS NOT NULL THEN c.title
-                    WHEN o.service_request_id IS NOT NULL THEN CONCAT('Service: ', s.name)
+                    WHEN o.service_id IS NOT NULL THEN CONCAT('Service: ', s.name)
                     ELSE 'Unknown Item'
                 END as item_name
               FROM orders o
               LEFT JOIN courses c ON o.course_id = c.id
-              LEFT JOIN service_requests sr ON o.service_request_id = sr.id
-              LEFT JOIN services s ON sr.service_id = s.id
+              LEFT JOIN services s ON o.service_id = s.id
+              LEFT JOIN service_requests sr ON sr.service_id = o.service_id AND sr.user_id = o.user_id
               WHERE o.user_id = ? AND o.payment_status = 'paid'
-              ORDER BY o.payment_date DESC LIMIT 5";
+              ORDER BY o.paid_at DESC LIMIT 5";
     $stmt = $conn->prepare($query);
     $stmt->execute([$_SESSION['user_id']]);
     $recent_payments = $stmt->fetchAll(PDO::FETCH_ASSOC);
