@@ -133,11 +133,7 @@ unset($resource);
             </div>
 
             <div class="card">
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (empty($resources)): ?>
+                <?php if (empty($resources)): ?>
                 <div class="empty-state">
                     <i class="fas fa-share-alt empty-icon"></i>
                     <h3>No Resources Shared</h3>
@@ -146,11 +142,7 @@ checkAdmin();
                         <i class="fas fa-plus"></i> Share First Resource
                     </button>
                 </div>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
+                <?php else: ?>
                 <div class="table-responsive">
                     <table class="table">
                         <thead>
@@ -164,150 +156,54 @@ checkAdmin();
                             </tr>
                         </thead>
                         <tbody>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($resources as $resource): ?>
+                            <?php foreach ($resources as $resource): ?>
                             <tr>
                                 <td>
-                                    <strong><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($resource['title']); ?></strong>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($resource['description']): ?>
-                                    <br><small class="text-secondary"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars(substr($resource['description'], 0, 100)); ?>...</small>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                                    <strong><?php echo htmlspecialchars($resource['title']); ?></strong>
+                                    <?php if ($resource['description']): ?>
+                                    <br><small class="text-secondary"><?php echo htmlspecialchars(substr($resource['description'], 0, 100)); ?>...</small>
+                                    <?php endif; ?>
                                 </td>
                                 <td>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($resource['shared_by_name']); ?>
-                                    <br><small class="text-secondary"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo ucfirst($resource['shared_by_role']); ?></small>
+                                    <?php echo htmlspecialchars($resource['shared_by_name']); ?>
+                                    <br><small class="text-secondary"><?php echo ucfirst($resource['shared_by_role']); ?></small>
                                 </td>
                                 <td>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($resource['file_type']): ?>
-                                    <span class="status-badge status-info"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo strtoupper($resource['file_type']); ?></span>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
+                                    <?php if ($resource['file_type']): ?>
+                                    <span class="status-badge status-info"><?php echo strtoupper($resource['file_type']); ?></span>
+                                    <?php else: ?>
                                     <span class="text-secondary">No file</span>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                                    <?php endif; ?>
                                 </td>
                                 <td>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($resource['is_approved']): ?>
+                                    <?php if ($resource['is_approved']): ?>
                                     <span class="status-badge status-active">Approved</span>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
+                                    <?php else: ?>
                                     <span class="status-badge status-pending">Pending</span>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                                    <?php endif; ?>
                                 </td>
-                                <td><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo date('M j, Y', strtotime($resource['created_at'])); ?></td>
+                                <td><?php echo date('M j, Y', strtotime($resource['created_at'])); ?></td>
                                 <td>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($resource['file_path']): ?>
-                                    <a href="../<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($resource['file_path']); ?>" class="btn btn-sm btn-outline" target="_blank">
+                                    <?php if ($resource['file_path']): ?>
+                                    <a href="../<?php echo htmlspecialchars($resource['file_path']); ?>" class="btn btn-sm btn-outline" target="_blank">
                                         <i class="fas fa-download"></i>
                                     </a>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (!$resource['is_approved'] && $resource['shared_by_role'] === 'student'): ?>
-                                    <button class="btn btn-sm btn-success" onclick="approveResource(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $resource['id']; ?>)">
+                                    <?php endif; ?>
+                                    <?php if (!$resource['is_approved'] && $resource['shared_by_role'] === 'student'): ?>
+                                    <button class="btn btn-sm btn-success" onclick="approveResource(<?php echo $resource['id']; ?>)">
                                         <i class="fas fa-check"></i>
                                     </button>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
-                                    <button class="btn btn-sm btn-danger" onclick="deleteResource(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $resource['id']; ?>)">
+                                    <?php endif; ?>
+                                    <button class="btn btn-sm btn-danger" onclick="deleteResource(<?php echo $resource['id']; ?>)">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </td>
                             </tr>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                            <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                <?php endif; ?>
             </div>
         </div>
     </div>
@@ -360,11 +256,7 @@ checkAdmin();
         const formData = new FormData(form);
         
         formData.append('action', 'add_resource');
-        formData.append('csrf_token', '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token']; ?>');
+        formData.append('csrf_token', '<?php echo $_SESSION['csrf_token']; ?>');
         
         fetch('', {
             method: 'POST',
@@ -388,11 +280,7 @@ checkAdmin();
         const formData = new FormData();
         formData.append('action', 'approve_resource');
         formData.append('resource_id', id);
-        formData.append('csrf_token', '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token']; ?>');
+        formData.append('csrf_token', '<?php echo $_SESSION['csrf_token']; ?>');
         
         fetch('', {
             method: 'POST',
@@ -415,11 +303,7 @@ checkAdmin();
         const formData = new FormData();
         formData.append('action', 'delete_resource');
         formData.append('resource_id', id);
-        formData.append('csrf_token', '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token']; ?>');
+        formData.append('csrf_token', '<?php echo $_SESSION['csrf_token']; ?>');
         
         fetch('', {
             method: 'POST',

@@ -44,11 +44,7 @@ $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Progress Dashboard - <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></title>
+    <title>Progress Dashboard - <?php echo htmlspecialchars($course['title']); ?></title>
     <link rel="stylesheet" href="../assets/css/style.css">
 </head>
 <body>
@@ -59,22 +55,14 @@ checkAdmin();
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 2rem;">
                 <div>
                     <h1 style="color: #1e40af; margin: 0;">Progress Dashboard</h1>
-                    <p style="color: #666; margin: 0.5rem 0 0 0;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></p>
+                    <p style="color: #666; margin: 0.5rem 0 0 0;"><?php echo htmlspecialchars($course['title']); ?></p>
                 </div>
                 <div style="display: flex; align-items: center; gap: 1rem;">
                     <a href="courses.php" class="btn btn-outline">← Back to Courses</a>
                     <div class="dropdown" style="position: relative;">
                         <button onclick="toggleDropdown()" style="background: none; border: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem;">
                             <div style="width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #1e40af 0%, #059669 100%); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo strtoupper(substr($_SESSION['full_name'] ?? $_SESSION['username'] ?? 'A', 0, 1)); ?>
+                                <?php echo strtoupper(substr($_SESSION['full_name'] ?? $_SESSION['username'] ?? 'A', 0, 1)); ?>
                             </div>
                         </button>
                         <div id="dropdown" style="display: none; position: absolute; right: 0; top: 100%; background: white; border: 1px solid #e2e8f0; border-radius: 4px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); min-width: 150px; z-index: 1000;">
@@ -89,39 +77,23 @@ checkAdmin();
             <!-- Statistics Cards -->
             <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
                 <div class="card" style="text-align: center; padding: 2rem;">
-                    <h3 style="color: #1e40af; margin: 0 0 0.5rem 0; font-size: 2rem;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $totalEnrollments; ?></h3>
+                    <h3 style="color: #1e40af; margin: 0 0 0.5rem 0; font-size: 2rem;"><?php echo $totalEnrollments; ?></h3>
                     <p style="color: #666; margin: 0;">Total Enrollments</p>
                 </div>
                 
                 <div class="card" style="text-align: center; padding: 2rem;">
-                    <h3 style="color: #059669; margin: 0 0 0.5rem 0; font-size: 2rem;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $completedEnrollments; ?></h3>
+                    <h3 style="color: #059669; margin: 0 0 0.5rem 0; font-size: 2rem;"><?php echo $completedEnrollments; ?></h3>
                     <p style="color: #666; margin: 0;">Completed</p>
                 </div>
                 
                 <div class="card" style="text-align: center; padding: 2rem;">
-                    <h3 style="color: #dc2626; margin: 0 0 0.5rem 0; font-size: 2rem;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $totalEnrollments - $completedEnrollments; ?></h3>
+                    <h3 style="color: #dc2626; margin: 0 0 0.5rem 0; font-size: 2rem;"><?php echo $totalEnrollments - $completedEnrollments; ?></h3>
                     <p style="color: #666; margin: 0;">In Progress</p>
                 </div>
                 
                 <div class="card" style="text-align: center; padding: 2rem;">
                     <h3 style="color: #7c3aed; margin: 0 0 0.5rem 0; font-size: 2rem;">
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $totalEnrollments > 0 ? round(($completedEnrollments / $totalEnrollments) * 100) : 0; ?>%
+                        <?php echo $totalEnrollments > 0 ? round(($completedEnrollments / $totalEnrollments) * 100) : 0; ?>%
                     </h3>
                     <p style="color: #666; margin: 0;">Completion Rate</p>
                 </div>
@@ -131,19 +103,11 @@ checkAdmin();
             <div class="card">
                 <h3 style="margin: 0 0 1.5rem 0; color: #1e40af;">Student Progress</h3>
                 
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (empty($students)): ?>
+                <?php if (empty($students)): ?>
                 <div style="text-align: center; padding: 3rem; color: #666;">
                     <p>No students enrolled in this course yet.</p>
                 </div>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
+                <?php else: ?>
                 <div style="overflow-x: auto;">
                     <table style="width: 100%; border-collapse: collapse;">
                         <thead>
@@ -156,70 +120,30 @@ checkAdmin();
                             </tr>
                         </thead>
                         <tbody>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($students as $student): ?>
+                            <?php foreach ($students as $student): ?>
                             <tr style="border-bottom: 1px solid #e2e8f0;">
-                                <td style="padding: 1rem; font-weight: 500;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($student['full_name']); ?></td>
-                                <td style="padding: 1rem; color: #666;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($student['email']); ?></td>
+                                <td style="padding: 1rem; font-weight: 500;"><?php echo htmlspecialchars($student['full_name']); ?></td>
+                                <td style="padding: 1rem; color: #666;"><?php echo htmlspecialchars($student['email']); ?></td>
                                 <td style="padding: 1rem; text-align: center;">
                                     <div style="background: #e2e8f0; border-radius: 10px; height: 8px; position: relative; margin: 0 auto; width: 100px;">
-                                        <div style="background: #059669; height: 100%; border-radius: 10px; width: <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $student['progress_percentage']; ?>%;"></div>
+                                        <div style="background: #059669; height: 100%; border-radius: 10px; width: <?php echo $student['progress_percentage']; ?>%;"></div>
                                     </div>
-                                    <small style="color: #666; margin-top: 0.25rem; display: block;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo round($student['progress_percentage']); ?>%</small>
+                                    <small style="color: #666; margin-top: 0.25rem; display: block;"><?php echo round($student['progress_percentage']); ?>%</small>
                                 </td>
                                 <td style="padding: 1rem; text-align: center;">
-                                    <span class="status-badge status-<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $student['status']; ?>">
-                                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo ucfirst($student['status']); ?>
+                                    <span class="status-badge status-<?php echo $student['status']; ?>">
+                                        <?php echo ucfirst($student['status']); ?>
                                     </span>
                                 </td>
                                 <td style="padding: 1rem; text-align: center; color: #666; font-size: 0.9rem;">
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo date('M j, Y', strtotime($student['enrollment_date'])); ?>
+                                    <?php echo date('M j, Y', strtotime($student['enrollment_date'])); ?>
                                 </td>
                             </tr>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                            <?php endforeach; ?>
                         </tbody>
                     </table>
                 </div>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                <?php endif; ?>
             </div>
         </main>
     </div>

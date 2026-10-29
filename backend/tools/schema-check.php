@@ -7,6 +7,16 @@
  *   php backend/tools/schema-check.php --verbose  # list unverifiable statements
  *   php backend/tools/schema-check.php --schema   # schema comparison only
  *
+ * Point it at another database (a staging or production host) without editing
+ * config/database.php:
+ *
+ *   php backend/tools/schema-check.php \
+ *       --host=db.example.com --db=gira_elearning --user=gira_ro --password=...
+ *
+ * Prefer GIRA_DB_PASSWORD in the environment over --password, which lands in
+ * shell history. Use a read-only account: the checker only reads metadata and
+ * runs EXPLAIN, but a least-privilege login is the right habit for production.
+ *
  * Two independent checks:
  *
  *   1. Structure — `backend/migrations/000_baseline.sql` plus every numbered
@@ -31,16 +41,53 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../../config/database.php';
 
 $root = realpath(__DIR__ . '/../..');
-$argvFlags = array_slice($argv, 1);
-$scanAll = in_array('--all', $argvFlags, true);
-$verbose = in_array('--verbose', $argvFlags, true);
-$schemaOnly = in_array('--schema', $argvFlags, true);
+$options = getopt('', ['all', 'verbose', 'schema', 'host::', 'db::', 'user::', 'password::', 'port::']);
+$scanAll = isset($options['all']);
+$verbose = isset($options['verbose']);
+$schemaOnly = isset($options['schema']);
 
-$db = (new Database())->getConnection();
+/**
+ * Connect to the configured database, or to the one named on the command line.
+ * Without overrides this is the same connection every other page uses.
+ */
+function connect(array $options): ?PDO
+{
+    $host = $options['host'] ?? null;
+    $name = $options['db'] ?? null;
+    $user = $options['user'] ?? null;
+    $pass = $options['password'] ?? (getenv('GIRA_DB_PASSWORD') ?: null);
+    $port = $options['port'] ?? null;
+
+    if ($host === null && $name === null && $user === null) {
+        return (new Database())->getConnection();
+    }
+
+    $dsn = 'mysql:host=' . ($host ?: 'localhost');
+    if ($port !== null) {
+        $dsn .= ';port=' . (int)$port;
+    }
+    $dsn .= ';dbname=' . ($name ?: 'gira_elearning');
+
+    try {
+        $pdo = new PDO($dsn, $user ?: 'root', $pass ?? '');
+        $pdo->exec('set names utf8');
+        $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+        return $pdo;
+    } catch (PDOException $e) {
+        fwrite(STDERR, 'Cannot connect to ' . $dsn . ': ' . $e->getMessage() . "\n");
+        return null;
+    }
+}
+
+$db = connect($options);
 if (!$db) {
     fwrite(STDERR, "Cannot connect to the database.\n");
     exit(1);
 }
+
+$targetName = $db->query('SELECT DATABASE()')->fetchColumn();
+$targetHost = $db->query('SELECT @@hostname')->fetchColumn();
+echo "Database: {$targetName} @ {$targetHost}\n";
 
 $failures = 0;
 $warnings = 0;

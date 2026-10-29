@@ -411,10 +411,6 @@ try {
     <div class="container">
         <!-- Statistics Row -->
         <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
-
         $total_classes = count($scheduled_classes);
         $upcoming_count = 0;
         $live_count = 0;
@@ -440,35 +436,19 @@ checkAdmin();
         
         <div class="stats-row">
             <div class="stat-box">
-                <div class="stat-number"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $total_classes; ?></div>
+                <div class="stat-number"><?php echo $total_classes; ?></div>
                 <div class="stat-label">Total Classes</div>
             </div>
             <div class="stat-box" style="background: linear-gradient(135deg, #48bb78, #38a169);">
-                <div class="stat-number"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $upcoming_count; ?></div>
+                <div class="stat-number"><?php echo $upcoming_count; ?></div>
                 <div class="stat-label">Upcoming</div>
             </div>
             <div class="stat-box" style="background: linear-gradient(135deg, #f56565, #e53e3e);">
-                <div class="stat-number"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $live_count; ?></div>
+                <div class="stat-number"><?php echo $live_count; ?></div>
                 <div class="stat-label">Live Now</div>
             </div>
             <div class="stat-box" style="background: linear-gradient(135deg, #ed8936, #dd6b20);">
-                <div class="stat-number"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $total_students; ?></div>
+                <div class="stat-number"><?php echo $total_students; ?></div>
                 <div class="stat-label">Total Students</div>
             </div>
         </div>
@@ -481,11 +461,7 @@ checkAdmin();
                 </button>
             </div>
             
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (empty($scheduled_classes)): ?>
+            <?php if (empty($scheduled_classes)): ?>
             <div style="text-align: center; padding: 3rem; color: #718096;">
                 <i class="fas fa-video" style="font-size: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
                 <h4>No Classes Scheduled</h4>
@@ -494,11 +470,7 @@ checkAdmin();
                     <i class="fas fa-plus"></i> Schedule First Class
                 </button>
             </div>
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
+            <?php else: ?>
             <div class="table-container">
                 <table class="table">
                     <thead>
@@ -513,16 +485,8 @@ checkAdmin();
                         </tr>
                     </thead>
                     <tbody>
+                        <?php foreach ($scheduled_classes as $class): ?>
                         <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($scheduled_classes as $class): ?>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
-
                         $now = new DateTime();
                         $scheduled = new DateTime($class['scheduled_datetime']);
                         $end_time = clone $scheduled;
@@ -540,101 +504,37 @@ checkAdmin();
                         }
                         ?>
                         <tr>
-                            <td><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($class['course_title']); ?></td>
+                            <td><?php echo htmlspecialchars($class['course_title']); ?></td>
                             <td class="class-title-cell">
-                                <strong><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($class['title']); ?></strong>
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($class['description']): ?>
-                                <br><small style="color: #718096; line-height: 1.3;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars(substr($class['description'], 0, 60)) . (strlen($class['description']) > 60 ? '...' : ''); ?></small>
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                                <strong><?php echo htmlspecialchars($class['title']); ?></strong>
+                                <?php if ($class['description']): ?>
+                                <br><small style="color: #718096; line-height: 1.3;"><?php echo htmlspecialchars(substr($class['description'], 0, 60)) . (strlen($class['description']) > 60 ? '...' : ''); ?></small>
+                                <?php endif; ?>
                             </td>
                             <td>
-                                <div style="font-weight: 500;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $scheduled->format('M j, Y'); ?></div>
-                                <small style="color: #718096;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $scheduled->format('g:i A'); ?></small>
+                                <div style="font-weight: 500;"><?php echo $scheduled->format('M j, Y'); ?></div>
+                                <small style="color: #718096;"><?php echo $scheduled->format('g:i A'); ?></small>
                             </td>
-                            <td><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $class['duration_minutes']; ?> min</td>
-                            <td><span class="student-count-badge"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $class['selected_students_count']; ?> students</span></td>
-                            <td><span class="status-badge status-<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $status; ?>"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $status_text; ?></span></td>
+                            <td><?php echo $class['duration_minutes']; ?> min</td>
+                            <td><span class="student-count-badge"><?php echo $class['selected_students_count']; ?> students</span></td>
+                            <td><span class="status-badge status-<?php echo $status; ?>"><?php echo $status_text; ?></span></td>
                             <td class="actions-cell">
-                                <button class="btn btn-outline" onclick="editClass(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars(json_encode($class), ENT_QUOTES, 'UTF-8'); ?>)" title="Edit">
+                                <button class="btn btn-outline" onclick="editClass(<?php echo htmlspecialchars(json_encode($class), ENT_QUOTES, 'UTF-8'); ?>)" title="Edit">
                                     <i class="fas fa-edit"></i>
                                 </button>
-                                <a href="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($class['zoom_link']); ?>" target="_blank" class="btn btn-primary" title="Join Class">
+                                <a href="<?php echo htmlspecialchars($class['zoom_link']); ?>" target="_blank" class="btn btn-primary" title="Join Class">
                                     <i class="fas fa-video"></i>
                                 </a>
-                                <button class="btn btn-danger" onclick="deleteClass(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $class['id']; ?>)" title="Delete">
+                                <button class="btn btn-danger" onclick="deleteClass(<?php echo $class['id']; ?>)" title="Delete">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </td>
                         </tr>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                        <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -653,25 +553,9 @@ checkAdmin();
                         <label>Course</label>
                         <select id="courseId" name="course_id" class="form-control" required>
                             <option value="">Select a course</option>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($courses as $course): ?>
-                            <option value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $course['id']; ?>"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></option>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                            <?php foreach ($courses as $course): ?>
+                            <option value="<?php echo $course['id']; ?>"><?php echo htmlspecialchars($course['title']); ?></option>
+                            <?php endforeach; ?>
                         </select>
                     </div>
                     
@@ -785,11 +669,7 @@ checkAdmin();
         
         const action = isEditing ? 'update_class' : 'schedule_class';
         formData.append('action', action);
-        formData.append('csrf_token', '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>');
+        formData.append('csrf_token', '<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>');
         
         fetch('', {
             method: 'POST',
@@ -817,11 +697,7 @@ checkAdmin();
         const formData = new FormData();
         formData.append('action', 'delete_class');
         formData.append('class_id', classId);
-        formData.append('csrf_token', '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>');
+        formData.append('csrf_token', '<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>');
         
         fetch('', {
             method: 'POST',

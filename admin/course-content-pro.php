@@ -180,11 +180,7 @@ foreach ($modules as $module) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Course Builder - <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></title>
+    <title>Course Builder - <?php echo htmlspecialchars($course['title']); ?></title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.quilljs.com/1.3.6/quill.snow.css">
     <style>
@@ -428,21 +424,13 @@ checkAdmin();
         <div style="max-width: 1400px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center;">
             <div>
                 <h1 style="margin-bottom: 0.5rem;">Course Builder</h1>
-                <p style="opacity: 0.9; margin: 0;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></p>
+                <p style="opacity: 0.9; margin: 0;"><?php echo htmlspecialchars($course['title']); ?></p>
             </div>
             <div style="display: flex; gap: 1rem;">
                 <a href="courses.php" class="btn btn-outline" style="color: white; border-color: rgba(255,255,255,0.3);">
                     <i class="fas fa-arrow-left"></i> Back to Courses
                 </a>
-                <a href="../course-learning-pro.php?id=<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $course_id; ?>" class="btn btn-success" target="_blank">
+                <a href="../course-learning-pro.php?id=<?php echo $course_id; ?>" class="btn btn-success" target="_blank">
                     <i class="fas fa-eye"></i> Preview Course
                 </a>
             </div>
@@ -453,10 +441,6 @@ checkAdmin();
         <div class="sidebar">
             <div class="stats-grid" style="grid-template-columns: 1fr;">
                 <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
-
                 $total_modules = count($course_structure);
                 $total_lessons = 0;
                 foreach ($course_structure as $structure) {
@@ -464,19 +448,11 @@ checkAdmin();
                 }
                 ?>
                 <div class="stat-card">
-                    <div class="stat-number"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $total_modules; ?></div>
+                    <div class="stat-number"><?php echo $total_modules; ?></div>
                     <div class="stat-label">Modules</div>
                 </div>
                 <div class="stat-card" style="background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);">
-                    <div class="stat-number"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $total_lessons; ?></div>
+                    <div class="stat-number"><?php echo $total_lessons; ?></div>
                     <div class="stat-label">Lessons</div>
                 </div>
             </div>
@@ -489,11 +465,7 @@ checkAdmin();
             </div>
 
             <div id="course-structure">
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (empty($course_structure)): ?>
+                <?php if (empty($course_structure)): ?>
                 <div class="empty-state">
                     <i class="fas fa-book-open"></i>
                     <h4>No Content Yet</h4>
@@ -502,134 +474,50 @@ checkAdmin();
                         <i class="fas fa-plus"></i> Add Module
                     </button>
                 </div>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($course_structure as $structure): ?>
-                <div class="module-item" data-module-id="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['id']; ?>">
-                    <div class="module-header" onclick="toggleModule(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['id']; ?>)">
+                <?php else: ?>
+                <?php foreach ($course_structure as $structure): ?>
+                <div class="module-item" data-module-id="<?php echo $structure['module']['id']; ?>">
+                    <div class="module-header" onclick="toggleModule(<?php echo $structure['module']['id']; ?>)">
                         <div>
-                            <strong>Module <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['chapter_number']; ?></strong>
+                            <strong>Module <?php echo $structure['module']['chapter_number']; ?></strong>
                             <div style="font-size: 0.9rem; color: #718096; margin-top: 0.25rem;">
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($structure['module']['title']); ?>
+                                <?php echo htmlspecialchars($structure['module']['title']); ?>
                             </div>
                         </div>
                         <div style="display: flex; gap: 0.5rem; align-items: center;">
-                            <button class="btn btn-outline" style="padding: 0.25rem 0.5rem;" onclick="event.stopPropagation(); showAddLessonModal(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['id']; ?>)">
+                            <button class="btn btn-outline" style="padding: 0.25rem 0.5rem;" onclick="event.stopPropagation(); showAddLessonModal(<?php echo $structure['module']['id']; ?>)">
                                 <i class="fas fa-plus"></i>
                             </button>
-                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem;" onclick="event.stopPropagation(); deleteModule(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['id']; ?>)">
+                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem;" onclick="event.stopPropagation(); deleteModule(<?php echo $structure['module']['id']; ?>)">
                                 <i class="fas fa-trash"></i>
                             </button>
                             <i class="fas fa-chevron-down toggle-icon"></i>
                         </div>
                     </div>
-                    <div class="lesson-list" id="lessons-<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['id']; ?>">
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (empty($structure['lessons'])): ?>
+                    <div class="lesson-list" id="lessons-<?php echo $structure['module']['id']; ?>">
+                        <?php if (empty($structure['lessons'])): ?>
                         <div class="lesson-item" style="color: #718096; font-style: italic;">
                             No lessons yet. Click + to add one.
                         </div>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($structure['lessons'] as $lesson): ?>
-                        <div class="lesson-item" onclick="loadLesson(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $lesson['id']; ?>, 'lesson')" data-lesson-id="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $lesson['id']; ?>">
+                        <?php else: ?>
+                        <?php foreach ($structure['lessons'] as $lesson): ?>
+                        <div class="lesson-item" onclick="loadLesson(<?php echo $lesson['id']; ?>, 'lesson')" data-lesson-id="<?php echo $lesson['id']; ?>">
                             <div>
-                                <strong>Lesson <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $lesson['subheader_number']; ?></strong>
+                                <strong>Lesson <?php echo $lesson['subheader_number']; ?></strong>
                                 <div style="font-size: 0.85rem; color: #718096;">
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($lesson['title']); ?>
+                                    <?php echo htmlspecialchars($lesson['title']); ?>
                                 </div>
                             </div>
-                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem;" onclick="event.stopPropagation(); deleteLesson(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $lesson['id']; ?>)">
+                            <button class="btn btn-danger" style="padding: 0.25rem 0.5rem;" onclick="event.stopPropagation(); deleteLesson(<?php echo $lesson['id']; ?>)">
                                 <i class="fas fa-trash"></i>
                             </button>
                         </div>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
                 </div>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                <?php endforeach; ?>
+                <?php endif; ?>
             </div>
         </div>
 
@@ -798,11 +686,7 @@ checkAdmin();
         fetch('', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `action=add_module&title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}&csrf_token=<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
+            body: `action=add_module&title=${encodeURIComponent(title)}&description=${encodeURIComponent(description)}&csrf_token=<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
         })
         .then(response => response.json())
         .then(data => {
@@ -828,11 +712,7 @@ checkAdmin();
         fetch('', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `action=add_lesson&chapter_id=${moduleId}&title=${encodeURIComponent(title)}&content=${encodeURIComponent(content)}&video_url=${encodeURIComponent(videoUrl)}&csrf_token=<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
+            body: `action=add_lesson&chapter_id=${moduleId}&title=${encodeURIComponent(title)}&content=${encodeURIComponent(content)}&video_url=${encodeURIComponent(videoUrl)}&csrf_token=<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
         })
         .then(response => response.json())
         .then(data => {
@@ -852,11 +732,7 @@ checkAdmin();
         fetch('', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `action=update_content&id=${currentEditingId}&type=${currentEditingType}&content=${encodeURIComponent(content)}&csrf_token=<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
+            body: `action=update_content&id=${currentEditingId}&type=${currentEditingType}&content=${encodeURIComponent(content)}&csrf_token=<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
         })
         .then(response => response.json())
         .then(data => {
@@ -882,11 +758,7 @@ checkAdmin();
         fetch('', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `action=delete_item&id=${id}&type=module&csrf_token=<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
+            body: `action=delete_item&id=${id}&type=module&csrf_token=<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
         })
         .then(response => response.json())
         .then(data => {
@@ -904,11 +776,7 @@ checkAdmin();
         fetch('', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `action=delete_item&id=${id}&type=lesson&csrf_token=<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
+            body: `action=delete_item&id=${id}&type=lesson&csrf_token=<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
         })
         .then(response => response.json())
         .then(data => {
@@ -974,11 +842,7 @@ checkAdmin();
         fetch('', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: `action=update_lesson&id=${id}&title=${encodeURIComponent(title)}&video_url=${encodeURIComponent(videoUrl)}&csrf_token=<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
+            body: `action=update_lesson&id=${id}&title=${encodeURIComponent(title)}&video_url=${encodeURIComponent(videoUrl)}&csrf_token=<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>`
         })
         .then(response => response.json())
         .then(data => {

@@ -567,11 +567,7 @@ foreach ($modules as $module) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Course Content - <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></title>
+    <title>Course Content - <?php echo htmlspecialchars($course['title']); ?></title>
     <link rel="stylesheet" href="../assets/css/style.css">
     <link rel="stylesheet" href="https://cdn.quilljs.com/1.3.6/quill.snow.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
@@ -906,63 +902,31 @@ checkAdmin();
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 1rem 0; border-bottom: 1px solid #e2e8f0; margin-bottom: 2rem;">
                 <div>
                     <h1 style="color: #1e40af; margin: 0;">Course Content Management</h1>
-                    <p style="color: #666; margin: 0.5rem 0 0 0;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></p>
+                    <p style="color: #666; margin: 0.5rem 0 0 0;"><?php echo htmlspecialchars($course['title']); ?></p>
                 </div>
                 <div style="display: flex; gap: 1rem;">
                     <a href="courses.php" class="btn btn-secondary">
                         <i class="fas fa-arrow-left"></i> Back to Courses
                     </a>
-                    <a href="../course-learning.php?id=<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $course_id; ?>" class="btn btn-success" target="_blank">
+                    <a href="../course-learning.php?id=<?php echo $course_id; ?>" class="btn btn-success" target="_blank">
                         <i class="fas fa-eye"></i> Preview Course
                     </a>
                 </div>
             </div>
 
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($message): ?>
+            <?php if ($message): ?>
             <div class="alert alert-success alert-dismissible">
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($message); ?>
+                <?php echo htmlspecialchars($message); ?>
                 <button type="button" class="close" onclick="this.parentElement.style.display='none'">&times;</button>
             </div>
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+            <?php endif; ?>
 
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($error): ?>
+            <?php if ($error): ?>
             <div class="alert alert-danger alert-dismissible">
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($error); ?>
+                <?php echo htmlspecialchars($error); ?>
                 <button type="button" class="close" onclick="this.parentElement.style.display='none'">&times;</button>
             </div>
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+            <?php endif; ?>
 
             <div class="content-editor">
                 <!-- Course Structure Panel -->
@@ -974,11 +938,7 @@ checkAdmin();
                         </button>
                     </div>
 
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (empty($course_structure)): ?>
+                    <?php if (empty($course_structure)): ?>
                     <div class="empty-content-guide">
                         <i class="fas fa-book-open fa-3x" style="color: #cbd5e0; margin-bottom: 1rem;"></i>
                         <h4>No Content Yet</h4>
@@ -987,18 +947,10 @@ checkAdmin();
                             <i class="fas fa-plus"></i> Create First Module
                         </button>
                     </div>
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
+                    <?php else: ?>
                     <div class="content-stats">
                         <strong>Course Overview:</strong>
                         <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
-
                         $total_modules = count($course_structure);
                         $total_units = 0;
                         $total_sections = 0;
@@ -1010,335 +962,111 @@ checkAdmin();
                             }
                         }
                         ?>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $total_modules; ?> Modules, 
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $total_units; ?> Units, 
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $total_sections; ?> Sections
+                        <?php echo $total_modules; ?> Modules, 
+                        <?php echo $total_units; ?> Units, 
+                        <?php echo $total_sections; ?> Sections
                     </div>
                     
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($course_structure as $structure): ?>
+                    <?php foreach ($course_structure as $structure): ?>
                     <div class="module-item">
                         <div class="module-header">
-                            <strong>Module <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['chapter_number']; ?>: <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($structure['module']['title']); ?></strong>
+                            <strong>Module <?php echo $structure['module']['chapter_number']; ?>: <?php echo htmlspecialchars($structure['module']['title']); ?></strong>
                             <div class="section-actions">
                                 <button class="btn btn-sm btn-outline-primary" 
-                                        onclick="editTitle('module', <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['id']; ?>, '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($structure['module']['title']); ?>')"
+                                        onclick="editTitle('module', <?php echo $structure['module']['id']; ?>, '<?php echo htmlspecialchars($structure['module']['title']); ?>')"
                                         title="Edit Title">
                                     <i class="fas fa-edit"></i>
                                 </button>
                                 <button class="btn btn-sm btn-outline-info" 
-                                        onclick="loadContent('module', <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['id']; ?>, 'Module <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['chapter_number']; ?>: <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($structure['module']['title']); ?>', `<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars(str_replace('`', '\`', $structure['module']['content'] ?? '')); ?>`)"
+                                        onclick="loadContent('module', <?php echo $structure['module']['id']; ?>, 'Module <?php echo $structure['module']['chapter_number']; ?>: <?php echo htmlspecialchars($structure['module']['title']); ?>', `<?php echo htmlspecialchars(str_replace('`', '\`', $structure['module']['content'] ?? '')); ?>`)"
                                         title="Edit Content">
                                     <i class="fas fa-file-alt"></i>
                                 </button>
                                 <button class="btn btn-sm btn-outline-success" 
-                                        onclick="showAddUnitModal(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['id']; ?>)"
+                                        onclick="showAddUnitModal(<?php echo $structure['module']['id']; ?>)"
                                         title="Add Unit">
                                     <i class="fas fa-plus"></i>
                                 </button>
                                 <button class="btn btn-sm btn-outline-danger" 
-                                        onclick="deleteItem('module', <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $structure['module']['id']; ?>, '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($structure['module']['title']); ?>')"
+                                        onclick="deleteItem('module', <?php echo $structure['module']['id']; ?>, '<?php echo htmlspecialchars($structure['module']['title']); ?>')"
                                         title="Delete Module">
                                     <i class="fas fa-trash"></i>
                                 </button>
                             </div>
                         </div>
 
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($structure['module']['description']): ?>
-                        <p style="margin: 0.5rem 0; font-size: 0.9rem; color: #666;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($structure['module']['description']); ?></p>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                        <?php if ($structure['module']['description']): ?>
+                        <p style="margin: 0.5rem 0; font-size: 0.9rem; color: #666;"><?php echo htmlspecialchars($structure['module']['description']); ?></p>
+                        <?php endif; ?>
 
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (!empty($structure['units'])): ?>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($structure['units'] as $unit_data): ?>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- $unit = $unit_data['unit']; ?>
+                        <?php if (!empty($structure['units'])): ?>
+                        <?php foreach ($structure['units'] as $unit_data): ?>
+                        <?php $unit = $unit_data['unit']; ?>
                         <div class="unit-item">
                             <div class="unit-header">
                                 <div style="display: flex; align-items: center;">
-                                    <strong>Unit <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $unit['subheader_number']; ?>: <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($unit['title']); ?></strong>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (!empty($unit_data['sections'])): ?>
-                                    <span class="section-count"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo count($unit_data['sections']); ?> sections</span>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                                    <strong>Unit <?php echo $unit['subheader_number']; ?>: <?php echo htmlspecialchars($unit['title']); ?></strong>
+                                    <?php if (!empty($unit_data['sections'])): ?>
+                                    <span class="section-count"><?php echo count($unit_data['sections']); ?> sections</span>
+                                    <?php endif; ?>
                                 </div>
                                 <div class="section-actions">
                                     <button class="btn btn-sm btn-outline-primary" 
-                                            onclick="editTitle('unit', <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $unit['id']; ?>, '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($unit['title']); ?>')"
+                                            onclick="editTitle('unit', <?php echo $unit['id']; ?>, '<?php echo htmlspecialchars($unit['title']); ?>')"
                                             title="Edit Title">
                                         <i class="fas fa-edit"></i>
                                     </button>
                                     <button class="btn btn-sm btn-outline-info" 
-                                            onclick="showAddUnitSectionModal(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $unit['id']; ?>)"
+                                            onclick="showAddUnitSectionModal(<?php echo $unit['id']; ?>)"
                                             title="Add Section">
                                         <i class="fas fa-plus"></i>
                                     </button>
                                     <button class="btn btn-sm btn-outline-warning" 
-                                            onclick="loadContent('unit', <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $unit['id']; ?>, 'Unit <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $unit['subheader_number']; ?>: <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($unit['title']); ?>', `<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars(str_replace('`', '\`', $unit['content'] ?? '')); ?>`)"
+                                            onclick="loadContent('unit', <?php echo $unit['id']; ?>, 'Unit <?php echo $unit['subheader_number']; ?>: <?php echo htmlspecialchars($unit['title']); ?>', `<?php echo htmlspecialchars(str_replace('`', '\`', $unit['content'] ?? '')); ?>`)"
                                             title="Edit Content">
                                         <i class="fas fa-file-alt"></i>
                                     </button>
                                     <button class="btn btn-sm btn-outline-danger" 
-                                            onclick="deleteItem('unit', <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $unit['id']; ?>, '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($unit['title']); ?>')"
+                                            onclick="deleteItem('unit', <?php echo $unit['id']; ?>, '<?php echo htmlspecialchars($unit['title']); ?>')"
                                             title="Delete Unit">
                                         <i class="fas fa-trash"></i>
                                     </button>
                                 </div>
                             </div>
 
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (!empty($unit_data['sections'])): ?>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($unit_data['sections'] as $index => $section): ?>
+                            <?php if (!empty($unit_data['sections'])): ?>
+                            <?php foreach ($unit_data['sections'] as $index => $section): ?>
                             <div class="section-item" 
-                                 onclick="loadSectionContent(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $unit['id']; ?>, <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $index + 1; ?>, '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($section['title'] ?? getSectionDisplayTitle($section['section_type'])); ?>', `<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars(str_replace('`', '\`', $section['content'] ?? '')); ?>`)">
+                                 onclick="loadSectionContent(<?php echo $unit['id']; ?>, <?php echo $index + 1; ?>, '<?php echo htmlspecialchars($section['title'] ?? getSectionDisplayTitle($section['section_type'])); ?>', `<?php echo htmlspecialchars(str_replace('`', '\`', $section['content'] ?? '')); ?>`)">
                                 <div style="display: flex; justify-content: space-between; align-items: center;">
                                     <div style="display: flex; align-items: center; gap: 0.5rem;">
-                                        <span class="section-badge <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($section['section_type'] ?? ''); ?>">
-                                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo getSectionDisplayNumber($section['section_type'] ?? ''); ?>
+                                        <span class="section-badge <?php echo htmlspecialchars($section['section_type'] ?? ''); ?>">
+                                            <?php echo getSectionDisplayNumber($section['section_type'] ?? ''); ?>
                                         </span>
-                                        <span><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($section['title'] ?? getSectionDisplayTitle($section['section_type'])); ?></span>
+                                        <span><?php echo htmlspecialchars($section['title'] ?? getSectionDisplayTitle($section['section_type'])); ?></span>
                                     </div>
                                     <div class="section-actions">
                                         <button class="btn btn-sm btn-outline-primary" 
-                                                onclick="event.stopPropagation(); editSectionTitle(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $unit['id']; ?>, <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $index + 1; ?>, '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($section['title'] ?? ''); ?>')"
+                                                onclick="event.stopPropagation(); editSectionTitle(<?php echo $unit['id']; ?>, <?php echo $index + 1; ?>, '<?php echo htmlspecialchars($section['title'] ?? ''); ?>')"
                                                 title="Edit Title">
                                             <i class="fas fa-edit"></i>
                                         </button>
                                         <button class="btn btn-sm btn-outline-danger" 
-                                                onclick="event.stopPropagation(); deleteSection(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $unit['id']; ?>, <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $index + 1; ?>, '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($section['title'] ?? getSectionDisplayTitle($section['section_type'])); ?>')"
+                                                onclick="event.stopPropagation(); deleteSection(<?php echo $unit['id']; ?>, <?php echo $index + 1; ?>, '<?php echo htmlspecialchars($section['title'] ?? getSectionDisplayTitle($section['section_type'])); ?>')"
                                                 title="Delete Section">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </div>
                                 </div>
                             </div>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                            <?php endforeach; ?>
+                            <?php endif; ?>
                         </div>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                    <?php endforeach; ?>
+                    <?php endif; ?>
                 </div>
 
                 <!-- Content Editor Panel -->
@@ -1404,11 +1132,7 @@ checkAdmin();
             </div>
             <form method="POST">
                 <!-- Add CSRF token if implemented -->
-                <!-- <input type="hidden" name="csrf_token" value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
+                <!-- <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
                 <div class="modal-body">
                     <div class="form-group">
                         <label for="module_title">Module Title *</label>
@@ -1439,11 +1163,7 @@ checkAdmin();
                 <span class="close" onclick="closeModal('addUnitModal')">&times;</span>
             </div>
             <form method="POST">
-                <!-- <input type="hidden" name="csrf_token" value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
+                <!-- <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
                 <input type="hidden" id="chapter_id" name="chapter_id" value="">
                 <div class="modal-body">
                     <div class="form-group">
@@ -1489,11 +1209,7 @@ The system will automatically detect these sections and create the sidebar struc
                 <span class="close" onclick="closeModal('addUnitSectionModal')">&times;</span>
             </div>
             <form method="POST">
-                <!-- <input type="hidden" name="csrf_token" value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
+                <!-- <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
                 <input type="hidden" id="subheader_id" name="subheader_id" value="">
                 <div class="modal-body">
                     <div class="form-group">
@@ -1533,11 +1249,7 @@ checkAdmin();
                 <span class="close" onclick="closeModal('editTitleModal')">&times;</span>
             </div>
             <form method="POST">
-                <!-- <input type="hidden" name="csrf_token" value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
+                <!-- <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
                 <input type="hidden" id="edit_item_type" name="item_type" value="">
                 <input type="hidden" id="edit_item_id" name="item_id" value="">
                 <input type="hidden" id="edit_section_id" name="section_id" value="">
@@ -1563,11 +1275,7 @@ checkAdmin();
                 <span class="close" onclick="closeModal('deleteModal')">&times;</span>
             </div>
             <form method="POST">
-                <!-- <input type="hidden" name="csrf_token" value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
+                <!-- <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
                 <input type="hidden" id="delete_item_type" name="item_type" value="">
                 <input type="hidden" id="delete_item_id" name="item_id" value="">
                 <input type="hidden" id="delete_section_id" name="section_id" value="">
@@ -1590,11 +1298,7 @@ checkAdmin();
                 <span class="close" onclick="closeModal('autoParseModal')">&times;</span>
             </div>
             <form method="POST">
-                <!-- <input type="hidden" name="csrf_token" value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
+                <!-- <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token'] ?? ''; ?>"> -->
                 <input type="hidden" id="parse_item_type" name="item_type" value="">
                 <input type="hidden" id="parse_item_id" name="item_id" value="">
                 <input type="hidden" id="parse_content" name="content" value="">
@@ -1885,11 +1589,7 @@ checkAdmin();
             // const csrfToken = document.createElement('input');
             // csrfToken.type = 'hidden';
             // csrfToken.name = 'csrf_token';
-            // csrfToken.value = '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $_SESSION['csrf_token'] ?? ''; ?>';
+            // csrfToken.value = '<?php echo $_SESSION['csrf_token'] ?? ''; ?>';
             // form.appendChild(csrfToken);
 
             const itemType = document.createElement('input');

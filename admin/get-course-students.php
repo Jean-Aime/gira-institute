@@ -1,9 +1,7 @@
 <?php
 require_once '../includes/session.php';
+require_once '../config/database.php';
 checkAdmin();
-?>
-
-}
 
 $database = new Database();
 $conn = $database->getConnection();

@@ -82,11 +82,7 @@ try {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Advanced Course Builder - <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></title>
+    <title>Advanced Course Builder - <?php echo htmlspecialchars($course['title']); ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
 <?php require_once __DIR__ . '/../includes/csrf-assets.php'; ?>
@@ -99,16 +95,8 @@ checkAdmin();
                 <h5><i class="fas fa-graduation-cap"></i> Course Builder</h5>
                 <hr>
                 <div class="mb-3">
-                    <h6><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></h6>
-                    <small class="text-muted">Course ID: <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $course_id; ?></small>
+                    <h6><?php echo htmlspecialchars($course['title']); ?></h6>
+                    <small class="text-muted">Course ID: <?php echo $course_id; ?></small>
                 </div>
                 <div class="list-group list-group-flush">
                     <a href="courses.php" class="list-group-item list-group-item-action bg-secondary text-white border-secondary">
@@ -128,17 +116,9 @@ checkAdmin();
 
             <!-- Main Content -->
             <div class="col-md-9 p-4">
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (isset($_GET['success'])): ?>
+                <?php if (isset($_GET['success'])): ?>
                     <div class="alert alert-success alert-dismissible fade show">
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- 
+                        <?php 
                         switch($_GET['success']) {
                             case 'chapter_added': echo 'Chapter added successfully!'; break;
                             case 'lesson_added': echo 'Lesson added successfully!'; break;
@@ -146,11 +126,7 @@ checkAdmin();
                         ?>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                <?php endif; ?>
 
                 <!-- Chapters Section -->
                 <div id="chapters" class="mb-5">
@@ -162,55 +138,23 @@ checkAdmin();
                     </div>
 
                     <div class="row">
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($chapters as $chapter): ?>
+                        <?php foreach ($chapters as $chapter): ?>
                             <div class="col-md-6 mb-3">
                                 <div class="card">
                                     <div class="card-header d-flex justify-content-between">
-                                        <h6>Chapter <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $chapter['chapter_number']; ?></h6>
-                                        <span class="badge bg-secondary">Order: <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $chapter['display_order']; ?></span>
+                                        <h6>Chapter <?php echo $chapter['chapter_number']; ?></h6>
+                                        <span class="badge bg-secondary">Order: <?php echo $chapter['display_order']; ?></span>
                                     </div>
                                     <div class="card-body">
-                                        <h6><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($chapter['title']); ?></h6>
-                                        <p class="text-muted small"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo substr(htmlspecialchars($chapter['content']), 0, 100); ?>...</p>
-                                        <button class="btn btn-sm btn-outline-primary" onclick="addLessonToChapter(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $chapter['id']; ?>, '<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($chapter['title']); ?>')">
+                                        <h6><?php echo htmlspecialchars($chapter['title']); ?></h6>
+                                        <p class="text-muted small"><?php echo substr(htmlspecialchars($chapter['content']), 0, 100); ?>...</p>
+                                        <button class="btn btn-sm btn-outline-primary" onclick="addLessonToChapter(<?php echo $chapter['id']; ?>, '<?php echo htmlspecialchars($chapter['title']); ?>')">
                                             <i class="fas fa-plus"></i> Add Lesson
                                         </button>
                                     </div>
                                 </div>
                             </div>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                        <?php endforeach; ?>
                     </div>
                 </div>
 
@@ -230,50 +174,18 @@ checkAdmin();
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($lessons as $lesson): ?>
+                                <?php foreach ($lessons as $lesson): ?>
                                     <tr>
-                                        <td><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($lesson['chapter_title'] ?? 'No Chapter'); ?></td>
-                                        <td><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $lesson['lesson_number']; ?></td>
-                                        <td><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($lesson['title']); ?></td>
-                                        <td><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $lesson['duration_minutes']; ?> min</td>
+                                        <td><?php echo htmlspecialchars($lesson['chapter_title'] ?? 'No Chapter'); ?></td>
+                                        <td><?php echo $lesson['lesson_number']; ?></td>
+                                        <td><?php echo htmlspecialchars($lesson['title']); ?></td>
+                                        <td><?php echo $lesson['duration_minutes']; ?> min</td>
                                         <td>
-                                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($lesson['video_url']): ?>
+                                            <?php if ($lesson['video_url']): ?>
                                                 <i class="fas fa-video text-success"></i>
-                                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
+                                            <?php else: ?>
                                                 <i class="fas fa-video text-muted"></i>
-                                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                                            <?php endif; ?>
                                         </td>
                                         <td>
                                             <button class="btn btn-sm btn-outline-primary">
@@ -281,11 +193,7 @@ checkAdmin();
                                             </button>
                                         </td>
                                     </tr>
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
@@ -298,11 +206,7 @@ checkAdmin();
                         <div class="col-md-3">
                             <div class="card text-center">
                                 <div class="card-body">
-                                    <h5 class="card-title"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo count($chapters); ?></h5>
+                                    <h5 class="card-title"><?php echo count($chapters); ?></h5>
                                     <p class="card-text">Total Chapters</p>
                                 </div>
                             </div>
@@ -310,11 +214,7 @@ checkAdmin();
                         <div class="col-md-3">
                             <div class="card text-center">
                                 <div class="card-body">
-                                    <h5 class="card-title"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo count($lessons); ?></h5>
+                                    <h5 class="card-title"><?php echo count($lessons); ?></h5>
                                     <p class="card-text">Total Lessons</p>
                                 </div>
                             </div>
@@ -322,11 +222,7 @@ checkAdmin();
                         <div class="col-md-3">
                             <div class="card text-center">
                                 <div class="card-body">
-                                    <h5 class="card-title"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo array_sum(array_column($lessons, 'duration_minutes')); ?></h5>
+                                    <h5 class="card-title"><?php echo array_sum(array_column($lessons, 'duration_minutes')); ?></h5>
                                     <p class="card-text">Total Minutes</p>
                                 </div>
                             </div>
@@ -361,11 +257,7 @@ checkAdmin();
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Display Order</label>
-                            <input type="number" class="form-control" name="display_order" value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo count($chapters) + 1; ?>" required>
+                            <input type="number" class="form-control" name="display_order" value="<?php echo count($chapters) + 1; ?>" required>
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Chapter Content</label>
@@ -397,27 +289,11 @@ checkAdmin();
                                     <label class="form-label">Chapter</label>
                                     <select class="form-control" name="chapter_id" id="lessonChapterId" required>
                                         <option value="">Select Chapter</option>
-                                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($chapters as $chapter): ?>
-                                            <option value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $chapter['id']; ?>">
-                                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($chapter['title']); ?>
+                                        <?php foreach ($chapters as $chapter): ?>
+                                            <option value="<?php echo $chapter['id']; ?>">
+                                                <?php echo htmlspecialchars($chapter['title']); ?>
                                             </option>
-                                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                                        <?php endforeach; ?>
                                     </select>
                                 </div>
                             </div>

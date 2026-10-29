@@ -89,11 +89,7 @@ foreach ($chapters as $chapter) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Course Builder - <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></title>
+    <title>Course Builder - <?php echo htmlspecialchars($course['title']); ?></title>
     <link rel="stylesheet" href="../assets/css/style.css">
     <style>
     .builder-container { display: flex; gap: 2rem; }
@@ -111,125 +107,41 @@ checkAdmin();
 
         <main class="main-content">
             <div style="display: flex; justify-content: space-between; margin-bottom: 2rem;">
-                <h1 style="color: #667eea;"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($course['title']); ?></h1>
+                <h1 style="color: #667eea;"><?php echo htmlspecialchars($course['title']); ?></h1>
                 <a href="courses.php" class="btn btn-secondary">Back to Courses</a>
             </div>
             
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (isset($success_message)): ?>
+            <?php if (isset($success_message)): ?>
             <div style="background: #d4edda; color: #155724; padding: 1rem; border-radius: 4px; margin-bottom: 2rem;">
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $success_message; ?>
+                <?php echo $success_message; ?>
             </div>
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+            <?php endif; ?>
             
             <div class="builder-container">
                 <div class="content-tree">
                     <h3>Course Structure</h3>
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (empty($chapters)): ?>
+                    <?php if (empty($chapters)): ?>
                     <p style="color: #666; font-style: italic;">No chapters yet. Add your first chapter below.</p>
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($chapters as $chapter): ?>
+                    <?php else: ?>
+                    <?php foreach ($chapters as $chapter): ?>
                     <div class="chapter-item">
-                        <strong>Chapter <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $chapter['chapter_number']; ?>: <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($chapter['title']); ?></strong>
+                        <strong>Chapter <?php echo $chapter['chapter_number']; ?>: <?php echo htmlspecialchars($chapter['title']); ?></strong>
                         <div style="font-size: 0.8rem; color: #666; margin-top: 0.25rem;">
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $chapter['lesson_count']; ?> lessons
+                            <?php echo $chapter['lesson_count']; ?> lessons
                         </div>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (isset($lessons[$chapter['id']])): ?>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($lessons[$chapter['id']] as $lesson): ?>
+                        <?php if (isset($lessons[$chapter['id']])): ?>
+                        <?php foreach ($lessons[$chapter['id']] as $lesson): ?>
                         <div class="lesson-item">
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $lesson['lesson_number']; ?>. <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($lesson['title']); ?>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($lesson['duration']): ?>
-                            <span style="color: #666;">(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $lesson['duration']; ?>min)</span>
-                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                            <?php echo $lesson['lesson_number']; ?>. <?php echo htmlspecialchars($lesson['title']); ?>
+                            <?php if ($lesson['duration']): ?>
+                            <span style="color: #666;">(<?php echo $lesson['duration']; ?>min)</span>
+                            <?php endif; ?>
                         </div>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
-                        <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                        <?php endforeach; ?>
+                        <?php endif; ?>
                     </div>
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                    <?php endforeach; ?>
+                    <?php endif; ?>
                 </div>
                 
                 <div class="builder-main">
@@ -250,11 +162,7 @@ checkAdmin();
                     </div>
                     
                     <!-- Add Lesson Form -->
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (!empty($chapters)): ?>
+                    <?php if (!empty($chapters)): ?>
                     <div class="form-section">
                         <h3>Add New Lesson</h3>
                         <form method="POST">
@@ -262,31 +170,11 @@ checkAdmin();
                                 <label>Select Chapter</label>
                                 <select name="chapter_id" class="form-control" required>
                                     <option value="">Choose chapter...</option>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($chapters as $chapter): ?>
-                                    <option value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $chapter['id']; ?>">
-                                        Chapter <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $chapter['chapter_number']; ?>: <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($chapter['title']); ?>
+                                    <?php foreach ($chapters as $chapter): ?>
+                                    <option value="<?php echo $chapter['id']; ?>">
+                                        Chapter <?php echo $chapter['chapter_number']; ?>: <?php echo htmlspecialchars($chapter['title']); ?>
                                     </option>
-                                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                                    <?php endforeach; ?>
                                 </select>
                             </div>
                             <div class="form-group">
@@ -308,11 +196,7 @@ checkAdmin();
                             <button type="submit" name="add_lesson" class="btn">Add Lesson</button>
                         </form>
                     </div>
-                    <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                    <?php endif; ?>
                 </div>
             </div>
         </main>

@@ -95,21 +95,9 @@ $videos = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <main class="main-content">
             <h1>Hero Videos Management</h1>
             
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if ($message): ?>
-                <div class="alert alert-success"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($message); ?></div>
-            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+            <?php if ($message): ?>
+                <div class="alert alert-success"><?php echo htmlspecialchars($message); ?></div>
+            <?php endif; ?>
 
             <!-- Add Video Form -->
             <div class="card" style="margin-bottom: 2rem;">
@@ -141,17 +129,9 @@ checkAdmin();
             <!-- Videos List -->
             <div class="card">
                 <h2>Hero Videos</h2>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (empty($videos)): ?>
+                <?php if (empty($videos)): ?>
                     <p>No videos found.</p>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- else: ?>
+                <?php else: ?>
                     <div class="table-responsive">
                         <table class="table">
                             <thead>
@@ -164,78 +144,34 @@ checkAdmin();
                                 </tr>
                             </thead>
                             <tbody>
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($videos as $video): ?>
+                                <?php foreach ($videos as $video): ?>
                                 <tr>
-                                    <td><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($video['title']); ?></td>
+                                    <td><?php echo htmlspecialchars($video['title']); ?></td>
                                     <td>
-                                        <a href="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($video['youtube_url']); ?>" target="_blank" style="color: var(--primary-blue);">
-                                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars(substr($video['youtube_url'], 0, 50)) . '...'; ?>
+                                        <a href="<?php echo htmlspecialchars($video['youtube_url']); ?>" target="_blank" style="color: var(--primary-blue);">
+                                            <?php echo htmlspecialchars(substr($video['youtube_url'], 0, 50)) . '...'; ?>
                                         </a>
                                     </td>
                                     <td>
-                                        <span class="status-badge <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $video['is_active'] ? 'status-active' : 'status-inactive'; ?>">
-                                            <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $video['is_active'] ? 'Active' : 'Inactive'; ?>
+                                        <span class="status-badge <?php echo $video['is_active'] ? 'status-active' : 'status-inactive'; ?>">
+                                            <?php echo $video['is_active'] ? 'Active' : 'Inactive'; ?>
                                         </span>
                                     </td>
-                                    <td><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $video['display_order']; ?></td>
+                                    <td><?php echo $video['display_order']; ?></td>
                                     <td>
-                                        <button onclick="editVideo(<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars(json_encode($video)); ?>)" class="btn btn-secondary" style="margin-right: 0.5rem;">Edit</button>
+                                        <button onclick="editVideo(<?php echo htmlspecialchars(json_encode($video)); ?>)" class="btn btn-secondary" style="margin-right: 0.5rem;">Edit</button>
                                         <form method="POST" style="display: inline;" onsubmit="return confirm('Are you sure?')">
                                             <input type="hidden" name="action" value="delete">
-                                            <input type="hidden" name="id" value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $video['id']; ?>">
+                                            <input type="hidden" name="id" value="<?php echo $video['id']; ?>">
                                             <button type="submit" class="btn btn-danger">Delete</button>
                                         </form>
                                     </td>
                                 </tr>
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                <?php endif; ?>
             </div>
         </main>
     </div>

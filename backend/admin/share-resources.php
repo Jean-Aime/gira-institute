@@ -77,24 +77,12 @@ $students = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             <div class="card">
         
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- if (isset($success)): ?>
+                <?php if (isset($success)): ?>
                     <div class="success-message">
                         <div class="success-icon">✓</div>
-                        <span><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $success; ?></span>
+                        <span><?php echo $success; ?></span>
                     </div>
-                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endif; ?>
+                <?php endif; ?>
         
                 <form method="POST" enctype="multipart/form-data" class="share-form">
                     <div class="form-grid">
@@ -105,25 +93,9 @@ checkAdmin();
                             </label>
                             <select name="student_id" class="form-input" required>
                                 <option value="">Choose student...</option>
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- foreach ($students as $student): ?>
-                                    <option value="<?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo $student['id']; ?>"><?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- echo htmlspecialchars($student['full_name'] . ' (' . $student['email'] . ')'); ?></option>
-                                <?php
-require_once '../includes/session.php';
-checkAdmin();
-?>
- endforeach; ?>
+                                <?php foreach ($students as $student): ?>
+                                    <option value="<?php echo $student['id']; ?>"><?php echo htmlspecialchars($student['full_name'] . ' (' . $student['email'] . ')'); ?></option>
+                                <?php endforeach; ?>
                             </select>
                         </div>
                         
