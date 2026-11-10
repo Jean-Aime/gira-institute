@@ -51,7 +51,7 @@ final class CourseImportService
             Database::update('course_documents', [
                 'status' => 'failed',
                 'error_message' => mb_substr($e->getMessage(), 0, 2000),
-                'warnings_json' => json_encode([$e->getMessage()], JSON_UNESCAPED_UNICODE),
+                'warnings_json' => [mb_substr($e->getMessage(), 0, 2000)],
                 'updated_at' => date('Y-m-d H:i:s'),
             ], 'id = ?', [$documentId]);
             Audit::log($userId, 'course.document_failed', 'course_document', $documentId, ['course_id' => $courseId]);
@@ -61,8 +61,9 @@ final class CourseImportService
         $importable = self::hasContent($structure['chapters']);
         Database::update('course_documents', [
             'status' => $importable ? 'processed' : 'failed',
-            'extracted_json' => json_encode($structure, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'warnings_json' => json_encode($structure['warnings'], JSON_UNESCAPED_UNICODE),
+            'storage_path' => self::storeStructure($documentId, $structure),
+            'extracted_json' => null,
+            'warnings_json' => array_values($structure['warnings']),
             'detected_chapters' => count($structure['chapters']),
             'error_message' => $importable ? null : 'No text could be extracted from this document.',
             'updated_at' => date('Y-m-d H:i:s'),
@@ -120,8 +121,9 @@ final class CourseImportService
         $normalised = self::normaliseStructure($structure);
         Database::update('course_documents', [
             'status' => self::hasContent($normalised['chapters']) ? 'processed' : 'failed',
-            'extracted_json' => json_encode($normalised, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'warnings_json' => json_encode($normalised['warnings'], JSON_UNESCAPED_UNICODE),
+            'storage_path' => self::storeStructure($documentId, $normalised),
+            'extracted_json' => null,
+            'warnings_json' => array_values($normalised['warnings']),
             'detected_chapters' => count($normalised['chapters']),
             'updated_at' => date('Y-m-d H:i:s'),
         ], 'id = ?', [$documentId]);
@@ -278,14 +280,16 @@ final class CourseImportService
         $structure = self::analyse(Upload::absolutePath((string) $stored['path']), (string) $stored['name']);
         $importable = self::hasContent($structure['chapters']);
 
+        self::deleteStructure($row);
         Database::update('course_documents', [
             'uploaded_file_id' => (int) $stored['id'],
             'original_name' => mb_substr((string) $stored['name'], 0, 255),
             'format' => strtolower(pathinfo((string) $stored['name'], PATHINFO_EXTENSION)),
             'file_size' => (int) $stored['size'],
             'status' => $importable ? 'processed' : 'failed',
-            'extracted_json' => json_encode($structure, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-            'warnings_json' => json_encode($structure['warnings'], JSON_UNESCAPED_UNICODE),
+            'storage_path' => self::storeStructure($documentId, $structure),
+            'extracted_json' => null,
+            'warnings_json' => array_values($structure['warnings']),
             'detected_chapters' => count($structure['chapters']),
             'error_message' => $importable ? null : 'No text could be extracted from this document.',
             'updated_at' => date('Y-m-d H:i:s'),
@@ -298,8 +302,10 @@ final class CourseImportService
     public static function discard(int $documentId, int $userId): void
     {
         $row = self::row($documentId);
+        self::deleteStructure($row);
         Database::update('course_documents', [
             'status' => 'discarded',
+            'storage_path' => null,
             'updated_at' => date('Y-m-d H:i:s'),
         ], 'id = ?', [$documentId]);
         Audit::log($userId, 'course.document_discarded', 'course_document', $documentId, ['course_id' => (int) $row['course_id']]);
@@ -338,13 +344,33 @@ final class CourseImportService
             ];
         }
 
-        return [
+        return self::utf8([
             'course_title' => $detected['course_title'] !== null ? (string) $detected['course_title'] : null,
             'format' => (string) $extracted['format'],
             'stats' => (array) $detected['stats'] + (array) $extracted['meta'],
             'chapters' => $chapters,
             'warnings' => $warnings,
-        ];
+        ]);
+    }
+
+    /**
+     * Force every extracted string to valid UTF-8 up front.
+     *
+     * PDF text comes out of arbitrary font encodings; one invalid byte would
+     * make the whole staged structure unencodable and unusable.
+     * @param array<string,mixed> $value
+     * @return array<string,mixed>
+     */
+    private static function utf8(array $value): array
+    {
+        foreach ($value as $key => $item) {
+            if (is_array($item)) {
+                $value[$key] = self::utf8($item);
+            } elseif (is_string($item) && !mb_check_encoding($item, 'UTF-8')) {
+                $value[$key] = mb_scrub($item, 'UTF-8');
+            }
+        }
+        return $value;
     }
 
     /** @return array<string,mixed> */
@@ -443,6 +469,46 @@ final class CourseImportService
         );
     }
 
+    /**
+     * Keep the staged proposal as a private file beside the original upload.
+     *
+     * A large document produces a multi-megabyte JSON payload; writing that in
+     * one longtext statement can exceed MariaDB's `max_allowed_packet`, so the
+     * database row only records where the proposal is stored.
+     * @param array<string,mixed> $structure
+     */
+    private static function storeStructure(int $documentId, array $structure): string
+    {
+        $json = json_encode($structure, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        if (!is_string($json)) {
+            throw new \RuntimeException('The extracted structure could not be encoded: ' . json_last_error_msg());
+        }
+        $relative = 'imports/course-document-' . $documentId . '.json';
+        $absolute = Upload::absolutePath($relative);
+        $directory = dirname($absolute);
+        if (!is_dir($directory) && !mkdir($directory, 0775, true) && !is_dir($directory)) {
+            throw new \RuntimeException('The staged-import directory could not be created.');
+        }
+        if (file_put_contents($absolute, $json, LOCK_EX) === false) {
+            throw new \RuntimeException('The staged structure could not be written to storage.');
+        }
+        @chmod($absolute, 0640);
+        return $relative;
+    }
+
+    /** @param array<string,mixed> $row */
+    private static function deleteStructure(array $row): void
+    {
+        $path = (string) ($row['storage_path'] ?? '');
+        if ($path === '') {
+            return;
+        }
+        $absolute = Upload::absolutePath($path);
+        if (is_file($absolute)) {
+            @unlink($absolute);
+        }
+    }
+
     /** @return array<string,mixed> */
     private static function row(int $documentId): array
     {
@@ -456,7 +522,18 @@ final class CourseImportService
     /** @return array{chapters:list<array<string,mixed>>,course_title:?string,format:string,stats:array<string,mixed>,warnings:list<string>} */
     private static function structure(array $row): array
     {
-        $decoded = json_decode((string) ($row['extracted_json'] ?? ''), true);
+        $decoded = null;
+        $path = (string) ($row['storage_path'] ?? '');
+        if ($path !== '') {
+            $absolute = Upload::absolutePath($path);
+            if (is_file($absolute)) {
+                $decoded = json_decode((string) file_get_contents($absolute), true);
+            }
+        }
+        if (!is_array($decoded)) {
+            // Rows staged before large proposals moved to private storage.
+            $decoded = json_decode((string) ($row['extracted_json'] ?? ''), true);
+        }
         if (!is_array($decoded)) {
             $decoded = ['chapters' => [], 'warnings' => [], 'stats' => []];
         }

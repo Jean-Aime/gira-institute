@@ -8,12 +8,14 @@ import {
   BookOpen,
   CheckCircle2,
   ClipboardList,
+  Combine,
   Download,
   FileText,
   GraduationCap,
   Pencil,
   Plus,
   RefreshCw,
+  Scissors,
   Trash2,
   Upload,
   Users,
@@ -305,6 +307,24 @@ function objectiveText(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+/** Split extracted text in two, preferring a paragraph then a line boundary. */
+function splitContent(content: string): [string, string] {
+  const paragraphs = content.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
+  if (paragraphs.length >= 2) {
+    const middle = Math.ceil(paragraphs.length / 2);
+    return [paragraphs.slice(0, middle).join('\n\n'), paragraphs.slice(middle).join('\n\n')];
+  }
+  const lines = content.split('\n').map((line) => line.trim()).filter(Boolean);
+  if (lines.length >= 2) {
+    const middle = Math.ceil(lines.length / 2);
+    return [lines.slice(0, middle).join('\n'), lines.slice(middle).join('\n')];
+  }
+  if (content.trim() === '') return ['', ''];
+  const cut = content.lastIndexOf('. ', Math.floor(content.length / 2));
+  const index = cut > 0 ? cut + 1 : Math.floor(content.length / 2);
+  return [content.slice(0, index).trim(), content.slice(index).trim()];
+}
+
 function requiredLabel(quiz: BuilderQuiz): string {
   const match = REQUIREMENTS.find((item) => item.value === quiz.requirement);
   return quiz.requirement === 'optional' ? 'Optional' : (match?.label.split(' — ')[0] ?? 'Required');
@@ -573,6 +593,69 @@ export function AdminCourseBuilderPage() {
       const lessons = [...chaptersNext[chapterIndex].lessons];
       lessons[lessonIndex] = { ...lessons[lessonIndex], ...patch };
       chaptersNext[chapterIndex] = { ...chaptersNext[chapterIndex], lessons };
+      return { ...current, structure: { ...current.structure, chapters: chaptersNext } };
+    });
+  };
+
+  const addStagedLesson = (chapterIndex: number) => {
+    setStaged((current) => {
+      if (!current) return current;
+      const chaptersNext = [...current.structure.chapters];
+      chaptersNext[chapterIndex] = {
+        ...chaptersNext[chapterIndex],
+        lessons: [...chaptersNext[chapterIndex].lessons, { title: 'New section', content: '' }],
+      };
+      return { ...current, structure: { ...current.structure, chapters: chaptersNext } };
+    });
+  };
+
+  const removeStagedLesson = (chapterIndex: number, lessonIndex: number) => {
+    setStaged((current) => {
+      if (!current) return current;
+      const chaptersNext = [...current.structure.chapters];
+      chaptersNext[chapterIndex] = {
+        ...chaptersNext[chapterIndex],
+        lessons: chaptersNext[chapterIndex].lessons.filter((_, index) => index !== lessonIndex),
+      };
+      return { ...current, structure: { ...current.structure, chapters: chaptersNext } };
+    });
+  };
+
+  const splitStagedLesson = (chapterIndex: number, lessonIndex: number) => {
+    setStaged((current) => {
+      if (!current) return current;
+      const chapter = current.structure.chapters[chapterIndex];
+      const lesson = chapter.lessons[lessonIndex];
+      const [head, tail] = splitContent(lesson.content ?? '');
+      const lessons = [...chapter.lessons];
+      lessons[lessonIndex] = { ...lesson, content: head };
+      lessons.splice(lessonIndex + 1, 0, { title: `${lesson.title || 'Section'} (continued)`, content: tail });
+      const chaptersNext = [...current.structure.chapters];
+      chaptersNext[chapterIndex] = { ...chapter, lessons };
+      return { ...current, structure: { ...current.structure, chapters: chaptersNext } };
+    });
+  };
+
+  const mergeStagedLesson = (chapterIndex: number, lessonIndex: number) => {
+    setStaged((current) => {
+      if (!current) return current;
+      const chapter = current.structure.chapters[chapterIndex];
+      const first = chapter.lessons[lessonIndex];
+      const second = chapter.lessons[lessonIndex + 1];
+      if (!second) return current;
+      // Keep the second section's heading in the text so nothing is lost when
+      // the two sections become one.
+      const heading = second.title.trim();
+      const keepHeading = heading !== '' && !heading.endsWith('(continued)');
+      const merged = [first.content, keepHeading ? `${heading}\n${second.content}` : second.content]
+        .map((part) => (part ?? '').trim())
+        .filter(Boolean)
+        .join('\n\n');
+      const lessons = [...chapter.lessons];
+      lessons[lessonIndex] = { ...first, content: merged };
+      lessons.splice(lessonIndex + 1, 1);
+      const chaptersNext = [...current.structure.chapters];
+      chaptersNext[chapterIndex] = { ...chapter, lessons };
       return { ...current, structure: { ...current.structure, chapters: chaptersNext } };
     });
   };
@@ -1133,12 +1216,23 @@ export function AdminCourseBuilderPage() {
                       {chapter.lessons.length === 0 ? <p className="text-xs text-navy-400">No lesson sections detected in this chapter.</p> : null}
                       {chapter.lessons.map((lesson, lessonIndex) => (
                         <div key={lessonIndex} className="rounded-lg border border-navy-100 p-2">
-                          <Input
-                            value={lesson.title}
-                            onChange={(event) => updateStagedLesson(chapterIndex, lessonIndex, { title: event.target.value })}
-                            placeholder="Lesson title"
-                            aria-label={`Chapter ${chapterIndex + 1} lesson ${lessonIndex + 1} title`}
-                          />
+                          <div className="flex items-start gap-1">
+                            <Input
+                              value={lesson.title}
+                              onChange={(event) => updateStagedLesson(chapterIndex, lessonIndex, { title: event.target.value })}
+                              placeholder="Lesson title"
+                              className="flex-1"
+                              aria-label={`Chapter ${chapterIndex + 1} lesson ${lessonIndex + 1} title`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeStagedLesson(chapterIndex, lessonIndex)}
+                              className="rounded p-1.5 text-navy-400 hover:bg-red-50 hover:text-red-600"
+                              aria-label={`Remove section ${lessonIndex + 1}`}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
                           <Textarea
                             className="mt-2"
                             rows={3}
@@ -1146,8 +1240,28 @@ export function AdminCourseBuilderPage() {
                             onChange={(event) => updateStagedLesson(chapterIndex, lessonIndex, { content: event.target.value })}
                             aria-label={`Chapter ${chapterIndex + 1} lesson ${lessonIndex + 1} content`}
                           />
+                          <div className="mt-1 flex flex-wrap items-center justify-end gap-3 text-xs">
+                            <button
+                              type="button"
+                              onClick={() => splitStagedLesson(chapterIndex, lessonIndex)}
+                              className="inline-flex items-center gap-1 font-medium text-royal-700 hover:underline"
+                            >
+                              <Scissors className="h-3.5 w-3.5" /> Split section
+                            </button>
+                            <button
+                              type="button"
+                              disabled={lessonIndex + 1 >= chapter.lessons.length}
+                              onClick={() => mergeStagedLesson(chapterIndex, lessonIndex)}
+                              className="inline-flex items-center gap-1 font-medium text-royal-700 hover:underline disabled:text-navy-300 disabled:no-underline"
+                            >
+                              <Combine className="h-3.5 w-3.5" /> Merge next
+                            </button>
+                          </div>
                         </div>
                       ))}
+                      <Button type="button" size="sm" variant="ghost" onClick={() => addStagedLesson(chapterIndex)}>
+                        <Plus className="h-3.5 w-3.5" /> Add section
+                      </Button>
                     </div>
                   </Card>
                 ))}

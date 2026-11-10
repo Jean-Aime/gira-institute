@@ -98,7 +98,7 @@ final class Database
             if (is_bool($value)) {
                 $value = $value ? 1 : 0;
             } elseif (is_array($value)) {
-                $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $value = self::encode($value);
             }
             $values[] = $value;
         }
@@ -144,11 +144,27 @@ final class Database
                 $value = $value ? 1 : 0;
             }
             if (is_array($value)) {
-                $value = json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $value = self::encode($value);
             }
             $params[':' . $key] = $value;
         }
         return $params;
+    }
+
+    /**
+     * Encode a column value as JSON.
+     *
+     * json_encode() returns false on malformed UTF-8, and false would otherwise
+     * be written as the number 0 into a text column: the failure has to be an
+     * error, never silent data loss.
+     */
+    private static function encode(array $value): string
+    {
+        try {
+            return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new RuntimeException('Could not encode a value for storage: ' . $e->getMessage());
+        }
     }
 
     /** Column names of a table (used to keep generic CRUD honest). @return list<string> */

@@ -18,6 +18,16 @@ use RuntimeException;
  */
 final class PdfTextExtractor
 {
+    /**
+     * Code → text maps parsed from the document's ToUnicode CMaps.
+     *
+     * PDFs typeset with subset (Identity-H) fonts store glyph indices, not
+     * characters; without these maps the text reads as garbage like
+     * "2 E M H F W". They are read per document and tried per string.
+     * @var list<array<int,string>>
+     */
+    private static array $unicodeMaps = [];
+
     /** @return array{blocks:list<array{type:string,text:string}>,warnings:list<string>,meta:array<string,mixed>} */
     public static function extract(string $path): array
     {
@@ -35,6 +45,8 @@ final class PdfTextExtractor
         if ($streams === []) {
             throw new RuntimeException('No readable content streams were found in this PDF.');
         }
+
+        self::$unicodeMaps = self::parseUnicodeMaps($streams);
 
         $text = '';
         foreach ($streams as $stream) {
@@ -93,8 +105,18 @@ final class PdfTextExtractor
                 break;
             }
 
-            $dictStart = max(0, $start - 1200);
-            $dictionary = substr($data, $dictStart, $start - $dictStart);
+            // Only this stream's own object dictionary may be consulted: a
+            // wider window also sees the previous object's /Filter and then
+            // mistakes a JPEG image stream for a FlateDecode content stream.
+            $windowStart = max(0, $start - 4000);
+            $dictionary = substr($data, $windowStart, $start - $windowStart);
+            $lastObjectEnd = strrpos($dictionary, 'endobj');
+            if ($lastObjectEnd !== false) {
+                $dictionary = substr($dictionary, $lastObjectEnd + 6);
+            }
+            if (preg_match('#\d+\s+\d+\s+obj#', $dictionary, $objectHead, PREG_OFFSET_CAPTURE) === 1) {
+                $dictionary = substr($dictionary, $objectHead[0][1]);
+            }
             $raw = substr($data, $dataStart, $end - $dataStart);
             $raw = rtrim($raw, "\r\n");
 
@@ -312,12 +334,7 @@ final class PdfTextExtractor
         if (strlen($hex) % 2 === 1) {
             $hex .= '0';
         }
-        $bytes = (string) hex2bin($hex);
-        if (str_starts_with($bytes, "\xFE\xFF")) {
-            $converted = @mb_convert_encoding(substr($bytes, 2), 'UTF-8', 'UTF-16BE');
-            return is_string($converted) ? $converted : '';
-        }
-        return self::decodeBytes($bytes);
+        return self::decodeBytes((string) hex2bin($hex));
     }
 
     private static function decodeBytes(string $bytes): string
@@ -329,11 +346,135 @@ final class PdfTextExtractor
             $converted = @mb_convert_encoding(substr($bytes, 2), 'UTF-8', 'UTF-16BE');
             return is_string($converted) ? $converted : '';
         }
+        $mapped = self::viaUnicodeMap($bytes);
+        if ($mapped !== null) {
+            return $mapped;
+        }
         if (mb_check_encoding($bytes, 'UTF-8')) {
             return $bytes;
         }
         $converted = @mb_convert_encoding($bytes, 'UTF-8', 'Windows-1252');
         return is_string($converted) ? $converted : $bytes;
+    }
+
+    /**
+     * Decode a string through the document's ToUnicode maps.
+     *
+     * Identity-H strings are two bytes per glyph, so each map is tried and the
+     * one resolving the most codes wins. A string that is mostly unmapped is
+     * ordinary single-byte text and is left to the caller.
+     */
+    private static function viaUnicodeMap(string $bytes): ?string
+    {
+        if (self::$unicodeMaps === [] || strlen($bytes) < 2) {
+            return null;
+        }
+        $pairs = intdiv(strlen($bytes), 2);
+        $best = '';
+        $bestScore = 0.0;
+        foreach (self::$unicodeMaps as $map) {
+            $resolved = 0;
+            $out = '';
+            for ($i = 0; $i + 1 < strlen($bytes); $i += 2) {
+                $code = (ord($bytes[$i]) << 8) | ord($bytes[$i + 1]);
+                if (isset($map[$code])) {
+                    $out .= $map[$code];
+                    $resolved++;
+                }
+            }
+            $score = $pairs > 0 ? $resolved / $pairs : 0.0;
+            if ($score > $bestScore) {
+                $bestScore = $score;
+                $best = $out;
+            }
+        }
+        return $bestScore >= 0.85 && trim($best) !== '' ? $best : null;
+    }
+
+    /**
+     * Parse every ToUnicode CMap in the file.
+     * @param list<string> $streams decompressed streams
+     * @return list<array<int,string>>
+     */
+    private static function parseUnicodeMaps(array $streams): array
+    {
+        $maps = [];
+        foreach ($streams as $stream) {
+            if (!str_contains($stream, 'beginbfchar') && !str_contains($stream, 'beginbfrange')) {
+                continue;
+            }
+            $map = [];
+            if (preg_match_all('/beginbfchar(.*?)endbfchar/s', $stream, $blocks) > 0) {
+                foreach ($blocks[1] as $block) {
+                    if (preg_match_all('/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/', $block, $entries, PREG_SET_ORDER) > 0) {
+                        foreach ($entries as $entry) {
+                            $map[self::codePoint($entry[1])] = self::utf16be($entry[2]);
+                        }
+                    }
+                }
+            }
+            if (preg_match_all('/beginbfrange(.*?)endbfrange/s', $stream, $blocks) > 0) {
+                foreach ($blocks[1] as $block) {
+                    if (preg_match_all('/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>/', $block, $entries, PREG_SET_ORDER) > 0) {
+                        foreach ($entries as $entry) {
+                            $from = self::codePoint($entry[1]);
+                            $to = self::codePoint($entry[2]);
+                            if ($to < $from || $to - $from > 512) {
+                                continue;
+                            }
+                            $base = self::utf16be($entry[3]);
+                            for ($code = $from; $code <= $to; $code++) {
+                                $map[$code] = self::shiftText($base, $code - $from);
+                            }
+                        }
+                    }
+                    if (preg_match_all('/<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*\[(.*?)\]/s', $block, $entries, PREG_SET_ORDER) > 0) {
+                        foreach ($entries as $entry) {
+                            $from = self::codePoint($entry[1]);
+                            if (preg_match_all('/<([0-9A-Fa-f]+)>/', $entry[3], $values) > 0) {
+                                foreach ($values[1] as $index => $value) {
+                                    $map[$from + $index] = self::utf16be($value);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if ($map !== []) {
+                $maps[] = $map;
+            }
+        }
+        return $maps;
+    }
+
+    private static function codePoint(string $hex): int
+    {
+        return $hex === '' ? 0 : (int) hexdec($hex);
+    }
+
+    private static function utf16be(string $hex): string
+    {
+        if ($hex === '') {
+            return '';
+        }
+        $bytes = (string) hex2bin(strlen($hex) % 2 === 1 ? '0' . $hex : $hex);
+        $converted = @mb_convert_encoding($bytes, 'UTF-8', 'UTF-16BE');
+        return is_string($converted) ? $converted : '';
+    }
+
+    /** Advance the last code point of a string, as a bfrange destination does. */
+    private static function shiftText(string $base, int $offset): string
+    {
+        if ($base === '') {
+            return '';
+        }
+        $utf32 = mb_convert_encoding($base, 'UTF-32BE', 'UTF-8');
+        if (!is_string($utf32) || strlen($utf32) < 4) {
+            return $base;
+        }
+        $last = unpack('N', substr($utf32, -4));
+        $shifted = mb_convert_encoding(substr($utf32, 0, -4) . pack('N', (int) ($last[1] ?? 0) + $offset), 'UTF-8', 'UTF-32BE');
+        return is_string($shifted) ? $shifted : $base;
     }
 
     private static function normalise(string $text): string

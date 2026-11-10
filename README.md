@@ -245,15 +245,17 @@ location /media/ { fastcgi_pass unix:/run/php/php8.2-fpm.sock; include fastcgi_p
 - `quizzes.course_id`, `chapter_id`, `course_lesson_id`, `kind` (`chapter|final`), `requirement` (`optional|chapter|gate|course`), `display_order`, `instructions`, randomisation and result visibility.
 - `course_documents` (staged imports), `course_resources`, `user_chapter_progress`; resume and activity fields on `enrollments`.
 - `backend/database/migrations/2026_11_10_008_quiz_timing.sql` adds `user_quiz_sessions`, which records when each timed attempt started and when it was submitted.
+- `backend/database/migrations/2026_11_10_009_document_storage.sql` adds `course_documents.storage_path`, which points at a staged proposal kept as a private JSON file.
 
 ### Import workflow
 
-1. `POST /api/admin/courses/{id}/documents` stores the original privately and extracts text (PDF via a pure-PHP content-stream reader, DOCX via a pure-PHP ZIP reader plus heading styles).
-2. The detected structure is staged in `course_documents` with warnings. Nothing is visible to students.
-3. `PATCH /api/admin/documents/{id}` saves title, order, lesson and content edits; `POST /api/admin/documents/{id}/import` creates chapters and lessons in one transaction.
-4. A chapter without subheadings becomes a chapter with one reading lesson so students have a completable activity.
-5. `import_mode=whole` builds a complete course; `chapter` appends to the existing course. `replace_existing` is refused once students have progress, so history is never destroyed.
-6. Originals stay under the `course` bucket with no student relationship; only staff routes can download or replace them.
+1. `POST /api/admin/courses/{id}/documents` stores the original privately and extracts text (PDF via a pure-PHP content-stream reader, DOCX via a pure-PHP ZIP reader plus heading styles). PDFs typeset with subset (`Identity-H`) fonts are decoded through their embedded `ToUnicode` maps; without that step their glyph codes read as unusable text even though the page looks correct in a viewer.
+2. The detected structure is staged in `course_documents` with warnings. Nothing is visible to students. The proposal is written to `storage/uploads/imports/course-document-{id}.json` and only its path is stored in `course_documents.storage_path`; `extracted_json` is read only for rows staged before that change. A large document produces a multi-megabyte proposal, and one such `longtext` write can exceed MariaDB's `max_allowed_packet` (1 MB on a default XAMPP install), which failed the upload with "Got a packet bigger than 'max_allowed_packet' bytes".
+3. A document that labels its own chapters (`Chapter`, `Unit`, `Module`, `Part`, `Section`) is followed at that level: numbered subsections and all-caps lines inside a labelled chapter become lessons, table-of-contents lines are ignored, and repeated empty headings are dropped. A course guide that numbers its chapters as `Lesson 1`, `Lesson 2` is followed at that level when no higher label appears, its contents list is skipped, headings that carry no body text are left out, and cover pages, course purpose and learning outcomes become a leading `Course information` chapter. Documents without such labels keep their heading structure.
+4. The review panel edits the proposal before anything is created: rename and reorder chapters, add or remove chapters and sections, split one section into two, merge a section into the next, and edit any extracted text. `PATCH /api/admin/documents/{id}` saves those edits to the staged document; `POST /api/admin/documents/{id}/import` creates chapters and lessons in one transaction.
+5. A chapter without subheadings becomes a chapter with one reading lesson so students have a completable activity.
+6. `import_mode=whole` builds a complete course; `chapter` appends to the existing course. `replace_existing` is refused once students have progress, so history is never destroyed.
+7. Originals stay under the `course` bucket with no student relationship; only staff routes can download or replace them.
 
 ### Progress rules
 
