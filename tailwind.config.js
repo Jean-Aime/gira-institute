@@ -1,0 +1,67 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    extend: {
+      colors: {
+        royal: {
+          50: '#eef3ff',
+          100: '#dbe5ff',
+          200: '#bfd0ff',
+          300: '#93b1ff',
+          400: '#5d86fb',
+          500: '#3a63f0',
+          600: '#1f47d6',
+          700: '#1a3ab0',
+          800: '#1a3190',
+          900: '#1b2c71',
+        },
+        cyan: {
+          50: '#ecfbff',
+          100: '#cff4fe',
+          200: '#a5ecfd',
+          300: '#67dcf9',
+          400: '#22c4ef',
+          500: '#0aa7d6',
+          600: '#0a86b0',
+          700: '#0e6b8f',
+          800: '#105875',
+          900: '#114962',
+        },
+        gold: {
+          50: '#fffbeb',
+          100: '#fff3c4',
+          200: '#fde68a',
+          300: '#fcd34d',
+          400: '#f5c02e',
+          500: '#d9a20b',
+          600: '#b47f07',
+          700: '#8e6106',
+          800: '#6f4c0a',
+          900: '#5c3f0f',
+        },
+        navy: {
+          50: '#f3f6fb',
+          100: '#e4eaf4',
+          200: '#c8d4e8',
+          300: '#9aaccc',
+          400: '#67809f',
+          500: '#44607f',
+          600: '#2f4663',
+          700: '#213552',
+          800: '#152841',
+          900: '#0b1d36',
+          950: '#06122a',
+        },
+      },
+      fontFamily: {
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+        serif: ['"Source Serif 4"', 'Georgia', 'serif'],
+      },
+      boxShadow: {
+        card: '0 1px 2px rgba(11, 29, 54, 0.06), 0 8px 24px rgba(11, 29, 54, 0.06)',
+      },
+    },
+  },
+  plugins: [],
+};
