@@ -134,7 +134,7 @@ Unknown routes render the institutional 404 page. Sign-in redirects administrato
 
 - PDO prepared statements throughout; identifiers are whitelisted before interpolation.
 - `password_hash` / `password_verify` for credentials; passwords are never returned by an API.
-- Session regeneration on login, configurable lifetime, HttpOnly/SameSite cookies, secure cookies in production.
+- Session regeneration on login, configurable lifetime, HttpOnly/SameSite cookies, secure cookies in production. PHP's session garbage-collection lifetime is aligned with `SESSION_LIFETIME`, and a `401` on any non-auth request clears the stale client session and returns the user to sign-in with a `next` path.
 - CSRF validation for every non-GET request, including logout.
 - Backend authorization plus ownership checks on invoices, enrollments, service requests, resources, chats and learning content.
 - Rate limiting on login, registration, contact, support and other sensitive public endpoints.
@@ -222,7 +222,8 @@ location /media/ { fastcgi_pass unix:/run/php/php8.2-fpm.sock; include fastcgi_p
 ## 10. Current limitations
 
 - Payments are confirmed manually by staff; there is no automated gateway, webhook or card processing.
-- PDF course import is not implemented. Courses are authored through the course builder; no automatic parsing is claimed.
+- Document import supports text-based PDF and DOCX files with dependency-free PHP extraction (no Composer packages). Scanned PDFs and password-protected files are rejected with an explicit message; OCR is not configured.
+- An imported structure is a proposal. Chapters are only created after an administrator reviews and confirms the structure.
 - Email delivery requires SMTP configuration. In-app notifications are implemented.
 - Website analytics records page views and search events in `site_analytics`; optional external analytics is not enabled.
 - The legacy `supabase/` folder is unused. It could not be moved automatically because a file in it was locked; delete it once no process holds it.
@@ -232,7 +233,51 @@ location /media/ { fastcgi_pass unix:/run/php/php8.2-fpm.sock; include fastcgi_p
 
 ---
 
-## 11. Scripts
+## 11. Document import, learning sequence and progress
+
+### Database
+
+`backend/database/migrations/2026_11_10_007_learning_platform.sql` adds, additively:
+
+- `courses.publish_status`, `content_version`, `published_at` and learning summary fields.
+- `course_chapters.learning_objectives`, `is_published`, `source_document_id`, `display_order`.
+- `course_lessons.is_required`, `is_published`, `learning_objectives`, `display_order`.
+- `quizzes.course_id`, `chapter_id`, `course_lesson_id`, `kind` (`chapter|final`), `requirement` (`optional|chapter|gate|course`), `display_order`, `instructions`, randomisation and result visibility.
+- `course_documents` (staged imports), `course_resources`, `user_chapter_progress`; resume and activity fields on `enrollments`.
+- `backend/database/migrations/2026_11_10_008_quiz_timing.sql` adds `user_quiz_sessions`, which records when each timed attempt started and when it was submitted.
+
+### Import workflow
+
+1. `POST /api/admin/courses/{id}/documents` stores the original privately and extracts text (PDF via a pure-PHP content-stream reader, DOCX via a pure-PHP ZIP reader plus heading styles).
+2. The detected structure is staged in `course_documents` with warnings. Nothing is visible to students.
+3. `PATCH /api/admin/documents/{id}` saves title, order, lesson and content edits; `POST /api/admin/documents/{id}/import` creates chapters and lessons in one transaction.
+4. A chapter without subheadings becomes a chapter with one reading lesson so students have a completable activity.
+5. `import_mode=whole` builds a complete course; `chapter` appends to the existing course. `replace_existing` is refused once students have progress, so history is never destroyed.
+6. Originals stay under the `course` bucket with no student relationship; only staff routes can download or replace them.
+
+### Progress rules
+
+`ProgressService` is the single authority. Required activities are published lessons with `is_required = 1` plus published quizzes whose requirement is `chapter`, `gate` or `course`. Optional activities never block completion. A quiz counts only when passed. `gate` quizzes lock later chapters until passed. Chapters complete when their required lessons and chapter-required quizzes are satisfied. A course completes at 100% of required activities with every required chapter complete; the certificate is issued only then. Short-answer responses that do not match an accepted answer create a `pending_review` attempt and do not count as passed until reviewed.
+
+### Assessment delivery
+
+A timed assessment is started with `POST /api/me/quizzes/{id}/start`. The server stores `started_at` and `expires_at` in `user_quiz_sessions`; reopening the assessment resumes the same session, and a submission after expiry is rejected with `409` even if the browser timer was stopped or altered. Submissions to a timed assessment without an open session are also rejected. Starting an assessment whose previous session expired closes that session and returns a fresh one, so the student can continue immediately. The learning page warns during the final 30 seconds and submits the answers automatically at the deadline; unanswered questions are scored as incorrect. When randomisation is enabled, question and answer order is derived from a per-student, per-attempt seed, so it stays stable while a student works and changes on a retake.
+
+Pending short-answer attempts appear in the builder's **Students & analytics** tab, where a manager or administrator can award marks and add feedback per question, add overall feedback and recalculate progress. Students see those comments through **View feedback** on the assessment. Submitting for review and completing the review both create in-app notifications: the student is notified when their answers are received and when they are marked, and administrators plus managers holding `manage_courses` are notified of the queue and the completed marking.
+
+### Main APIs
+
+- Staff: `GET /api/admin/courses/{id}/builder`, `documents`, `students`, `analytics`; chapter/lesson ordering; `POST /api/admin/chapters/{id}/quizzes`, `POST /api/admin/courses/{id}/quizzes`, `PUT/DELETE /api/admin/quizzes/{id}`, `POST /api/admin/quiz-attempts/{id}/review`.
+- Staff marking queue: `GET /api/admin/courses/{id}/quiz-attempts` lists submissions awaiting manual marking, including the student answer and accepted answers. `POST /api/admin/quiz-attempts/{id}/review` accepts `scores`, per-question `question_feedback` and overall `feedback`. All builder, import and monitoring routes require the stored `manage_courses` permission; `analytics` additionally requires `view_analytics`.
+- Students: `GET /api/me/courses/{id}`, `/progress`; `POST /api/me/lessons/{id}/complete`; `GET /api/me/quizzes/{id}` and `/attempts`; `POST /api/me/quizzes/{id}/start`; `POST /api/me/quizzes/{id}/attempts` (server-side scoring, attempt limits, gate checks and time-limit enforcement).
+
+### Dependencies
+
+None beyond the existing stack. The `zip` extension is not required; extraction uses `gzinflate`. Scanned/image-only PDFs need OCR, which is not included.
+
+---
+
+## 12. Scripts
 
 | Command | Purpose |
 | --- | --- |

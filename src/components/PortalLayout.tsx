@@ -123,6 +123,7 @@ const managerNav: NavGroup[] = [
   {
     label: 'Operations',
     items: [
+      { to: '/manager/courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" />, permission: 'manage_courses' },
       { to: '/manager/orders', label: 'Orders', icon: <ReceiptText className="h-4 w-4" />, permission: 'manage_orders' },
       { to: '/manager/students', label: 'Students', icon: <Users className="h-4 w-4" />, permission: 'manage_students' },
       { to: '/manager/enrollments', label: 'Enrollments', icon: <GraduationCap className="h-4 w-4" />, permission: 'manage_enrollments' },

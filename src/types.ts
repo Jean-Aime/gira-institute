@@ -101,6 +101,8 @@ export interface CurriculumLesson {
   content?: string;
   video_url?: string | null;
   completed?: boolean;
+  is_required?: boolean;
+  is_published?: boolean;
 }
 
 export interface CurriculumChapter {
@@ -109,10 +111,13 @@ export interface CurriculumChapter {
   title: string;
   summary: string;
   content?: string;
+  objectives?: string[];
   completed?: boolean;
+  locked?: boolean;
   lessons: CurriculumLesson[];
-  subheaders: { id: number; number: number | null; title: string; completed?: boolean }[];
+  subheaders: { id: number; number: number | null; title: string; completed?: boolean; content?: string }[];
   quizzes?: QuizSummary[];
+  resources?: LearningResource[];
 }
 
 export interface QuizSummary {
@@ -371,4 +376,96 @@ export interface DashboardStats {
   certificates?: number;
   total_invested?: number;
   pending_service_requests?: number;
+}
+
+export type QuizRequirement = 'optional' | 'chapter' | 'gate' | 'course';
+
+export interface LearningQuizQuestion {
+  id: number;
+  question: string;
+  type: 'multiple_choice' | 'true_false' | 'short_answer' | string;
+  points: number;
+  options: { id: number; text: string }[];
+}
+
+export interface LearningQuiz {
+  id: number;
+  title: string;
+  description: string | null;
+  instructions: string | null;
+  passing_score: number;
+  max_attempts: number;
+  time_limit: number;
+  requirement: QuizRequirement;
+  kind: 'chapter' | 'final';
+  show_results: boolean;
+  questions: LearningQuizQuestion[];
+}
+
+export interface QuizProgress {
+  id: number;
+  title: string;
+  kind: string;
+  requirement: QuizRequirement;
+  passing_score: number;
+  max_attempts: number;
+  time_limit: number;
+  question_count: number;
+  is_required: boolean;
+  passed: boolean;
+  attempts: number;
+  best_percentage: number;
+  pending_review: number;
+  last_attempt_at: string | null;
+}
+
+export interface ChapterProgress {
+  chapter_id: number;
+  title: string;
+  completed: boolean;
+  locked: boolean;
+  required_lessons: number;
+  completed_lessons: number;
+  quizzes: QuizProgress[];
+  has_gate: boolean;
+}
+
+export interface CourseProgress {
+  percentage: number;
+  status: string;
+  completed_at: string | null;
+  certificate: string | null;
+  total_lessons: number;
+  required_lessons: number;
+  completed_lessons: number;
+  completed_required_lessons: number;
+  total_chapters: number;
+  completed_chapters: number;
+  required_quizzes: number;
+  passed_required_quizzes: number;
+  remaining_activities: number;
+  has_requirements: boolean;
+  resume: {
+    lesson_id: number | null;
+    chapter_id: number | null;
+    title: string | null;
+    type: string | null;
+    quiz_id?: number;
+    completed?: boolean;
+  };
+  chapters: Record<string, ChapterProgress>;
+  final_quizzes: QuizProgress[];
+}
+
+export interface LearningResource {
+  id: number;
+  chapter_id: number | null;
+  lesson_id: number | null;
+  title: string;
+  description: string | null;
+  resource_type: 'document' | 'video' | 'link';
+  file_id: number | null;
+  file_name: string | null;
+  external_url: string | null;
+  is_downloadable: number | boolean;
 }

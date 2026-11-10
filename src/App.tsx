@@ -4,7 +4,8 @@ import { PortalLayout } from './components/PortalLayout';
 import { RequireAuth } from './components/RequireAuth';
 import { AboutPage, ContactPage, FocusAreasPage, HomePage, LegalPage, LoginPage, NotFoundPage, RegisterPage, SearchPage, SupportPage } from './pages/public/PublicPages';
 import { CourseDetailPage, CoursesPage, PublicationDetailPage, PublicationsPage, ProductsPage, RequestServicePage, ServiceCategoryPage, ServiceDetailPage, ServicesPage } from './pages/public/CatalogPages';
-import { CertificateVerifyPage, CertificatesPage, LearnPage, MyCoursesPage, ResourcesPage, StudentDashboardPage, ZoomClassesPage } from './pages/student/LearningPages';
+import { CertificateVerifyPage, CertificatesPage, MyCoursesPage, ResourcesPage, StudentDashboardPage, ZoomClassesPage } from './pages/student/LearningPages';
+import { LearnPage } from './pages/student/LearnPage';
 import { CheckoutPage, InvoicePage, MyServicesPage, OrdersPage, ProductCheckoutPage, ServicePayPage } from './pages/student/CommercePages';
 import { ProfilePage } from './pages/student/ProfilePage';
 import { AdminChatPage } from './pages/admin/AdminChat';
@@ -90,6 +91,8 @@ export default function App() {
 
       <Route element={<RequireAuth roles={['manager']}><PortalLayout /></RequireAuth>}>
         <Route path="manager" element={<ManagerDashboardPage />} />
+        <Route path="manager/courses" element={<AdminCoursesPage />} />
+        <Route path="manager/courses/:id" element={<AdminCourseBuilderPage />} />
         <Route path="manager/orders" element={<ManagerOrdersPage />} />
         <Route path="manager/students" element={<ManagerStudentsPage />} />
         <Route path="manager/enrollments" element={<ManagerEnrollmentsPage />} />

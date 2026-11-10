@@ -1,9 +1,11 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { Settings2 } from 'lucide-react';
 import { AdminResourcePage } from '../../components/AdminResourcePage';
 import { Button } from '../../components/ui';
 
 export function AdminCoursesPage() {
+  const location = useLocation();
+  const base = location.pathname.startsWith('/manager') ? '/manager' : '/admin';
   return (
     <AdminResourcePage
       resource="courses"
@@ -12,7 +14,7 @@ export function AdminCoursesPage() {
       createLabel="Create course"
       columns={['id', 'title', 'delivery_mode', 'price', 'is_active', 'is_featured']}
       extraActions={(row) => (
-        <Link to={`/admin/courses/${row.id}`}>
+        <Link to={`${base}/courses/${row.id}`}>
           <Button size="sm" variant="secondary">
             <Settings2 className="h-3.5 w-3.5" /> Build
           </Button>

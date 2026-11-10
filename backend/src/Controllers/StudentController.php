@@ -13,6 +13,7 @@ use Gira\Core\Request;
 use Gira\Core\Response;
 use Gira\Core\Settings;
 use Gira\Core\Validator;
+use Gira\Services\ProgressService;
 
 /**
  * Student and client portal. Every query is scoped to the authenticated user;
@@ -128,6 +129,7 @@ final class StudentController
         $user = Auth::requireUser();
         $courseId = (int) $params['courseId'];
         $enrollment = $this->enrollment($user['id'], $courseId, true);
+        $progress = ProgressService::snapshot($user['id'], $courseId);
 
         $course = Database::one('SELECT * FROM courses WHERE id = ?', [$courseId]);
         if (!$course) {
@@ -153,15 +155,33 @@ final class StudentController
         )));
 
         $chapters = Database::all(
-            'SELECT id, chapter_number, title, description, content FROM course_chapters
-             WHERE course_id = ? AND is_active = 1 ORDER BY display_order, chapter_number, id',
+            'SELECT id, chapter_number, title, description, content, learning_objectives FROM course_chapters
+             WHERE course_id = ? AND is_active = 1 ORDER BY display_order ASC, chapter_number ASC, id ASC',
             [$courseId]
         );
+
+        $resources = Database::all(
+            'SELECT r.id, r.chapter_id, r.lesson_id, r.title, r.description, r.resource_type, r.file_id,
+                    r.external_url, r.is_downloadable, f.original_name AS file_name
+             FROM course_resources r LEFT JOIN uploaded_files f ON f.id = r.file_id
+             WHERE r.course_id = ? ORDER BY r.display_order, r.id',
+            [$courseId]
+        );
+        $chapterResources = [];
+        $courseResources = [];
+        foreach ($resources as $resource) {
+            if ($resource['chapter_id'] !== null) {
+                $chapterResources[(int) $resource['chapter_id']][] = $resource;
+            } else {
+                $courseResources[] = $resource;
+            }
+        }
 
         $curriculum = [];
         foreach ($chapters as $chapter) {
             $lessons = Database::all(
-                'SELECT id, title, content, video_url, duration FROM course_lessons WHERE chapter_id = ? ORDER BY id',
+                'SELECT id, title, content, video_url, duration, is_required, is_published
+                 FROM course_lessons WHERE chapter_id = ? ORDER BY display_order ASC, id ASC',
                 [(int) $chapter['id']]
             );
             $subheaders = Database::all(
@@ -169,13 +189,7 @@ final class StudentController
                  WHERE chapter_id = ? AND is_active = 1 ORDER BY display_order, id',
                 [(int) $chapter['id']]
             );
-            $quizzes = Database::all(
-                'SELECT q.id, q.title, q.passing_score, q.max_attempts FROM quizzes q
-                 LEFT JOIN course_lessons cl ON cl.id = q.course_lesson_id
-                 LEFT JOIN lessons l ON l.id = q.lesson_id
-                 WHERE (cl.chapter_id = ? OR l.chapter_id = ?) AND q.is_active = 1',
-                [(int) $chapter['id'], (int) $chapter['id']]
-            );
+            $state = $progress['chapters'][(int) $chapter['id']] ?? ['completed' => false, 'locked' => false, 'quizzes' => []];
 
             $curriculum[] = [
                 'id' => (int) $chapter['id'],
@@ -183,13 +197,17 @@ final class StudentController
                 'title' => $chapter['title'],
                 'summary' => (string) $chapter['description'],
                 'content' => (string) ($chapter['content'] ?? ''),
-                'completed' => in_array((int) $chapter['id'], array_map('intval', $completedSections), true),
+                'objectives' => ProgressService::listValue($chapter['learning_objectives'] ?? null),
+                'completed' => (bool) ($state['completed'] ?? false),
+                'locked' => (bool) ($state['locked'] ?? false),
                 'lessons' => array_map(static fn (array $l): array => [
                     'id' => (int) $l['id'],
                     'title' => $l['title'],
                     'content' => (string) ($l['content'] ?? ''),
                     'video_url' => $l['video_url'],
                     'duration' => $l['duration'] !== null ? (int) $l['duration'] : null,
+                    'is_required' => (int) $l['is_required'] === 1,
+                    'is_published' => (int) $l['is_published'] === 1,
                 ], $lessons),
                 'subheaders' => array_map(static fn (array $s): array => [
                     'id' => (int) $s['id'],
@@ -198,16 +216,15 @@ final class StudentController
                     'content' => (string) ($s['content'] ?? ''),
                     'completed' => in_array((int) $s['id'], array_map('intval', $completedSections), true),
                 ], $subheaders),
-                'quizzes' => array_map(static fn (array $q): array => [
-                    'id' => (int) $q['id'],
-                    'title' => $q['title'],
-                    'passing_score' => (int) $q['passing_score'],
-                    'max_attempts' => (int) $q['max_attempts'],
-                ], $quizzes),
+                'quizzes' => array_values((array) ($state['quizzes'] ?? [])),
+                'resources' => $chapterResources[(int) $chapter['id']] ?? [],
             ];
         }
 
         $quizzes = [];
+        foreach ($progress['final_quizzes'] as $finalQuiz) {
+            $quizzes[] = $this->quizPayload((int) $finalQuiz['id'], false);
+        }
         foreach ($curriculum as $chapter) {
             foreach ($chapter['quizzes'] as $quiz) {
                 $quizzes[] = $this->quizPayload((int) $quiz['id'], false);
@@ -258,13 +275,17 @@ final class StudentController
             ],
             'enrollment' => [
                 'id' => (int) $enrollment['id'],
-                'status' => $enrollment['status'],
-                'progress' => min(100, (int) $enrollment['progress_percentage']),
-                'completed_at' => $enrollment['completion_date'],
+                'status' => $progress['status'],
+                'progress' => $progress['percentage'],
+                'completed_at' => $progress['completed_at'],
                 'certificate_issued' => (bool) $enrollment['certificate_issued'],
             ],
+            'progress' => $progress,
             'curriculum' => $curriculum,
+            'final_assessments' => $progress['final_quizzes'],
             'quizzes' => $quizzes,
+            'resources' => $courseResources,
+            'attempts' => ProgressService::attemptSummary($user['id'], $courseId),
             'completed_lesson_ids' => $completedLessonIds,
         ]);
     }
@@ -296,6 +317,7 @@ final class StudentController
             Response::notFound('Lesson not found.');
         }
         $this->enrollment($user['id'], (int) $lesson['course_id'], true);
+        ProgressService::recordAccess($user['id'], (int) $lesson['course_id'], (int) $lesson['id'], 'lesson');
 
         $quiz = $lesson['source'] === 'course_lesson'
             ? Database::one('SELECT id FROM quizzes WHERE course_lesson_id = ? AND is_active = 1 LIMIT 1', [(int) $lesson['id']])
@@ -326,6 +348,16 @@ final class StudentController
         $this->enrollment($user['id'], $courseId, true);
 
         $completed = (bool) Request::input('completed', true);
+
+        if ($type === 'lesson') {
+            try {
+                $snapshot = ProgressService::markLesson($user['id'], $courseId, $sectionId, $completed);
+            } catch (\RuntimeException $e) {
+                Response::error($e->getMessage(), 409);
+            }
+            Audit::log($user['id'], 'learning.lesson_' . ($completed ? 'completed' : 'reopened'), 'course', $courseId, ['lesson_id' => $sectionId]);
+            Response::json(['progress' => $snapshot]);
+        }
 
         // Modern and legacy lesson tables can share numeric ids: resolve the
         // curriculum the section actually belongs to before writing progress.
@@ -379,41 +411,120 @@ final class StudentController
             }
         }
 
-        $progress = $this->recalculateProgress($user['id'], $courseId);
+        $progress = ProgressService::snapshot($user['id'], $courseId);
         Audit::log($user['id'], 'learning.section_completed', 'course', $courseId, ['section' => $title]);
 
         Response::json(['progress' => $progress]);
+    }
+
+    /**
+     * Open (or resume) a timed attempt session. The server records the start
+     * time; the browser only displays a countdown.
+     */
+    public function startQuiz(array $params): void
+    {
+        $user = Auth::requireUser();
+        $quizId = (int) $params['quizId'];
+        $quiz = Database::one('SELECT * FROM quizzes WHERE id = ? AND is_active = 1 AND is_published = 1', [$quizId]);
+        if (!$quiz) {
+            Response::notFound('Quiz not found.');
+        }
+        $courseId = $this->quizCourseId($quiz);
+        if ($courseId <= 0) {
+            Response::error('This quiz is not attached to an accessible course.', 409);
+        }
+        $this->enrollment($user['id'], $courseId, true);
+
+        $snapshot = ProgressService::snapshot($user['id'], $courseId, false);
+        $chapterId = $quiz['chapter_id'] !== null ? (int) $quiz['chapter_id'] : null;
+        if ($chapterId !== null && ($snapshot['chapters'][$chapterId]['locked'] ?? false)) {
+            Response::error('This chapter is locked until the required assessment in the previous chapter is passed.', 409);
+        }
+
+        $attempts = (int) Database::scalar('SELECT COUNT(*) FROM user_quiz_attempts WHERE user_id = ? AND quiz_id = ?', [$user['id'], $quizId]);
+        if ((int) $quiz['max_attempts'] > 0 && $attempts >= (int) $quiz['max_attempts']) {
+            Response::error('You have used all available attempts for this assessment.', 409);
+        }
+
+        $limit = max(0, (int) $quiz['time_limit']);
+        $now = time();
+        $session = Database::one(
+            'SELECT * FROM user_quiz_sessions WHERE user_id = ? AND quiz_id = ? AND submitted_at IS NULL ORDER BY id DESC LIMIT 1',
+            [$user['id'], $quizId]
+        );
+        if ($session && $limit > 0 && $session['expires_at'] !== null && strtotime((string) $session['expires_at']) <= $now) {
+            // Close the abandoned session and open a fresh attempt in the same
+            // request, so an expired countdown never leaves the student stuck.
+            Database::update('user_quiz_sessions', ['submitted_at' => date('Y-m-d H:i:s', $now)], 'id = ?', [(int) $session['id']]);
+            $session = null;
+        }
+
+        if (!$session) {
+            $sessionId = Database::insert('user_quiz_sessions', [
+                'user_id' => $user['id'],
+                'quiz_id' => $quizId,
+                'course_id' => $courseId,
+                'attempt_number' => $attempts + 1,
+                'started_at' => date('Y-m-d H:i:s', $now),
+                'expires_at' => $limit > 0 ? date('Y-m-d H:i:s', $now + ($limit * 60)) : null,
+                'created_at' => date('Y-m-d H:i:s', $now),
+            ]);
+            $session = Database::one('SELECT * FROM user_quiz_sessions WHERE id = ?', [$sessionId]);
+        }
+
+        $expires = $session['expires_at'] !== null ? strtotime((string) $session['expires_at']) : null;
+        Response::json([
+            'session_id' => (int) $session['id'],
+            'attempt_number' => (int) $session['attempt_number'],
+            'started_at' => $session['started_at'],
+            'expires_at' => $session['expires_at'],
+            'remaining_seconds' => $expires !== null ? max(0, $expires - $now) : null,
+            'time_limit' => $limit,
+        ]);
     }
 
     public function submitQuiz(array $params): void
     {
         $user = Auth::requireUser();
         $quizId = (int) $params['quizId'];
-        $quiz = Database::one('SELECT * FROM quizzes WHERE id = ? AND is_active = 1', [$quizId]);
+        $quiz = Database::one('SELECT * FROM quizzes WHERE id = ? AND is_active = 1 AND is_published = 1', [$quizId]);
         if (!$quiz) {
             Response::notFound('Quiz not found.');
         }
-        $courseId = 0;
-        if (!empty($quiz['course_lesson_id'])) {
-            $courseId = (int) Database::scalar(
-                'SELECT cc.course_id FROM course_lessons cl JOIN course_chapters cc ON cc.id = cl.chapter_id WHERE cl.id = ?',
-                [(int) $quiz['course_lesson_id']]
-            );
-        } else {
-            $lesson = Database::one('SELECT id, chapter_id FROM lessons WHERE id = ?', [(int) $quiz['lesson_id']]);
-            if (!$lesson) {
-                Response::error('This quiz is not attached to an accessible lesson.', 409);
-            }
-            $courseId = (int) Database::scalar('SELECT course_id FROM course_chapters WHERE id = ?', [(int) $lesson['chapter_id']]);
-        }
+        $courseId = $this->quizCourseId($quiz);
         if ($courseId <= 0) {
             Response::error('This quiz is not attached to an accessible course.', 409);
         }
         $this->enrollment($user['id'], $courseId, true);
 
+        $snapshot = ProgressService::snapshot($user['id'], $courseId, false);
+        $chapterId = $quiz['chapter_id'] !== null ? (int) $quiz['chapter_id'] : null;
+        if ($chapterId !== null && ($snapshot['chapters'][$chapterId]['locked'] ?? false)) {
+            Response::error('This chapter is locked until the required assessment in the previous chapter is passed.', 409);
+        }
+
         $attempts = (int) Database::scalar('SELECT COUNT(*) FROM user_quiz_attempts WHERE user_id = ? AND quiz_id = ?', [$user['id'], $quizId]);
         if ((int) $quiz['max_attempts'] > 0 && $attempts >= (int) $quiz['max_attempts']) {
-            Response::error('You have used all available attempts for this quiz.', 409);
+            Response::error('You have used all available attempts for this assessment.', 409);
+        }
+
+        // Timed assessments: the session opened by /start is authoritative.
+        $session = null;
+        $timeTaken = max(0, (int) Request::input('time_taken', 0));
+        if ((int) $quiz['time_limit'] > 0) {
+            $session = Database::one(
+                'SELECT * FROM user_quiz_sessions WHERE user_id = ? AND quiz_id = ? AND submitted_at IS NULL ORDER BY id DESC LIMIT 1',
+                [$user['id'], $quizId]
+            );
+            if (!$session) {
+                Response::error('Start the assessment before submitting your answers.', 409);
+            }
+            $expires = $session['expires_at'] !== null ? strtotime((string) $session['expires_at']) : false;
+            if ($expires !== false && $expires < time()) {
+                Database::update('user_quiz_sessions', ['submitted_at' => date('Y-m-d H:i:s')], 'id = ?', [(int) $session['id']]);
+                Response::error('The time limit for this attempt has expired. Start a new attempt.', 409);
+            }
+            $timeTaken = max(0, time() - (int) strtotime((string) $session['started_at']));
         }
 
         $answers = Request::input('answers', []);
@@ -421,47 +532,319 @@ final class StudentController
             Response::error('Answers must be submitted as a question/answer map.', 422);
         }
 
-        $questions = Database::all('SELECT id, points FROM quiz_questions WHERE quiz_id = ? ORDER BY display_order, id', [$quizId]);
-        $score = 0;
+        $questions = Database::all(
+            'SELECT id, question_type, points FROM quiz_questions WHERE quiz_id = ? ORDER BY display_order, id',
+            [$quizId]
+        );
+        if ($questions === []) {
+            Response::error('This assessment has no questions yet.', 409);
+        }
+
+        $score = 0.0;
         $maxScore = 0;
         $results = [];
+        $pending = false;
+        $storedAnswers = [];
+        $normalise = static fn (string $value): string => mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', $value)));
+
         foreach ($questions as $question) {
             $qid = (int) $question['id'];
             $points = max(1, (int) $question['points']);
             $maxScore += $points;
-            $selected = isset($answers[$qid]) ? (int) $answers[$qid] : (isset($answers[(string) $qid]) ? (int) $answers[(string) $qid] : 0);
-            $correct = Database::one('SELECT id FROM quiz_answers WHERE id = ? AND question_id = ? AND is_correct = 1', [$selected, $qid]);
-            $isCorrect = $correct !== null;
-            if ($isCorrect) {
+            $type = (string) $question['question_type'];
+            $raw = $answers[$qid] ?? ($answers[(string) $qid] ?? null);
+
+            if ($type === 'short_answer') {
+                $text = is_array($raw) ? trim((string) ($raw['text'] ?? '')) : trim((string) ($raw ?? ''));
+                $storedAnswers[$qid] = $text;
+                $accepted = Database::all('SELECT answer_text FROM quiz_answers WHERE question_id = ? AND is_correct = 1', [$qid]);
+                $matched = false;
+                foreach ($accepted as $option) {
+                    if ($normalise((string) $option['answer_text']) === $normalise($text)) {
+                        $matched = true;
+                        break;
+                    }
+                }
+                if (!$matched) {
+                    $pending = true;
+                } else {
+                    $score += $points;
+                }
+                $results[] = [
+                    'question_id' => $qid,
+                    'type' => $type,
+                    'answer' => $text,
+                    'awarded' => $matched ? $points : 0,
+                    'points' => $points,
+                    'correct' => $matched,
+                    'requires_review' => !$matched,
+                ];
+                continue;
+            }
+
+            $selected = (int) (is_array($raw) ? ($raw['option_id'] ?? 0) : ($raw ?? 0));
+            $storedAnswers[$qid] = $selected;
+            $correct = (bool) Database::scalar(
+                'SELECT id FROM quiz_answers WHERE id = ? AND question_id = ? AND is_correct = 1',
+                [$selected, $qid]
+            );
+            if ($correct) {
                 $score += $points;
             }
-            $results[] = ['question_id' => $qid, 'selected_answer_id' => $selected, 'correct' => $isCorrect];
+            $results[] = [
+                'question_id' => $qid,
+                'type' => $type,
+                'selected_answer_id' => $selected,
+                'awarded' => $correct ? $points : 0,
+                'points' => $points,
+                'correct' => $correct,
+            ];
         }
 
         $percentage = $maxScore > 0 ? round(($score / $maxScore) * 100, 2) : 0.0;
-        $passed = $percentage >= (float) $quiz['passing_score'];
+        $passed = !$pending && $percentage >= (float) $quiz['passing_score'];
+        $attemptNumber = $attempts + 1;
 
-        Database::insert('user_quiz_attempts', [
+        $attemptId = Database::insert('user_quiz_attempts', [
             'user_id' => $user['id'],
             'quiz_id' => $quizId,
+            'course_id' => $courseId,
+            'chapter_id' => $chapterId,
             'score' => $score,
             'max_score' => $maxScore,
-            'time_taken' => max(0, Request::input('time_taken', 0)),
-            'attempt_number' => $attempts + 1,
+            'percentage' => $percentage,
+            'answers' => json_encode($storedAnswers, JSON_UNESCAPED_UNICODE),
+            'time_taken' => $timeTaken,
+            'attempt_number' => $attemptNumber,
             'passed' => $passed ? 1 : 0,
+            'status' => $pending ? 'pending_review' : 'graded',
             'completed_at' => date('Y-m-d H:i:s'),
             'created_at' => date('Y-m-d H:i:s'),
         ]);
 
-        Response::json([
-            'score' => $score,
-            'max_score' => $maxScore,
+        if ($session !== null) {
+            Database::update('user_quiz_sessions', ['submitted_at' => date('Y-m-d H:i:s')], 'id = ?', [(int) $session['id']]);
+        }
+
+        if ($pending) {
+            $quizTitle = (string) $quiz['title'];
+            Notify::user(
+                $user['id'],
+                'Assessment submitted for review',
+                'Your answers for "' . $quizTitle . '" were received. A reviewer will mark them shortly.',
+                'assessment',
+                '/learn/' . $courseId,
+                $quizId,
+                'quiz'
+            );
+            Notify::courseStaff(
+                $courseId,
+                'Assessment awaiting marking',
+                $user['full_name'] . ' submitted "' . $quizTitle . '" for manual marking.',
+                'assessment'
+            );
+        }
+
+        ProgressService::recordAccess($user['id'], $courseId, $quizId, 'quiz');
+        $progress = ProgressService::snapshot($user['id'], $courseId);
+        Audit::log($user['id'], 'learning.quiz_submitted', 'quiz', $quizId, [
+            'attempt' => $attemptNumber,
+            'pending_review' => $pending,
             'percentage' => $percentage,
-            'passed' => $passed,
+        ]);
+
+        $showResults = (int) $quiz['show_results'] === 1;
+        Response::json([
+            'attempt_id' => $attemptId,
+            'attempt' => $attemptNumber,
+            'submitted' => true,
+            'pending_review' => $pending,
+            'show_results' => $showResults,
+            'score' => $showResults ? $score : null,
+            'max_score' => $showResults ? $maxScore : null,
+            'percentage' => $showResults ? $percentage : null,
+            'passed' => $showResults ? $passed : null,
             'passing_score' => (int) $quiz['passing_score'],
-            'attempt' => $attempts + 1,
-            'results' => $results,
+            'results' => $showResults ? $results : [],
+            'progress' => $progress,
         ], 201);
+    }
+
+    /** Current authoritative progress for one enrolled course. */
+    public function progress(array $params): void
+    {
+        $user = Auth::requireUser();
+        $courseId = (int) $params['courseId'];
+        $this->enrollment($user['id'], $courseId, true);
+        Response::json(ProgressService::snapshot($user['id'], $courseId));
+    }
+
+    /** Remember the last learning activity for resume across devices. */
+    public function recordAccess(array $params): void
+    {
+        $user = Auth::requireUser();
+        $courseId = (int) $params['courseId'];
+        $this->enrollment($user['id'], $courseId, true);
+        $data = Request::body();
+        $type = (string) ($data['type'] ?? (isset($data['quiz_id']) ? 'quiz' : 'lesson'));
+        if (!in_array($type, ['lesson', 'chapter', 'quiz'], true)) {
+            Response::error('Unsupported learning activity.', 422);
+        }
+        $sectionId = (int) ($data['section_id'] ?? ($type === 'quiz' ? ($data['quiz_id'] ?? 0) : ($data['lesson_id'] ?? 0)));
+        if ($sectionId <= 0) {
+            Response::error('A learning activity is required.', 422);
+        }
+        $belongs = match ($type) {
+            'lesson' => Database::scalar(
+                'SELECT cl.id FROM course_lessons cl JOIN course_chapters cc ON cc.id = cl.chapter_id WHERE cl.id = ? AND cc.course_id = ?',
+                [$sectionId, $courseId]
+            ),
+            'chapter' => Database::scalar('SELECT id FROM course_chapters WHERE id = ? AND course_id = ?', [$sectionId, $courseId]),
+            'quiz' => Database::scalar('SELECT id FROM quizzes WHERE id = ? AND (course_id = ? OR course_id IS NULL)', [$sectionId, $courseId]),
+            default => null,
+        };
+        if (!$belongs) {
+            Response::notFound('This learning activity does not belong to the course.');
+        }
+        ProgressService::recordAccess($user['id'], $courseId, $sectionId, $type);
+        Response::json(['recorded' => true]);
+    }
+
+    /** Explicit lesson completion endpoint used by the learning environment. */
+    public function completeLesson(array $params): void
+    {
+        $user = Auth::requireUser();
+        $lessonId = (int) $params['lessonId'];
+        $lesson = Database::one(
+            'SELECT cl.id, cc.course_id FROM course_lessons cl JOIN course_chapters cc ON cc.id = cl.chapter_id WHERE cl.id = ?',
+            [$lessonId]
+        );
+        if (!$lesson) {
+            $lesson = Database::one(
+                'SELECT l.id, c.course_id FROM lessons l JOIN chapters c ON c.id = l.chapter_id WHERE l.id = ?',
+                [$lessonId]
+            );
+        }
+        if (!$lesson) {
+            Response::notFound('Lesson not found.');
+        }
+        $courseId = (int) $lesson['course_id'];
+        $this->enrollment($user['id'], $courseId, true);
+        $completed = (bool) Request::input('completed', true);
+        try {
+            $snapshot = ProgressService::markLesson($user['id'], $courseId, $lessonId, $completed);
+        } catch (\RuntimeException $e) {
+            Response::error($e->getMessage(), 409);
+        }
+        Audit::log($user['id'], 'learning.lesson_' . ($completed ? 'completed' : 'reopened'), 'course', $courseId, ['lesson_id' => $lessonId]);
+        Response::json(['progress' => $snapshot]);
+    }
+
+    /** Assessment payload for a student, honouring randomisation and lock rules. */
+    public function quiz(array $params): void
+    {
+        $user = Auth::requireUser();
+        $quiz = Database::one('SELECT * FROM quizzes WHERE id = ? AND is_active = 1 AND is_published = 1', [(int) $params['quizId']]);
+        if (!$quiz) {
+            Response::notFound('Assessment not found.');
+        }
+        $courseId = $this->quizCourseId($quiz);
+        if ($courseId <= 0) {
+            Response::error('This assessment is not attached to an accessible course.', 409);
+        }
+        $this->enrollment($user['id'], $courseId, true);
+        $snapshot = ProgressService::snapshot($user['id'], $courseId, false);
+        $chapterId = $quiz['chapter_id'] !== null ? (int) $quiz['chapter_id'] : null;
+        if ($chapterId !== null && ($snapshot['chapters'][$chapterId]['locked'] ?? false)) {
+            Response::error('This chapter is locked until the required assessment in the previous chapter is passed.', 409);
+        }
+        // Ordering (when randomisation is enabled) is already applied by
+        // quizPayload using a per-student, per-attempt seed. Shuffling again
+        // here would make the order change on every page load.
+        $payload = $this->quizPayload((int) $quiz['id'], false);
+        $attempts = ProgressService::attemptSummary($user['id'], $courseId)[(int) $quiz['id']] ?? null;
+        $payload['instructions'] = $quiz['instructions'];
+        $payload['attempts_used'] = (int) ($attempts['attempts'] ?? 0);
+        $payload['attempts_remaining'] = (int) $quiz['max_attempts'] > 0
+            ? max(0, (int) $quiz['max_attempts'] - (int) ($attempts['attempts'] ?? 0))
+            : null;
+        $payload['passed'] = (bool) ($attempts['passed'] ?? false);
+        $payload['best_percentage'] = (float) ($attempts['best_percentage'] ?? 0);
+        $payload['chapter_id'] = $chapterId;
+        Response::json($payload);
+    }
+
+    /** Attempt history for one assessment, scoped to the signed-in student. */
+    public function quizAttempts(array $params): void
+    {
+        $user = Auth::requireUser();
+        $quiz = Database::one('SELECT id, course_id FROM quizzes WHERE id = ?', [(int) $params['quizId']]);
+        if (!$quiz) {
+            Response::notFound('Assessment not found.');
+        }
+        $courseId = (int) ($quiz['course_id'] ?? 0);
+        if ($courseId <= 0) {
+            Response::error('This assessment is not attached to a course.', 409);
+        }
+        $this->enrollment($user['id'], $courseId, true);
+        $rows = Database::all(
+            'SELECT id, attempt_number, score, max_score, percentage, passed, status, feedback, reviewed_at, completed_at, answers
+             FROM user_quiz_attempts WHERE user_id = ? AND quiz_id = ? ORDER BY attempt_number DESC, id DESC',
+            [$user['id'], (int) $quiz['id']]
+        );
+        Response::json(array_map(static function (array $row): array {
+            $decoded = json_decode((string) ($row['answers'] ?? ''), true);
+            $results = [];
+            if ($row['reviewed_at'] !== null && is_array($decoded)) {
+                foreach ($decoded as $item) {
+                    if (!is_array($item) || !isset($item['question_id'])) continue;
+                    $results[] = [
+                        'question_id' => (int) $item['question_id'],
+                        'awarded' => (float) ($item['awarded'] ?? 0),
+                        'points' => (int) ($item['points'] ?? 0),
+                        'feedback' => isset($item['feedback']) && $item['feedback'] !== '' ? (string) $item['feedback'] : null,
+                    ];
+                }
+            }
+            return [
+                'id' => (int) $row['id'],
+                'attempt' => (int) $row['attempt_number'],
+                'score' => (float) $row['score'],
+                'max_score' => (float) $row['max_score'],
+                'percentage' => (float) $row['percentage'],
+                'passed' => (int) $row['passed'] === 1,
+                'status' => (string) $row['status'],
+                'feedback' => $row['feedback'],
+                'reviewed_at' => $row['reviewed_at'],
+                'results' => $results,
+                'submitted_at' => $row['completed_at'],
+            ];
+        }, $rows));
+    }
+
+    /** @param array<string,mixed> $quiz */
+    private function quizCourseId(array $quiz): int
+    {
+        $courseId = (int) ($quiz['course_id'] ?? 0);
+        if ($courseId > 0) {
+            return $courseId;
+        }
+        if ($quiz['course_lesson_id'] !== null) {
+            return (int) Database::scalar(
+                'SELECT cc.course_id FROM course_lessons cl JOIN course_chapters cc ON cc.id = cl.chapter_id WHERE cl.id = ?',
+                [(int) $quiz['course_lesson_id']]
+            );
+        }
+        if ($quiz['chapter_id'] !== null) {
+            return (int) Database::scalar('SELECT course_id FROM course_chapters WHERE id = ?', [(int) $quiz['chapter_id']]);
+        }
+        if ($quiz['lesson_id'] !== null) {
+            $lesson = Database::one('SELECT chapter_id FROM lessons WHERE id = ?', [(int) $quiz['lesson_id']]);
+            return $lesson
+                ? (int) Database::scalar('SELECT course_id FROM course_chapters WHERE id = ?', [(int) $lesson['chapter_id']])
+                : 0;
+        }
+        return 0;
     }
 
     public function enroll(): void
@@ -1003,6 +1386,25 @@ final class StudentController
         return $number;
     }
 
+    /**
+     * Deterministic shuffle: the same student sees the same order for the same
+     * attempt, but a retake or another student sees a different order.
+     * @template T
+     * @param list<T> $items
+     * @return list<T>
+     */
+    private function shuffled(array $items, int $seed): array
+    {
+        $items = array_values($items);
+        mt_srand($seed);
+        for ($i = count($items) - 1; $i > 0; $i--) {
+            $j = mt_rand(0, $i);
+            [$items[$i], $items[$j]] = [$items[$j], $items[$i]];
+        }
+        mt_srand();
+        return $items;
+    }
+
     private function quizPayload(int $quizId, bool $includeCorrect): array
     {
         $quiz = Database::one('SELECT * FROM quizzes WHERE id = ?', [$quizId]);
@@ -1010,13 +1412,29 @@ final class StudentController
             Response::notFound('Quiz not found.');
         }
         $questions = Database::all('SELECT id, question_text, question_type, points FROM quiz_questions WHERE quiz_id = ? ORDER BY display_order, id', [$quizId]);
+        $userId = (int) (Auth::user()['id'] ?? 0);
+        $attemptNumber = 1;
+        if ($userId > 0) {
+            $attemptNumber = (int) Database::scalar(
+                'SELECT COUNT(*) FROM user_quiz_attempts WHERE user_id = ? AND quiz_id = ?',
+                [$userId, $quizId]
+            ) + 1;
+        }
+        if ((int) ($quiz['randomize_questions'] ?? 0) === 1) {
+            $questions = $this->shuffled($questions, ($userId * 7919) + ($quizId * 104729) + $attemptNumber);
+        }
         $payload = [
             'id' => (int) $quiz['id'],
             'title' => $quiz['title'],
             'description' => $quiz['description'],
+            'instructions' => $quiz['instructions'] ?? null,
             'passing_score' => (int) $quiz['passing_score'],
             'max_attempts' => (int) $quiz['max_attempts'],
             'time_limit' => (int) $quiz['time_limit'],
+            'requirement' => (string) ($quiz['requirement'] ?? 'optional'),
+            'kind' => (string) ($quiz['kind'] ?? 'chapter'),
+            'show_results' => (int) ($quiz['show_results'] ?? 1) === 1,
+            'attempt_number' => $attemptNumber,
             'questions' => [],
         ];
         foreach ($questions as $question) {
@@ -1024,6 +1442,9 @@ final class StudentController
                 'SELECT id, answer_text' . ($includeCorrect ? ', is_correct' : '') . ' FROM quiz_answers WHERE question_id = ? ORDER BY display_order, id',
                 [(int) $question['id']]
             );
+            if ((int) ($quiz['randomize_answers'] ?? 0) === 1) {
+                $options = $this->shuffled($options, ($userId * 31) + ($quizId * 17) + (int) $question['id']);
+            }
             $payload['questions'][] = [
                 'id' => (int) $question['id'],
                 'question' => $question['question_text'],

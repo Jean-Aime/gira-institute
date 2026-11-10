@@ -66,6 +66,12 @@ async function request<T>(method: Method, path: string, body?: unknown, retry = 
   }
 
   if (!response.ok) {
+    // A 401 means the PHP session is gone (expired or cleaned up). Tell the
+    // app so it can return to sign-in instead of showing a raw API error on
+    // whatever action the user attempted, such as a file upload.
+    if (response.status === 401 && !path.startsWith('/auth/')) {
+      window.dispatchEvent(new Event('gira:auth-expired'));
+    }
     const message: string = json?.error?.message ?? 'The request could not be completed.';
     // A stale CSRF token surfaces as 403; refresh it once and retry.
     if (response.status === 403 && retry && /security token|csrf/i.test(message)) {

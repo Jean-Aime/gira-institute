@@ -32,6 +32,10 @@ require __DIR__ . '/../src/Core/Reference.php';
 require __DIR__ . '/../src/Core/ValidationException.php';
 require __DIR__ . '/../src/Core/Router.php';
 
+foreach (glob(__DIR__ . '/../src/Services/*.php') ?: [] as $service) {
+    require $service;
+}
+
 foreach (glob(__DIR__ . '/../src/Controllers/*.php') ?: [] as $controller) {
     require $controller;
 }
@@ -122,8 +126,14 @@ $router->get('/media/{path}', [\Gira\Controllers\FileController::class, 'media']
 $router->get('/api/me/dashboard', [\Gira\Controllers\StudentController::class, 'dashboard']);
 $router->get('/api/me/courses', [\Gira\Controllers\StudentController::class, 'courses']);
 $router->get('/api/me/courses/{courseId}', [\Gira\Controllers\StudentController::class, 'course']);
+$router->get('/api/me/courses/{courseId}/progress', [\Gira\Controllers\StudentController::class, 'progress']);
+$router->post('/api/me/courses/{courseId}/access', [\Gira\Controllers\StudentController::class, 'recordAccess']);
 $router->post('/api/me/sections/{type}/{sectionId}/complete', [\Gira\Controllers\StudentController::class, 'completeSection']);
+$router->post('/api/me/lessons/{lessonId}/complete', [\Gira\Controllers\StudentController::class, 'completeLesson']);
 $router->get('/api/me/lessons/{lessonId}', [\Gira\Controllers\StudentController::class, 'lesson']);
+$router->get('/api/me/quizzes/{quizId}', [\Gira\Controllers\StudentController::class, 'quiz']);
+$router->get('/api/me/quizzes/{quizId}/attempts', [\Gira\Controllers\StudentController::class, 'quizAttempts']);
+$router->post('/api/me/quizzes/{quizId}/start', [\Gira\Controllers\StudentController::class, 'startQuiz']);
 $router->post('/api/me/quizzes/{quizId}/attempts', [\Gira\Controllers\StudentController::class, 'submitQuiz']);
 $router->post('/api/me/enrollments', [\Gira\Controllers\StudentController::class, 'enroll']);
 $router->get('/api/me/orders', [\Gira\Controllers\StudentController::class, 'orders']);
@@ -199,6 +209,33 @@ $router->delete('/api/admin/lessons/{id}', [\Gira\Controllers\CourseBuilderContr
 $router->post('/api/admin/lessons/{id}/quizzes', [\Gira\Controllers\CourseBuilderController::class, 'createQuiz']);
 $router->put('/api/admin/quizzes/{id}', [\Gira\Controllers\CourseBuilderController::class, 'updateQuiz']);
 $router->delete('/api/admin/quizzes/{id}', [\Gira\Controllers\CourseBuilderController::class, 'deleteQuiz']);
+$router->post('/api/admin/courses/{id}/quizzes', [\Gira\Controllers\CourseBuilderController::class, 'createCourseQuiz']);
+$router->post('/api/admin/chapters/{id}/quizzes', [\Gira\Controllers\CourseBuilderController::class, 'createChapterQuiz']);
+$router->post('/api/admin/quizzes/{id}/duplicate', [\Gira\Controllers\CourseBuilderController::class, 'duplicateQuiz']);
+$router->post('/api/admin/quizzes/{id}/move', [\Gira\Controllers\CourseBuilderController::class, 'moveQuiz']);
+$router->post('/api/admin/courses/{id}/reorder-chapters', [\Gira\Controllers\CourseBuilderController::class, 'reorderChapters']);
+$router->post('/api/admin/chapters/{id}/reorder', [\Gira\Controllers\CourseBuilderController::class, 'reorderChapterItems']);
+$router->post('/api/admin/lessons/{id}/move', [\Gira\Controllers\CourseBuilderController::class, 'moveLesson']);
+$router->patch('/api/admin/courses/{id}/publish', [\Gira\Controllers\CourseBuilderController::class, 'updateCourseStatus']);
+$router->post('/api/admin/courses/{id}/resources', [\Gira\Controllers\CourseBuilderController::class, 'createResource']);
+$router->delete('/api/admin/course-resources/{id}', [\Gira\Controllers\CourseBuilderController::class, 'deleteResource']);
+
+// Document import (staged: extract, review, confirm)
+$router->get('/api/admin/courses/{id}/documents', [\Gira\Controllers\CourseImportController::class, 'index']);
+$router->post('/api/admin/courses/{id}/documents', [\Gira\Controllers\CourseImportController::class, 'store']);
+$router->get('/api/admin/documents/{id}', [\Gira\Controllers\CourseImportController::class, 'show']);
+$router->patch('/api/admin/documents/{id}', [\Gira\Controllers\CourseImportController::class, 'update']);
+$router->delete('/api/admin/documents/{id}', [\Gira\Controllers\CourseImportController::class, 'destroy']);
+$router->post('/api/admin/documents/{id}/import', [\Gira\Controllers\CourseImportController::class, 'commit']);
+$router->post('/api/admin/documents/{id}/file', [\Gira\Controllers\CourseImportController::class, 'replaceFile']);
+$router->get('/api/admin/documents/{id}/download', [\Gira\Controllers\CourseImportController::class, 'download']);
+
+// Learning progress monitoring and assessment review
+$router->get('/api/admin/courses/{id}/students', [\Gira\Controllers\LearningProgressController::class, 'students']);
+$router->get('/api/admin/courses/{id}/students/{userId}', [\Gira\Controllers\LearningProgressController::class, 'student']);
+$router->get('/api/admin/courses/{id}/analytics', [\Gira\Controllers\LearningProgressController::class, 'analytics']);
+$router->get('/api/admin/courses/{id}/quiz-attempts', [\Gira\Controllers\LearningProgressController::class, 'attempts']);
+$router->post('/api/admin/quiz-attempts/{id}/review', [\Gira\Controllers\LearningProgressController::class, 'reviewAttempt']);
 
 // Generic, whitelisted content administration
 $router->get('/api/admin/{resource}', [\Gira\Controllers\ContentAdminController::class, 'index']);

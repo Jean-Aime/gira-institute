@@ -1,12 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
   BookOpen,
   CalendarClock,
-  CheckCircle2,
-  Clock,
   Download,
   ExternalLink,
   FileText,
@@ -18,10 +16,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { ApiError, api } from '../../lib/api';
 import { formatDate, relativeTime, titleCase } from '../../lib/format';
 import { useApi } from '../../lib/hooks';
-import type { Certificate, CurriculumChapter, DashboardStats, Enrollment, Quiz, Resource, ZoomClass } from '../../types';
+import type { Certificate, DashboardStats, Enrollment, Resource, ZoomClass } from '../../types';
 import { AssetImage, EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, ProgressBar, StatCard, StatusBadge } from '../../components/common';
 import { MiniCourseRow } from '../../components/cards';
-import { Alert, Badge, Button, Card, Modal, useToast } from '../../components/ui';
+import { Alert, Badge, Button, Card, useToast } from '../../components/ui';
 
 interface StudentDashboard {
   stats: DashboardStats;
@@ -216,226 +214,6 @@ export function MyCoursesPage() {
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-interface LearnData {
-  course: { id: number; title: string; description: string; image_url: string | null };
-  enrollment: { progress: number; status: string; certificate_issued: boolean };
-  curriculum: CurriculumChapter[];
-  quizzes: Quiz[];
-  completed_lesson_ids: number[];
-}
-
-function embedUrl(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const youtube = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([\w-]{6,})/);
-  if (youtube) return `https://www.youtube.com/embed/${youtube[1]}`;
-  const vimeo = url.match(/vimeo\.com\/(\d+)/);
-  if (vimeo) return `https://player.vimeo.com/video/${vimeo[1]}`;
-  return url;
-}
-
-export function LearnPage() {
-  const { courseId } = useParams();
-  const { data, loading, error, reload } = useApi<LearnData>(`/me/courses/${courseId}`);
-  const [selection, setSelection] = useState<{ type: 'chapter' | 'lesson'; id: number } | null>(null);
-  const [quizOpen, setQuizOpen] = useState<Quiz | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const { push } = useToast();
-
-  useEffect(() => {
-    if (!data || selection) return;
-    const firstLesson = data.curriculum[0]?.lessons[0];
-    if (firstLesson) setSelection({ type: 'lesson', id: firstLesson.id });
-    else if (data.curriculum[0]) setSelection({ type: 'chapter', id: data.curriculum[0].id });
-  }, [data, selection]);
-
-  const completedIds = useMemo(() => new Set(data?.completed_lesson_ids ?? []), [data]);
-
-  if (loading) return <LoadingBlock label="Opening the learning environment…" />;
-  if (error || !data) return <ErrorBlock message={error ?? 'This course is not available.'} onRetry={reload} />;
-  if (!selection) return <EmptyBlock title="This course has no published content yet" description="The institute is preparing the curriculum. Check back shortly." />;
-
-  const chapter = data.curriculum.find((item) => item.lessons.some((lesson) => lesson.id === selection.id) || item.id === selection.id);
-  const lesson = chapter?.lessons.find((item) => item.id === selection.id);
-  const selectedQuizIds = chapter?.quizzes?.map((quiz) => quiz.id) ?? [];
-  const quizzes = data.quizzes.filter((quiz) => selectedQuizIds.includes(quiz.id));
-  const isComplete = lesson ? completedIds.has(lesson.id) : Boolean(chapter?.completed);
-
-  const markComplete = async () => {
-    if (!selection) return;
-    setBusy(true);
-    try {
-      await api.post(`/me/sections/${selection.type}/${selection.id}/complete`, { completed: !isComplete });
-      setNotice(null);
-      reload();
-      push(!isComplete ? 'Marked as complete.' : 'Completion removed.');
-    } catch (err) {
-      setNotice(err instanceof ApiError ? err.message : 'Progress could not be saved.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const flatLessons = data.curriculum.flatMap((item) => item.lessons);
-  const currentIndex = lesson ? flatLessons.findIndex((item) => item.id === lesson.id) : -1;
-  const goTo = (offset: number) => {
-    const next = flatLessons[currentIndex + offset];
-    if (next) setSelection({ type: 'lesson', id: next.id });
-  };
-
-  return (
-    <div className="space-y-4">
-      <PageHeader
-        eyebrow="Learning environment"
-        title={data.course.title}
-        description={`${data.enrollment.progress}% complete · ${data.enrollment.status}`}
-        actions={
-          <Link to="/my-courses"><Button variant="secondary">Back to my courses</Button></Link>
-        }
-      />
-      {notice ? <Alert tone="warning" onDismiss={() => setNotice(null)}>{notice}</Alert> : null}
-
-      <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
-        <Card className="h-fit overflow-hidden lg:sticky lg:top-20">
-          <div className="border-b border-navy-100 px-4 py-3">
-            <p className="text-xs font-semibold uppercase tracking-wide text-navy-500">Curriculum</p>
-            <ProgressBar value={data.enrollment.progress} className="mt-2" />
-          </div>
-          <div className="max-h-[32rem] overflow-y-auto">
-            {data.curriculum.map((item) => (
-              <div key={item.id} className="border-b border-navy-50">
-                <button
-                  type="button"
-                  onClick={() => setSelection({ type: 'chapter', id: item.id })}
-                  className={`flex w-full items-start gap-2 px-4 py-2.5 text-left text-sm hover:bg-navy-50 ${selection.type === 'chapter' && selection.id === item.id ? 'bg-royal-50/70' : ''}`}
-                >
-                  <CheckCircle2 className={`mt-0.5 h-4 w-4 shrink-0 ${item.completed ? 'text-emerald-600' : 'text-navy-300'}`} />
-                  <span className="font-medium text-navy-800">{item.number ? `${item.number}. ` : ''}{item.title}</span>
-                </button>
-                {item.lessons.map((lessonItem) => (
-                  <button
-                    key={lessonItem.id}
-                    type="button"
-                    onClick={() => setSelection({ type: 'lesson', id: lessonItem.id })}
-                    className={`flex w-full items-center gap-2 py-2 pl-10 pr-4 text-left text-[13px] hover:bg-navy-50 ${selection.type === 'lesson' && selection.id === lessonItem.id ? 'bg-royal-50/70 font-medium text-royal-800' : 'text-navy-600'}`}
-                  >
-                    {completedIds.has(lessonItem.id) ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <PlayCircle className="h-3.5 w-3.5 text-navy-300" />}
-                    <span className="truncate">{lessonItem.title}</span>
-                  </button>
-                ))}
-              </div>
-            ))}
-          </div>
-        </Card>
-
-        <div className="space-y-4">
-          <Card className="p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-royal-600">{lesson ? 'Lesson' : 'Chapter'}</p>
-                <h2 className="mt-0.5 font-serif text-xl font-semibold text-navy-950">{lesson?.title ?? chapter?.title}</h2>
-                {lesson?.duration ? <p className="mt-1 text-xs text-navy-400"><Clock className="mr-1 inline h-3 w-3" />{lesson.duration} minutes</p> : null}
-              </div>
-              <Button size="sm" variant={isComplete ? 'secondary' : 'primary'} onClick={markComplete} loading={busy}>
-                <CheckCircle2 className="h-4 w-4" /> {isComplete ? 'Completed' : 'Mark complete'}
-              </Button>
-            </div>
-
-            {lesson?.video_url ? (
-              <div className="mt-4 aspect-video overflow-hidden rounded-lg bg-navy-950">
-                <iframe src={embedUrl(lesson.video_url) ?? ''} title={lesson.title} className="h-full w-full" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-              </div>
-            ) : null}
-
-            <div className="prose-sm mt-4 max-w-none whitespace-pre-line text-[15px] leading-7 text-navy-700">
-              {lesson?.content || chapter?.content || 'This section does not have additional notes. Use the curriculum to move through the course.'}
-            </div>
-
-            {!lesson && chapter?.summary ? <p className="mt-3 rounded-lg bg-navy-50 p-3 text-sm text-navy-600">{chapter.summary}</p> : null}
-
-            {quizzes.length > 0 ? (
-              <div className="mt-5 border-t border-navy-100 pt-4">
-                <p className="text-sm font-semibold text-navy-800">Assessments</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {quizzes.map((quiz) => (
-                    <Button key={quiz.id} size="sm" variant="secondary" onClick={() => setQuizOpen(quiz)}>
-                      <FileText className="h-3.5 w-3.5" /> {quiz.title}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            ) : null}
-
-            <div className="mt-5 flex items-center justify-between border-t border-navy-100 pt-3">
-              <Button variant="ghost" size="sm" disabled={currentIndex <= 0} onClick={() => goTo(-1)}>← Previous lesson</Button>
-              <Button variant="ghost" size="sm" disabled={currentIndex < 0 || currentIndex >= flatLessons.length - 1} onClick={() => goTo(1)}>Next lesson →</Button>
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      <Modal open={quizOpen !== null} onClose={() => setQuizOpen(null)} title={quizOpen?.title ?? 'Assessment'} description={quizOpen ? `Pass mark ${quizOpen.passing_score}% · ${quizOpen.max_attempts} attempts` : undefined} size="lg">
-        {quizOpen ? <QuizRunner quiz={quizOpen} onFinished={reload} /> : null}
-      </Modal>
-    </div>
-  );
-}
-
-function QuizRunner({ quiz, onFinished }: { quiz: Quiz; onFinished: () => void }) {
-  const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [result, setResult] = useState<{ score: number; max_score: number; percentage: number; passed: boolean; attempt: number } | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  const submit = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const response = await api.post<any>(`/me/quizzes/${quiz.id}/attempts`, { answers });
-      setResult(response);
-      onFinished();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'The assessment could not be submitted.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  if (result) {
-    return (
-      <div className="py-6 text-center">
-        <Award className={`mx-auto h-12 w-12 ${result.passed ? 'text-gold-500' : 'text-navy-300'}`} />
-        <h3 className="mt-3 font-serif text-2xl font-semibold">{result.passed ? 'Assessment passed' : 'Assessment not passed'}</h3>
-        <p className="mt-1 text-sm text-navy-500">Score: {result.score}/{result.max_score} ({result.percentage}%) · Attempt {result.attempt}</p>
-        <p className="mt-2 text-sm text-navy-500">{result.passed ? 'Your progress has been updated.' : `You need ${quiz.passing_score}% to pass. Review the lesson and try again.`}</p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      {error ? <Alert tone="danger">{error}</Alert> : null}
-      {quiz.questions.map((question, index) => (
-        <div key={question.id} className="rounded-lg border border-navy-100 p-3">
-          <p className="text-sm font-medium text-navy-800">{index + 1}. {question.question}</p>
-          <div className="mt-2 space-y-1.5">
-            {question.options.map((option) => (
-              <label key={option.id} className="flex cursor-pointer items-center gap-2 text-sm text-navy-600">
-                <input type="radio" name={`q-${question.id}`} checked={answers[question.id] === option.id} onChange={() => setAnswers({ ...answers, [question.id]: option.id })} />
-                {option.text}
-              </label>
-            ))}
-          </div>
-        </div>
-      ))}
-      <div className="flex items-center justify-between border-t border-navy-100 pt-3">
-        <p className="text-xs text-navy-400">{Object.keys(answers).length} of {quiz.questions.length} answered</p>
-        <Button onClick={submit} loading={busy} disabled={Object.keys(answers).length !== quiz.questions.length}>Submit assessment</Button>
-      </div>
     </div>
   );
 }

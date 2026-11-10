@@ -696,6 +696,9 @@ export function LoginPage() {
   return (
     <AuthShell title="Sign in to your portal" subtitle="Access your courses, advisory engagements, orders and institutional records.">
       <form onSubmit={submit} className="space-y-4">
+        {params.get('expired') ? (
+          <Alert tone="warning">Your session expired. Sign in again to continue where you left off.</Alert>
+        ) : null}
         {error ? <Alert tone="danger">{error}</Alert> : null}
         <Field label="Email address" required>
           <Input type="email" autoComplete="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required autoFocus />

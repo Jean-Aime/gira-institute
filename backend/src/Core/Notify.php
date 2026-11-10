@@ -44,4 +44,42 @@ final class Notify
             self::user((int) $admin['id'], $title, $message, $type, $link);
         }
     }
+
+    /**
+     * Notify administrators and managers who hold `manage_courses`, linking
+     * each role to its own course workspace.
+     */
+    public static function courseStaff(
+        int $courseId,
+        string $title,
+        string $message,
+        string $type = 'assessment',
+        ?int $excludeUserId = null
+    ): void {
+        $admins = Database::all("SELECT id FROM users WHERE role = 'admin' AND is_active = 1");
+        foreach ($admins as $admin) {
+            if ($excludeUserId !== null && (int) $admin['id'] === $excludeUserId) continue;
+            self::user((int) $admin['id'], $title, $message, $type, '/admin/courses/' . $courseId, $courseId, 'course');
+        }
+
+        $managers = Database::all(
+            "SELECT u.id, m.permissions FROM users u JOIN managers m ON m.user_id = u.id
+             WHERE u.role = 'manager' AND u.is_active = 1"
+        );
+        foreach ($managers as $manager) {
+            if ($excludeUserId !== null && (int) $manager['id'] === $excludeUserId) continue;
+            $permissions = json_decode((string) ($manager['permissions'] ?? ''), true);
+            if (is_array($permissions) && in_array('manage_courses', $permissions, true)) {
+                self::user(
+                    (int) $manager['id'],
+                    $title,
+                    $message,
+                    $type,
+                    '/manager/courses/' . $courseId,
+                    $courseId,
+                    'course'
+                );
+            }
+        }
+    }
 }

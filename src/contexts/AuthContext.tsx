@@ -11,6 +11,7 @@ interface AuthValue {
   refresh: () => Promise<void>;
   can: (permission: string) => boolean;
   homePath: string;
+  sessionExpired: boolean;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -18,6 +19,7 @@ const AuthContext = createContext<AuthValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [sessionExpired, setSessionExpired] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -39,9 +41,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // A request that returns 401 clears the stale user, which sends protected
+  // routes back to sign-in with an explanation.
+  useEffect(() => {
+    const expire = () => {
+      setCsrfToken(null);
+      setUser(null);
+      setSessionExpired(true);
+    };
+    window.addEventListener('gira:auth-expired', expire);
+    return () => window.removeEventListener('gira:auth-expired', expire);
+  }, []);
+
+  // Check the session when the user returns to the tab, so an upload is not
+  // the first request to discover that the session has expired.
+  useEffect(() => {
+    if (!user) return;
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      api
+        .get<{ user: User | null; csrf_token: string }>('/auth/me')
+        .then((result) => {
+          setCsrfToken(result.csrf_token);
+          if (!result.user) {
+            setUser(null);
+            setSessionExpired(true);
+          }
+        })
+        .catch((err) => {
+          if (err instanceof ApiError && err.status === 401) {
+            setUser(null);
+            setSessionExpired(true);
+          }
+        });
+    };
+    window.addEventListener('focus', check);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      window.removeEventListener('focus', check);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [user]);
+
   const login = useCallback(async (email: string, password: string) => {
     const result = await api.post<{ user: User; csrf_token: string }>('/auth/login', { email, password });
     setCsrfToken(result.csrf_token);
+    setSessionExpired(false);
     setUser(result.user);
     return result.user;
   }, []);
@@ -54,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password_confirmation: confirmation,
     });
     setCsrfToken(result.csrf_token);
+    setSessionExpired(false);
     setUser(result.user);
     return result.user;
   }, []);
@@ -65,12 +111,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!(err instanceof ApiError) || err.status !== 401) throw err;
     }
     setCsrfToken(null);
+    setSessionExpired(false);
     setUser(null);
   }, []);
 
   const refresh = useCallback(async () => {
     const result = await api.get<{ user: User | null; csrf_token: string }>('/auth/me');
     setCsrfToken(result.csrf_token);
+    setSessionExpired(false);
     setUser(result.user);
   }, []);
 
@@ -92,8 +140,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refresh,
       can,
       homePath: user?.role === 'admin' ? '/admin' : user?.role === 'manager' ? '/manager' : '/dashboard',
+      sessionExpired,
     }),
-    [user, loading, login, register, logout, refresh, can],
+    [user, loading, login, register, logout, refresh, can, sessionExpired],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

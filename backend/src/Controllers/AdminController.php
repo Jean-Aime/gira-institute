@@ -1074,7 +1074,7 @@ final class AdminController
 
     public function upload(): void
     {
-        $admin = Auth::requireStaffAuth();
+        $admin = Auth::requireStaff();
         $bucket = (string) Request::input('bucket', 'public');
         if (!in_array($bucket, ['public', 'course', 'service', 'order', 'resource'], true)) {
             Response::error('Unsupported upload destination.', 422);

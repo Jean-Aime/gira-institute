@@ -14,7 +14,7 @@ export function RequireAuth({
   roles?: Role[];
   permission?: string;
 }) {
-  const { user, loading, can, homePath } = useAuth();
+  const { user, loading, can, homePath, sessionExpired } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -25,7 +25,8 @@ export function RequireAuth({
     );
   }
   if (!user) {
-    return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
+    const next = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/login?next=${next}${sessionExpired ? '&expired=1' : ''}`} replace />;
   }
   if (roles && !roles.includes(user.role)) {
     return <Navigate to={homePath} replace />;

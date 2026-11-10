@@ -49,6 +49,10 @@ final class Auth
         if (PHP_SAPI === 'cli' || session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
+        // Keep PHP's garbage collector aligned with the application's idle
+        // lifetime. The default gc_maxlifetime (24 minutes) can otherwise
+        // delete a still-valid session long before SESSION_LIFETIME.
+        ini_set('session.gc_maxlifetime', (string) SESSION_LIFETIME);
         session_name(SESSION_NAME);
         session_set_cookie_params([
             'lifetime' => SESSION_LIFETIME,
