@@ -45,6 +45,14 @@ final class Router
         $keys = [];
         $regex = preg_replace_callback('/\{([A-Za-z_][A-Za-z0-9_]*)\}/', static function (array $m) use (&$keys): string {
             $keys[] = $m[1];
+            // Database identifiers are matched as canonical positive integers.
+            // A looser pattern would accept "19abc", which PHP's (int) cast
+            // silently turns into 19 — serving a record for a URL that is not
+            // a record address. Placeholders such as {number}, {path},
+            // {resource} and {type} stay free-form.
+            if ($m[1] === 'id' || preg_match('/Id$/', $m[1]) === 1) {
+                return '([1-9][0-9]*)';
+            }
             return '([^/]+)';
         }, $pattern);
         $this->routes[] = [

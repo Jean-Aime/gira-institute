@@ -7,12 +7,14 @@ import { CourseDetailPage, CoursesPage, PublicationDetailPage, PublicationsPage,
 import { CertificateVerifyPage, CertificatesPage, MyCoursesPage, ResourcesPage, StudentDashboardPage, ZoomClassesPage } from './pages/student/LearningPages';
 import { LearnPage } from './pages/student/LearnPage';
 import { CheckoutPage, InvoicePage, MyServicesPage, OrdersPage, ProductCheckoutPage, ServicePayPage } from './pages/student/CommercePages';
+import { PaymentPage } from './pages/student/PaymentPage';
 import { ProfilePage } from './pages/student/ProfilePage';
 import { AdminChatPage } from './pages/admin/AdminChat';
 import { AdminAnalyticsPage, AdminDashboardPage, AdminSettingsPage } from './pages/admin/AdminDashboard';
 import { AdminCourseBuilderPage } from './pages/admin/AdminCourseBuilder';
 import { AdminBannersPage, AdminCategoriesPage, AdminCoursesPage, AdminProductsPage, AdminPublicationsPage, AdminResourcesPage, AdminServiceCategoriesPage, AdminServicesPage, AdminTeamPage, AdminVideosPage, AdminZoomPage } from './pages/admin/AdminContent';
 import { AdminEnrollmentsPage, AdminManagersPage, AdminMessagesPage, AdminOrdersPage, AdminProductOrdersPage, AdminServicePaymentsPage, AdminServiceRequestsPage, AdminStudentsPage } from './pages/admin/AdminOperations';
+import { AdminPaymentsPage } from './pages/admin/AdminPayments';
 import { ManagerAnalyticsPage, ManagerChatPage, ManagerDashboardPage, ManagerEnrollmentsPage, ManagerOrdersPage, ManagerSettingsPage, ManagerStudentsPage } from './pages/manager/ManagerPages';
 
 export default function App() {
@@ -56,6 +58,7 @@ export default function App() {
         <Route path="zoom-classes" element={<ZoomClassesPage />} />
         <Route path="certificates" element={<CertificatesPage />} />
         <Route path="orders" element={<OrdersPage />} />
+        <Route path="pay/:id" element={<PaymentPage />} />
         <Route path="invoice/:id" element={<InvoicePage />} />
         <Route path="chat" element={<AdminChatPage />} />
         <Route path="profile" element={<ProfilePage />} />
@@ -65,6 +68,7 @@ export default function App() {
         <Route path="admin" element={<AdminDashboardPage />} />
         <Route path="admin/analytics" element={<AdminAnalyticsPage />} />
         <Route path="admin/orders" element={<AdminOrdersPage />} />
+        <Route path="admin/payments" element={<AdminPaymentsPage />} />
         <Route path="admin/enrollments" element={<AdminEnrollmentsPage />} />
         <Route path="admin/students" element={<AdminStudentsPage />} />
         <Route path="admin/service-requests" element={<AdminServiceRequestsPage />} />
@@ -94,6 +98,7 @@ export default function App() {
         <Route path="manager/courses" element={<AdminCoursesPage />} />
         <Route path="manager/courses/:id" element={<AdminCourseBuilderPage />} />
         <Route path="manager/orders" element={<ManagerOrdersPage />} />
+        <Route path="manager/payments" element={<AdminPaymentsPage />} />
         <Route path="manager/students" element={<ManagerStudentsPage />} />
         <Route path="manager/enrollments" element={<ManagerEnrollmentsPage />} />
         <Route path="manager/analytics" element={<ManagerAnalyticsPage />} />

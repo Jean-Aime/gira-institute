@@ -88,6 +88,8 @@ export interface Course {
   target_audience: string | null;
   is_featured: boolean;
   max_students: number | null;
+  slug?: string | null;
+  url?: string;
   category: Category;
   enrollment_count?: number;
   curriculum?: CurriculumChapter[];
@@ -202,6 +204,7 @@ export interface Paginated<T> {
 export interface Enrollment {
   enrollment_id: number;
   course_id: number;
+  course_slug: string | null;
   title: string;
   summary: string;
   image_url: string | null;
@@ -229,6 +232,7 @@ export interface Order {
   order_status: string;
   payment_method: string | null;
   course_id: number | null;
+  course_slug: string | null;
   course_title: string | null;
   service_id: number | null;
   service_name: string | null;
@@ -237,6 +241,15 @@ export interface Order {
   invoice_url: string;
   customer_name?: string | null;
   customer_email?: string | null;
+  payment_reference?: string | null;
+  payment_date?: string | null;
+  payment_declared_at?: string | null;
+  payer_name?: string | null;
+  payer_phone?: string | null;
+  payment_note?: string | null;
+  reject_reason?: string | null;
+  payment_stage?: string;
+  payment_instructions?: string;
 }
 
 export interface ProductOrder {
@@ -359,6 +372,7 @@ export interface DashboardStats {
   enrollments_pending?: number;
   orders?: number;
   payments_pending?: number;
+  payments_awaiting_confirmation?: number;
   product_orders?: number;
   service_requests?: number;
   service_requests_open?: number;

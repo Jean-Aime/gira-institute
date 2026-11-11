@@ -150,17 +150,18 @@ export function CourseDetailPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const { data: course, loading, error } = useApi<Course>(`/courses/${id}`);
+  const courseKey = String(id ?? '');
+  const { data: course, loading, error } = useApi<Course>(/^[a-z0-9][a-z0-9-]*$/i.test(courseKey) ? `/courses/${courseKey}` : null);
 
   if (loading) return <LoadingBlock className="min-h-[50vh]" />;
   if (error || !course) return <div className="mx-auto max-w-3xl px-6 py-16"><ErrorBlock message={error ?? 'Course not found.'} /></div>;
 
   const enroll = () => {
     if (!user) {
-      navigate(`/login?next=${encodeURIComponent(`/checkout/${course.id}`)}`);
+      navigate(`/login?next=${encodeURIComponent(`/checkout/${course.slug ?? course.id}`)}`);
       return;
     }
-    navigate(`/checkout/${course.id}`);
+    navigate(`/checkout/${course.slug ?? course.id}`);
   };
 
   return (

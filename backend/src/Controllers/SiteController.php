@@ -40,7 +40,7 @@ final class SiteController
         );
 
         $featuredCourses = Database::all(
-            "SELECT c.id, c.title, c.description, c.price, c.image_url, c.course_level, c.delivery_mode,
+            "SELECT c.id, c.slug, c.title, c.description, c.price, c.image_url, c.course_level, c.delivery_mode,
                     cat.name AS category_name
              FROM courses c LEFT JOIN categories cat ON cat.id = c.category_id
              WHERE c.is_active = 1
@@ -179,7 +179,7 @@ final class SiteController
         $like = '%' . $query . '%';
 
         $courses = Database::all(
-            'SELECT id, title, description, image_url, price FROM courses
+            'SELECT id, slug, title, description, image_url, price FROM courses
              WHERE is_active = 1 AND (title LIKE ? OR description LIKE ? OR detailed_description LIKE ?)
              ORDER BY title LIMIT 8',
             [$like, $like, $like]
@@ -205,7 +205,7 @@ final class SiteController
 
         $results = [];
         foreach ($courses as $row) {
-            $results[] = ['type' => 'course', 'id' => (int) $row['id'], 'title' => $row['title'], 'subtitle' => mb_substr((string) $row['description'], 0, 120), 'href' => '/courses/' . $row['id'], 'image' => $row['image_url']];
+            $results[] = ['type' => 'course', 'id' => (int) $row['id'], 'title' => $row['title'], 'subtitle' => mb_substr((string) $row['description'], 0, 120), 'href' => '/courses/' . (($row['slug'] ?? '') !== '' ? $row['slug'] : $row['id']), 'image' => $row['image_url']];
         }
         foreach ($services as $row) {
             $results[] = ['type' => 'service', 'id' => (int) $row['id'], 'title' => $row['name'], 'subtitle' => mb_substr((string) $row['description'], 0, 120), 'href' => '/services/detail/' . $row['id'], 'image' => null];

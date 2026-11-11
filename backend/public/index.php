@@ -88,7 +88,7 @@ $router->get('/api/payment-methods', [\Gira\Controllers\SiteController::class, '
 $router->get('/api/certificates/verify/{number}', [\Gira\Controllers\SiteController::class, 'verifyCertificate']);
 
 $router->get('/api/courses', [\Gira\Controllers\CatalogController::class, 'courses']);
-$router->get('/api/courses/{id}', [\Gira\Controllers\CatalogController::class, 'course']);
+$router->get('/api/courses/{course}', [\Gira\Controllers\CatalogController::class, 'course']);
 $router->get('/api/course-categories', [\Gira\Controllers\CatalogController::class, 'courseCategories']);
 $router->get('/api/services', [\Gira\Controllers\CatalogController::class, 'services']);
 $router->get('/api/services/{id}', [\Gira\Controllers\CatalogController::class, 'service']);
@@ -138,6 +138,7 @@ $router->post('/api/me/quizzes/{quizId}/attempts', [\Gira\Controllers\StudentCon
 $router->post('/api/me/enrollments', [\Gira\Controllers\StudentController::class, 'enroll']);
 $router->get('/api/me/orders', [\Gira\Controllers\StudentController::class, 'orders']);
 $router->get('/api/me/orders/{id}', [\Gira\Controllers\StudentController::class, 'order']);
+$router->post('/api/me/orders/{id}/payment', [\Gira\Controllers\StudentController::class, 'declarePayment']);
 $router->get('/api/me/invoices/{id}', [\Gira\Controllers\OrderController::class, 'invoice']);
 $router->post('/api/me/product-orders', [\Gira\Controllers\OrderController::class, 'createProductOrder']);
 $router->get('/api/me/product-orders', [\Gira\Controllers\OrderController::class, 'productOrders']);
@@ -160,6 +161,7 @@ $router->get('/api/admin/audit', [\Gira\Controllers\AdminController::class, 'aud
 
 $router->get('/api/admin/orders', [\Gira\Controllers\AdminController::class, 'orders']);
 $router->get('/api/admin/orders/{id}', [\Gira\Controllers\AdminController::class, 'order']);
+$router->get('/api/admin/payments/queue', [\Gira\Controllers\AdminController::class, 'paymentQueue']);
 $router->post('/api/admin/orders/{id}/payment', [\Gira\Controllers\AdminController::class, 'updateOrderPayment']);
 $router->post('/api/admin/orders/{id}/status', [\Gira\Controllers\AdminController::class, 'updateOrderStatus']);
 
@@ -199,7 +201,7 @@ $router->put('/api/admin/settings', [\Gira\Controllers\AdminController::class, '
 $router->post('/api/admin/uploads', [\Gira\Controllers\AdminController::class, 'upload']);
 
 // Course builder
-$router->get('/api/admin/courses/{id}/builder', [\Gira\Controllers\CourseBuilderController::class, 'show']);
+$router->get('/api/admin/courses/{course}/builder', [\Gira\Controllers\CourseBuilderController::class, 'show']);
 $router->post('/api/admin/courses/{id}/chapters', [\Gira\Controllers\CourseBuilderController::class, 'createChapter']);
 $router->patch('/api/admin/chapters/{id}', [\Gira\Controllers\CourseBuilderController::class, 'updateChapter']);
 $router->delete('/api/admin/chapters/{id}', [\Gira\Controllers\CourseBuilderController::class, 'deleteChapter']);

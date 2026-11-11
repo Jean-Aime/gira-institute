@@ -28,7 +28,7 @@ final class StudentController
 
         $enrollments = Database::all(
             "SELECT e.id, e.status, e.progress_percentage, e.last_accessed, e.access_granted,
-                    c.id AS course_id, c.title, c.image_url, c.duration, c.course_level
+                    c.id AS course_id, c.slug AS course_slug, c.title, c.image_url, c.duration, c.course_level
              FROM enrollments e JOIN courses c ON c.id = e.course_id
              WHERE e.user_id = ? ORDER BY COALESCE(e.last_accessed, e.enrollment_date) DESC",
             [$uid]
@@ -94,7 +94,7 @@ final class StudentController
         $rows = Database::all(
             "SELECT e.id AS enrollment_id, e.status, e.progress_percentage, e.access_granted,
                     e.enrollment_date, e.completion_date, e.last_accessed, e.payment_status AS enrollment_payment_status,
-                    c.id AS course_id, c.title, c.description, c.image_url, c.duration, c.course_level,
+                    c.id AS course_id, c.slug AS course_slug, c.title, c.description, c.image_url, c.duration, c.course_level,
                     c.delivery_mode, c.price,
                     (SELECT COUNT(*) FROM course_chapters cc WHERE cc.course_id = c.id AND cc.is_active = 1) AS chapter_count
              FROM enrollments e JOIN courses c ON c.id = e.course_id
@@ -105,6 +105,7 @@ final class StudentController
         Response::json(array_map(static fn (array $r): array => [
             'enrollment_id' => (int) $r['enrollment_id'],
             'course_id' => (int) $r['course_id'],
+            'course_slug' => $r['course_slug'] ?? null,
             'title' => $r['title'],
             'summary' => (string) $r['description'],
             'image_url' => $r['image_url'],
@@ -265,6 +266,7 @@ final class StudentController
         Response::json([
             'course' => [
                 'id' => (int) $course['id'],
+                'slug' => $course['slug'] ?? null,
                 'title' => $course['title'],
                 'description' => (string) ($course['detailed_description'] ?: $course['description']),
                 'image_url' => $course['image_url'],
@@ -633,7 +635,7 @@ final class StudentController
                 'Assessment submitted for review',
                 'Your answers for "' . $quizTitle . '" were received. A reviewer will mark them shortly.',
                 'assessment',
-                '/learn/' . $courseId,
+                Notify::learnLink($courseId),
                 $quizId,
                 'quiz'
             );
@@ -934,7 +936,7 @@ final class StudentController
         });
 
         Response::json([
-            'order' => $result['order'],
+            'order' => self::mapOrder($result['order']),
             'enrollment_id' => $result['enrollment_id'],
             'reused' => $result['reused'],
             'payment' => [
@@ -950,7 +952,7 @@ final class StudentController
     {
         $user = Auth::requireUser();
         $orders = Database::all(
-            'SELECT o.*, c.title AS course_title, s.name AS service_name
+            'SELECT o.*, c.title AS course_title, c.slug AS course_slug, s.name AS service_name
              FROM orders o
              LEFT JOIN courses c ON c.id = o.course_id
              LEFT JOIN services s ON s.id = o.service_id
@@ -972,7 +974,7 @@ final class StudentController
     {
         $user = Auth::requireUser();
         $order = Database::one(
-            'SELECT o.*, c.title AS course_title, s.name AS service_name
+            'SELECT o.*, c.title AS course_title, c.slug AS course_slug, s.name AS service_name
              FROM orders o LEFT JOIN courses c ON c.id = o.course_id LEFT JOIN services s ON s.id = o.service_id
              WHERE o.id = ? AND o.user_id = ? LIMIT 1',
             [(int) $params['id'], $user['id']]
@@ -980,7 +982,106 @@ final class StudentController
         if (!$order) {
             Response::notFound('Order not found.');
         }
-        Response::json(self::mapOrder($order));
+        $payload = self::mapOrder($order);
+        $payload['payment_instructions'] = $this->paymentInstructions(
+            (string) ($order['payment_method'] ?: 'mobile_money'),
+            (string) ($order['invoice_number'] ?? '')
+        );
+        Response::json($payload);
+    }
+
+    /**
+     * The student reports an offline (Mobile Money / bank) payment so staff can
+     * verify it. This never marks the order paid: only staff can do that, and
+     * until they do the student has no course access.
+     */
+    public function declarePayment(array $params): void
+    {
+        $user = Auth::requireUser();
+        $data = Request::body();
+        $errors = Validator::check($data, [
+            'payment_method' => 'required|in:mobile_money,bank_transfer',
+            'reference' => 'required|min:3|max:100',
+            'paid_on' => 'required|date',
+            'payer_name' => 'max:255',
+            'payer_phone' => 'max:40',
+            'note' => 'max:1000',
+        ]);
+        Validator::abortIfInvalid($errors);
+
+        $order = Database::one('SELECT * FROM orders WHERE id = ? AND user_id = ? LIMIT 1', [(int) $params['id'], $user['id']]);
+        if (!$order) {
+            Response::notFound('Order not found.');
+        }
+        if ($order['payment_status'] === 'paid') {
+            Response::error('This payment is already confirmed — no further action is needed.', 409);
+        }
+
+        $method = (string) $data['payment_method'];
+        $reference = trim((string) $data['reference']);
+        $paidOn = date('Y-m-d', strtotime((string) $data['paid_on']) ?: time());
+        if ($paidOn > date('Y-m-d')) {
+            Response::error('The payment date cannot be in the future.', 422, ['paid_on' => 'Choose the date the payment was made.']);
+        }
+
+        $details = [
+            'payer_name' => trim((string) ($data['payer_name'] ?? '')) !== '' ? trim((string) $data['payer_name']) : (string) $user['full_name'],
+            'payer_phone' => trim((string) ($data['payer_phone'] ?? '')),
+            'note' => trim((string) ($data['note'] ?? '')),
+            'reported_by' => (string) $user['email'],
+        ];
+
+        Database::transaction(function () use ($order, $method, $reference, $paidOn, $details): void {
+            Database::update('orders', [
+                'payment_method' => $method,
+                'payment_gateway' => $method,
+                'transaction_id' => $reference,
+                'payment_details' => json_encode($details, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                'offline_payment_date' => $paidOn,
+                'payment_declared_at' => date('Y-m-d H:i:s'),
+                'payment_status' => 'pending',
+                'reject_reason' => null,
+                'updated_at' => date('Y-m-d H:i:s'),
+            ], 'id = ?', [(int) $order['id']]);
+
+            if ($order['order_type'] === 'course') {
+                Database::execute('UPDATE enrollments SET payment_status = ? WHERE order_id = ?', ['pending', (int) $order['id']]);
+            }
+        });
+
+        $courseTitle = $order['course_id'] !== null
+            ? (string) Database::scalar('SELECT title FROM courses WHERE id = ?', [(int) $order['course_id']])
+            : '';
+        $amount = number_format((float) $order['amount']) . ' ' . Settings::get('currency', 'RWF');
+
+        Notify::staff(
+            'Payment reported — verify',
+            $user['full_name'] . ' reports a ' . ($method === 'mobile_money' ? 'Mobile Money' : 'bank') . ' payment of ' . $amount
+                . ' for ' . ($courseTitle !== '' ? '"' . $courseTitle . '"' : 'an order')
+                . ', reference ' . $reference . '. Open Payments to confirm it.',
+            'payment',
+            '/admin/payments'
+        );
+        Notify::user(
+            (int) $user['id'],
+            'Payment details received',
+            'Thank you. Reference ' . $reference . ' is with the institute for confirmation. You will be notified as soon as your access is granted.',
+            'payment',
+            '/orders'
+        );
+        \Gira\Core\Audit::log((int) $user['id'], 'order.payment.reported', 'order', (int) $order['id'], [
+            'reference' => $reference,
+            'method' => $method,
+        ]);
+
+        $fresh = Database::one(
+            'SELECT o.*, c.title AS course_title, c.slug AS course_slug, s.name AS service_name FROM orders o
+             LEFT JOIN courses c ON c.id = o.course_id LEFT JOIN services s ON s.id = o.service_id WHERE o.id = ?',
+            [(int) $order['id']]
+        );
+        $payload = self::mapOrder($fresh ?? $order);
+        $payload['payment_instructions'] = $this->paymentInstructions($method, (string) ($order['invoice_number'] ?? ''));
+        Response::json($payload);
     }
 
     public function serviceRequests(): void
@@ -1459,6 +1560,41 @@ final class StudentController
         return $payload;
     }
 
+    /** One field of the JSON payment declaration captured from the student. */
+    private static function paymentField(array $row, string $key): ?string
+    {
+        $raw = $row['payment_details'] ?? null;
+        if (!is_string($raw) || $raw === '') {
+            return null;
+        }
+        $decoded = json_decode($raw, true);
+        if (!is_array($decoded) || !isset($decoded[$key]) || $decoded[$key] === '') {
+            return null;
+        }
+        return (string) $decoded[$key];
+    }
+
+    /**
+     * The single description of a manual payment's stage, shared by the student
+     * portal and the staff queue so both sides read the same state.
+     */
+    private static function paymentStage(array $row): string
+    {
+        $status = (string) ($row['payment_status'] ?? 'pending');
+        if ($status === 'paid') {
+            return 'Confirmed — access granted';
+        }
+        if ($status === 'refunded') {
+            return 'Refunded';
+        }
+        if ($status === 'failed') {
+            return 'Not confirmed — submit your payment details again';
+        }
+        return (string) ($row['transaction_id'] ?? '') !== ''
+            ? 'Payment reported — awaiting institute confirmation'
+            : 'Awaiting your payment';
+    }
+
     private function paymentInstructions(string $method, string $reference): string
     {
         $details = $method === 'mobile_money'
@@ -1481,6 +1617,7 @@ final class StudentController
             'order_status' => $row['order_status'] ?? $row['status'],
             'payment_method' => $row['payment_method'],
             'course_id' => $row['course_id'] !== null ? (int) $row['course_id'] : null,
+            'course_slug' => $row['course_slug'] ?? null,
             'course_title' => $row['course_title'] ?? null,
             'service_id' => $row['service_id'] !== null ? (int) $row['service_id'] : null,
             'service_name' => $row['service_name'] ?? null,
@@ -1489,6 +1626,14 @@ final class StudentController
             'invoice_url' => '/invoice/' . $row['id'],
             'customer_name' => $row['customer_name'] ?? null,
             'customer_email' => $row['customer_email'] ?? null,
+            'payment_reference' => isset($row['transaction_id']) && (string) $row['transaction_id'] !== '' ? (string) $row['transaction_id'] : null,
+            'payment_date' => $row['offline_payment_date'] ?? null,
+            'payment_declared_at' => $row['payment_declared_at'] ?? null,
+            'payer_name' => self::paymentField($row, 'payer_name'),
+            'payer_phone' => self::paymentField($row, 'payer_phone'),
+            'payment_note' => self::paymentField($row, 'note'),
+            'reject_reason' => isset($row['reject_reason']) && trim((string) $row['reject_reason']) !== '' ? (string) $row['reject_reason'] : null,
+            'payment_stage' => self::paymentStage($row),
         ];
     }
 

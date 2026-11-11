@@ -23,7 +23,7 @@ import { Alert, Badge, Button, Card, useToast } from '../../components/ui';
 
 interface StudentDashboard {
   stats: DashboardStats;
-  continue_learning: { course_id: number; title: string; image_url: string | null; progress_percentage: number; status: string }[];
+  continue_learning: { course_id: number; course_slug: string | null; title: string; image_url: string | null; progress_percentage: number; status: string }[];
   recent_orders: { id: number; order_type: string; amount: number; currency: string; payment_status: string; order_status: string; created_at: string }[];
   service_requests: { id: number; title: string; status: string; payment_status: string; service_name: string | null; created_at: string }[];
   upcoming_classes: { id: number; title: string; scheduled_datetime: string; duration_minutes: number | null; course_title: string }[];
@@ -71,7 +71,7 @@ export function StudentDashboardPage() {
               <EmptyBlock title="No active courses yet" description="Enrol in a professional programme to begin." action={<Link to="/courses"><Button size="sm">Explore courses</Button></Link>} />
             ) : (
               data.continue_learning.map((course) => (
-                <MiniCourseRow key={course.course_id} title={course.title} progress={Math.round(course.progress_percentage)} image={course.image_url} to={`/learn/${course.course_id}`} />
+                <MiniCourseRow key={course.course_id} title={course.title} progress={Math.round(course.progress_percentage)} image={course.image_url} to={`/learn/${course.course_slug ?? course.course_id}`} />
               ))
             )}
           </div>
@@ -203,11 +203,11 @@ export function MyCoursesPage() {
               <div className="flex items-center justify-between border-t border-navy-50 bg-navy-50/40 px-4 py-2.5">
                 <span className="text-xs text-navy-500">{course.completed_at ? `Completed ${formatDate(course.completed_at)}` : `Enrolled ${formatDate(course.enrolled_at)}`}</span>
                 {course.access_granted ? (
-                  <Link to={`/learn/${course.course_id}`} className="inline-flex items-center gap-1 text-sm font-medium text-royal-700 hover:underline">
+                  <Link to={`/learn/${course.course_slug ?? course.course_id}`} className="inline-flex items-center gap-1 text-sm font-medium text-royal-700 hover:underline">
                     {course.progress > 0 ? 'Continue' : 'Start'} <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 ) : (
-                  <Link to={`/checkout/${course.course_id}`} className="text-sm font-medium text-gold-700 hover:underline">Complete payment</Link>
+                  <Link to="/orders" className="text-sm font-medium text-gold-700 hover:underline">Payment &amp; access</Link>
                 )}
               </div>
             </Card>

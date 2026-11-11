@@ -9,7 +9,7 @@ import { useCart } from '../contexts/CartContext';
 export function CourseCard({ course }: { course: Course }) {
   return (
     <Card className="group flex h-full flex-col overflow-hidden transition hover:-translate-y-0.5 hover:shadow-lg">
-      <Link to={`/courses/${course.id}`} className="relative block aspect-[16/9] overflow-hidden bg-navy-100">
+      <Link to={`/courses/${course.slug ?? course.id}`} className="relative block aspect-[16/9] overflow-hidden bg-navy-100">
         <AssetImage src={course.image_url} alt={course.title} className="h-full w-full transition duration-500 group-hover:scale-[1.03]" />
         <span className="absolute left-3 top-3">
           <Badge tone="info" className="bg-white/95 shadow-sm">
@@ -28,14 +28,14 @@ export function CourseCard({ course }: { course: Course }) {
           ) : null}
         </div>
         <h3 className="mt-2 font-serif text-lg font-semibold leading-snug text-navy-950">
-          <Link to={`/courses/${course.id}`} className="hover:text-royal-700">
+          <Link to={`/courses/${course.slug ?? course.id}`} className="hover:text-royal-700">
             {course.title}
           </Link>
         </h3>
         <p className="mt-1.5 line-clamp-3 text-sm leading-relaxed text-navy-500">{course.summary}</p>
         <div className="mt-auto flex items-center justify-between gap-3 pt-4">
           <span className="font-semibold text-navy-900">{currency(course.price, course.currency)}</span>
-          <Link to={`/courses/${course.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-royal-700 hover:underline">
+          <Link to={`/courses/${course.slug ?? course.id}`} className="inline-flex items-center gap-1 text-sm font-medium text-royal-700 hover:underline">
             View course <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>

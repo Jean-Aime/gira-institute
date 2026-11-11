@@ -115,8 +115,13 @@ function requirementTone(quiz: QuizProgress | LearningQuiz): 'success' | 'warnin
 }
 
 export function LearnPage() {
-  const { courseId } = useParams();
-  const { data, loading, error, reload } = useApi<LearnData>(`/me/courses/${courseId}`);
+  // The address carries the course name; the numeric id is still accepted.
+  const { courseId: courseRef } = useParams();
+  const numericCourseId = Number(courseRef);
+  const isNumeric = Number.isInteger(numericCourseId) && numericCourseId > 0;
+  const resolved = useApi<{ id: number }>(!isNumeric && courseRef ? `/courses/${courseRef}` : null);
+  const courseId = isNumeric ? numericCourseId : resolved.data?.id ?? 0;
+  const { data, loading, error, reload } = useApi<LearnData>(courseId > 0 ? `/me/courses/${courseId}` : null);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [quizOpen, setQuizOpen] = useState<LearningQuiz | null>(null);
   const [quizSession, setQuizSession] = useState<QuizSession | null>(null);
@@ -151,7 +156,7 @@ export function LearnPage() {
   const completedIds = useMemo(() => new Set(data?.completed_lesson_ids ?? []), [data]);
   const quizMap = useMemo(() => new Map((data?.quizzes ?? []).map((quiz) => [quiz.id, quiz])), [data]);
 
-  if (loading) return <LoadingBlock label="Opening the learning environment…" />;
+  if (loading || resolved.loading) return <LoadingBlock label="Opening the learning environment…" />;
   if (error || !data) return <ErrorBlock message={error ?? 'This course is not available.'} onRetry={reload} />;
 
   const progress = data.progress;

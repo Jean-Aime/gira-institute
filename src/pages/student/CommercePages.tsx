@@ -30,7 +30,8 @@ interface PaymentInfo {
 
 export function CheckoutPage() {
   const { id } = useParams();
-  const { data: course, loading, error } = useApi<Course>(`/courses/${id}`);
+  const courseKey = String(id ?? '');
+  const { data: course, loading, error } = useApi<Course>(/^[a-z0-9][a-z0-9-]*$/i.test(courseKey) ? `/courses/${courseKey}` : null);
   const [method, setMethod] = useState<'mobile_money' | 'bank_transfer'>('mobile_money');
   const [result, setResult] = useState<{ order: Order; payment: PaymentInfo; reused: boolean } | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -41,7 +42,12 @@ export function CheckoutPage() {
     setBusy(true);
     setFailure(null);
     try {
-      const response = await api.post<any>('/me/enrollments', { course_id: Number(id), payment_method: method });
+      const targetCourseId = course?.id;
+      if (!targetCourseId) {
+        setFailure('This course could not be loaded. Reload the page and try again.');
+        return;
+      }
+      const response = await api.post<any>('/me/enrollments', { course_id: targetCourseId, payment_method: method });
       setResult(response);
     } catch (err) {
       setFailure(err instanceof ApiError ? err.message : 'Enrolment could not be created.');
@@ -51,6 +57,7 @@ export function CheckoutPage() {
   };
 
   if (loading) return <LoadingBlock />;
+  if (!/^[a-z0-9][a-z0-9-]*$/i.test(courseKey)) return <div className="mx-auto max-w-3xl"><ErrorBlock message="This course address is not valid. Open the course from the catalogue and try again." /></div>;
   if (error || !course) return <div className="mx-auto max-w-3xl"><ErrorBlock message={error ?? 'Course not found.'} /></div>;
 
   if (result) {
@@ -65,6 +72,11 @@ export function CheckoutPage() {
             <p className="font-medium">Payment instructions</p>
             <p className="mt-1 whitespace-pre-line">{result.payment.instructions}</p>
           </div>
+          <div className="mt-4 rounded-lg border border-royal-200 bg-royal-50/50 p-4 text-left">
+            <p className="text-sm font-medium text-navy-900">Already paid? Tell the institute.</p>
+            <p className="mt-1 text-xs text-navy-600">Send the Mobile Money or bank reference so staff can match your transfer. Your course unlocks the moment they confirm it.</p>
+            <Link to={`/pay/${result.order.course_slug ?? result.order.id}`} className="mt-3 inline-flex"><Button size="sm">Report my payment</Button></Link>
+          </div>
           <p className="mt-3 text-xs text-navy-400">Course access is granted after an authorised staff member confirms your payment.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link to="/orders"><Button>View my orders</Button></Link>
@@ -78,7 +90,7 @@ export function CheckoutPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-5">
-      <Link to={`/courses/${course.id}`} className="inline-flex items-center gap-1 text-sm text-navy-500 hover:text-royal-700"><ArrowLeft className="h-4 w-4" /> Back to course</Link>
+      <Link to={`/courses/${course.slug ?? course.id}`} className="inline-flex items-center gap-1 text-sm text-navy-500 hover:text-royal-700"><ArrowLeft className="h-4 w-4" /> Back to course</Link>
       <PageHeader title="Course checkout" description="Confirm your enrolment and choose a payment method." />
       <div className="grid gap-4 md:grid-cols-[1.2fr_0.8fr]">
         <Card className="p-5">
@@ -256,13 +268,16 @@ export function OrdersPage() {
                     <td className="px-4 py-3 font-medium text-navy-800">{order.reference}</td>
                     <td className="px-4 py-3">{order.course_title ?? order.service_name ?? titleCase(order.type)}</td>
                     <td className="px-4 py-3">{currency(order.amount, order.currency)}</td>
-                    <td className="px-4 py-3"><StatusBadge value={order.payment_status} /></td>
+                    <td className="px-4 py-3">
+                      <StatusBadge value={order.payment_status} />
+                      <p className="mt-1 text-[11px] text-navy-500">{order.payment_stage}</p>
+                    </td>
                     <td className="px-4 py-3"><StatusBadge value={order.order_status} /></td>
                     <td className="px-4 py-3 text-xs text-navy-500">{formatDate(order.created_at)}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
                         <Link to={`/invoice/${order.id}`} className="text-xs font-medium text-royal-700 hover:underline">Invoice</Link>
-                        {order.course_id && order.payment_status !== 'paid' ? <Link to={`/checkout/${order.course_id}`} className="text-xs font-medium text-gold-700 hover:underline">Pay</Link> : null}
+                        {order.payment_status !== 'paid' ? <Link to={`/pay/${order.course_slug ?? order.id}`} className="text-xs font-medium text-gold-700 hover:underline">Payment</Link> : null}
                       </div>
                     </td>
                   </tr>
@@ -327,7 +342,7 @@ export function InvoicePage() {
         </dl>
         <div className="mt-5 flex flex-wrap gap-2">
           <a href={`/api/me/invoices/${data.id}`} target="_blank" rel="noreferrer"><Button><ExternalLink className="h-4 w-4" /> Open printable invoice</Button></a>
-          {data.course_id ? <Link to={`/learn/${data.course_id}`}><Button variant="secondary">Go to course</Button></Link> : null}
+          {data.course_id ? <Link to={`/learn/${data.course_slug ?? data.course_id}`}><Button variant="secondary">Go to course</Button></Link> : null}
         </div>
         <p className="mt-4 text-xs text-navy-400">The printable invoice includes official payment instructions and can be saved as PDF using your browser print dialog.</p>
       </Card>

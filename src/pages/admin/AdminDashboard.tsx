@@ -41,7 +41,7 @@ export function AdminDashboardPage() {
         <StatCard label="Students" value={stats.students ?? 0} hint={`${stats.students_active ?? 0} active`} icon={<Users className="h-4 w-4" />} />
         <StatCard label="Enrollments" value={stats.enrollments ?? 0} hint={`${stats.enrollments_pending ?? 0} pending`} icon={<GraduationCap className="h-4 w-4" />} tone="cyan" />
         <StatCard label="Revenue confirmed" value={compactCurrency(stats.revenue)} hint="Paid course & service orders" icon={<Wallet className="h-4 w-4" />} tone="gold" />
-        <StatCard label="Pending payments" value={stats.payments_pending ?? 0} hint={`${stats.orders ?? 0} total orders`} icon={<CreditCard className="h-4 w-4" />} tone="navy" />
+        <StatCard label="Pending payments" value={stats.payments_pending ?? 0} hint={`${stats.payments_awaiting_confirmation ?? 0} reported by students`} icon={<CreditCard className="h-4 w-4" />} tone="navy" />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -77,7 +77,8 @@ export function AdminDashboardPage() {
             />
           </div>
           <div className="mt-5 border-t border-navy-100 pt-4">
-            <Link to={`${base}/orders`} className="text-sm font-medium text-royal-700 hover:underline">Review orders →</Link>
+            <Link to={`${base}/payments`} className="block text-sm font-medium text-royal-700 hover:underline">Confirm payments ({stats.payments_awaiting_confirmation ?? 0} waiting) →</Link>
+            <Link to={`${base}/orders`} className="mt-2 block text-sm font-medium text-royal-700 hover:underline">Review orders →</Link>
           </div>
         </Card>
       </div>

@@ -14,7 +14,7 @@ export function AdminCoursesPage() {
       createLabel="Create course"
       columns={['id', 'title', 'delivery_mode', 'price', 'is_active', 'is_featured']}
       extraActions={(row) => (
-        <Link to={`${base}/courses/${row.id}`}>
+        <Link to={`${base}/courses/${row.slug ?? row.id}`}>
           <Button size="sm" variant="secondary">
             <Settings2 className="h-3.5 w-3.5" /> Build
           </Button>

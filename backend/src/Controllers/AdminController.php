@@ -41,6 +41,7 @@ final class AdminController
             'enrollments_pending' => (int) Database::scalar("SELECT COUNT(*) FROM enrollments WHERE status = 'pending'"),
             'orders' => (int) Database::scalar('SELECT COUNT(*) FROM orders'),
             'payments_pending' => (int) Database::scalar("SELECT COUNT(*) FROM orders WHERE payment_status = 'pending'"),
+            'payments_awaiting_confirmation' => (int) Database::scalar("SELECT COUNT(*) FROM orders WHERE payment_status = 'pending' AND transaction_id IS NOT NULL AND transaction_id <> ''"),
             'product_orders' => (int) Database::scalar('SELECT COUNT(*) FROM product_orders'),
             'service_requests' => (int) Database::scalar('SELECT COUNT(*) FROM service_requests'),
             'service_requests_open' => (int) Database::scalar("SELECT COUNT(*) FROM service_requests WHERE status IN ('pending','assigned','in_progress')"),
@@ -196,6 +197,48 @@ final class AdminController
         ]);
     }
 
+    /**
+     * Manual payment queue. Two explicit buckets so staff know exactly where to
+     * start: transfers the student has already reported (verify first, oldest
+     * first) and orders still waiting for the student to pay.
+     */
+    public function paymentQueue(): void
+    {
+        Auth::requirePermission('manage_payments');
+
+        $select = 'SELECT o.*, u.full_name AS student, u.email AS student_email, u.phone AS student_phone,
+                          c.title AS course_title, s.name AS service_name
+                   FROM orders o
+                   LEFT JOIN users u ON u.id = o.user_id
+                   LEFT JOIN courses c ON c.id = o.course_id
+                   LEFT JOIN services s ON s.id = o.service_id';
+
+        $declared = Database::all(
+            $select . " WHERE o.payment_status = 'pending'
+                        AND o.transaction_id IS NOT NULL AND o.transaction_id <> ''
+                        ORDER BY o.payment_declared_at ASC, o.id ASC LIMIT 100"
+        );
+        $awaiting = Database::all(
+            $select . " WHERE o.payment_status = 'pending'
+                        AND (o.transaction_id IS NULL OR o.transaction_id = '')
+                        ORDER BY o.created_at DESC LIMIT 100"
+        );
+        $decided = Database::all(
+            $select . " WHERE o.payment_status IN ('paid','failed')
+                        ORDER BY o.updated_at DESC LIMIT 20"
+        );
+
+        Response::json([
+            'awaiting_confirmation' => array_map([StudentController::class, 'mapOrder'], $declared),
+            'awaiting_payment' => array_map([StudentController::class, 'mapOrder'], $awaiting),
+            'recently_decided' => array_map([StudentController::class, 'mapOrder'], $decided),
+            'counts' => [
+                'awaiting_confirmation' => count($declared),
+                'awaiting_payment' => count($awaiting),
+            ],
+        ]);
+    }
+
     public function order(array $params): void
     {
         Auth::requirePermission('manage_orders');
@@ -247,6 +290,11 @@ final class AdminController
                 'paid_at' => $newStatus === 'paid' ? date('Y-m-d H:i:s') : null,
                 'offline_payment_verified_by' => $newStatus === 'paid' ? $admin['id'] : null,
                 'offline_payment_verified_at' => $newStatus === 'paid' ? date('Y-m-d H:i:s') : null,
+                'reject_reason' => $newStatus === 'failed'
+                    ? (trim((string) ($data['note'] ?? '')) !== ''
+                        ? trim((string) $data['note'])
+                        : 'The institute could not verify this payment. Please check the reference and submit it again.')
+                    : null,
                 'updated_at' => date('Y-m-d H:i:s'),
                 'order_status' => $newStatus === 'paid' ? 'confirmed' : $order['order_status'],
                 'status' => $newStatus === 'paid' ? 'completed' : $order['status'],
@@ -293,7 +341,13 @@ final class AdminController
         });
 
         if ($newStatus !== 'paid') {
-            Notify::user((int) $order['user_id'], 'Payment update', 'Your payment for order ' . ($order['invoice_number'] ?: $order['id']) . ' is now marked ' . $newStatus . '.', 'payment', '/orders');
+            $reason = trim((string) ($data['note'] ?? ''));
+            $message = $newStatus === 'failed'
+                ? 'We could not confirm your payment for ' . ($order['invoice_number'] ?: '#' . $order['id']) . '. '
+                    . ($reason !== '' ? $reason . ' ' : '')
+                    . 'Please check the reference and submit your payment details again.'
+                : 'Your payment for ' . ($order['invoice_number'] ?: '#' . $order['id']) . ' is now marked ' . $newStatus . '.';
+            Notify::user((int) $order['user_id'], 'Payment update', $message, 'payment', '/orders');
         }
         Audit::log($admin['id'], 'order.payment.' . $newStatus, 'order', (int) $order['id']);
 

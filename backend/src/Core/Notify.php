@@ -37,6 +37,19 @@ final class Notify
     }
 
     /** Notify every active administrator (and optionally managers with a permission). */
+    /** The slug when the course has one, so panel links use the course name. */
+    public static function courseReference(int $courseId): string
+    {
+        $slug = Database::scalar('SELECT slug FROM courses WHERE id = ?', [$courseId]);
+        return is_string($slug) && $slug !== '' ? $slug : (string) $courseId;
+    }
+
+    /** Student address for a course: /learn/{slug}, or the numeric id for un-slugged courses. */
+    public static function learnLink(int $courseId): ?string
+    {
+        return $courseId > 0 ? '/learn/' . self::courseReference($courseId) : null;
+    }
+
     public static function staff(string $title, string $message, string $type = 'general', ?string $link = null): void
     {
         $admins = Database::all("SELECT id FROM users WHERE role = 'admin' AND is_active = 1");
@@ -56,10 +69,13 @@ final class Notify
         string $type = 'assessment',
         ?int $excludeUserId = null
     ): void {
+        // Deep links follow the course name, the same address the browser uses.
+        $reference = self::courseReference($courseId);
+
         $admins = Database::all("SELECT id FROM users WHERE role = 'admin' AND is_active = 1");
         foreach ($admins as $admin) {
             if ($excludeUserId !== null && (int) $admin['id'] === $excludeUserId) continue;
-            self::user((int) $admin['id'], $title, $message, $type, '/admin/courses/' . $courseId, $courseId, 'course');
+            self::user((int) $admin['id'], $title, $message, $type, '/admin/courses/' . $reference, $courseId, 'course');
         }
 
         $managers = Database::all(
@@ -75,7 +91,7 @@ final class Notify
                     $title,
                     $message,
                     $type,
-                    '/manager/courses/' . $courseId,
+                    '/manager/courses/' . $reference,
                     $courseId,
                     'course'
                 );

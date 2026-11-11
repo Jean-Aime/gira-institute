@@ -375,7 +375,7 @@ final class LearningProgressController
             'Assessment reviewed',
             'Your attempt for "' . $quizTitle . '" was reviewed: ' . round($percentage) . '% · ' . ($passed ? 'passed' : 'not passed') . '.',
             'assessment',
-            $courseId > 0 ? '/learn/' . $courseId : null,
+            Notify::learnLink($courseId),
             (int) $attempt['quiz_id'],
             'quiz'
         );

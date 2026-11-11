@@ -280,6 +280,9 @@ final class ContentAdminController
         }
 
         $data = $this->payload($resource, true);
+        if ($resource['table'] === 'courses' && !isset($data['slug'])) {
+            $data['slug'] = $this->courseSlug((string) ($data['title'] ?? ''));
+        }
         $id = Database::insert($resource['table'], $data);
         Audit::log($admin['id'], 'content.created', $resource['table'], $id, ['fields' => array_keys($data)]);
         $this->afterWrite($params['resource'], $id, $data);
@@ -316,6 +319,9 @@ final class ContentAdminController
         $data = $this->payload($resource, false);
         if ($data === []) {
             Response::error('No supported fields were supplied.', 422);
+        }
+        if ($resource['table'] === 'courses' && isset($data['title'])) {
+            $data['slug'] = $this->courseSlug((string) $data['title'], (int) $params['id']);
         }
         Database::update($resource['table'], $data, 'id = ?', [(int) $params['id']]);
         Audit::log($admin['id'], 'content.updated', $resource['table'], (int) $params['id'], ['fields' => array_keys($data)]);
@@ -370,6 +376,21 @@ final class ContentAdminController
     // -----------------------------------------------------------------------
 
     /** @return array<string,mixed> */
+    /** URL-safe, unique course slug used by the public /courses/{slug} address. */
+    private function courseSlug(string $title, int $ignoreId = 0): string
+    {
+        $base = trim(strtolower(preg_replace('/[^A-Za-z0-9]+/', '-', $title) ?? ''), '-');
+        if ($base === '') {
+            $base = 'course';
+        }
+        $slug = $base;
+        $suffix = 2;
+        while (Database::scalar('SELECT id FROM courses WHERE slug = ? AND id <> ? LIMIT 1', [$slug, $ignoreId])) {
+            $slug = $base . '-' . $suffix++;
+        }
+        return $slug;
+    }
+
     private function definition(string $name): array
     {
         if ($name === 'resources') {

@@ -78,6 +78,7 @@ const adminNav: NavGroup[] = [
     label: 'Operations',
     items: [
       { to: '/admin/orders', label: 'Orders', icon: <ReceiptText className="h-4 w-4" />, permission: 'manage_orders' },
+      { to: '/admin/payments', label: 'Payments to confirm', icon: <Wallet className="h-4 w-4" />, permission: 'manage_payments' },
       { to: '/admin/enrollments', label: 'Enrollments', icon: <GraduationCap className="h-4 w-4" />, permission: 'manage_enrollments' },
       { to: '/admin/service-requests', label: 'Service requests', icon: <ShieldCheck className="h-4 w-4" />, permission: 'manage_service_requests' },
       { to: '/admin/service-payments', label: 'Service payments', icon: <Wallet className="h-4 w-4" />, permission: 'manage_payments' },
@@ -125,6 +126,7 @@ const managerNav: NavGroup[] = [
     items: [
       { to: '/manager/courses', label: 'Courses', icon: <BookOpen className="h-4 w-4" />, permission: 'manage_courses' },
       { to: '/manager/orders', label: 'Orders', icon: <ReceiptText className="h-4 w-4" />, permission: 'manage_orders' },
+      { to: '/manager/payments', label: 'Payments to confirm', icon: <Wallet className="h-4 w-4" />, permission: 'manage_payments' },
       { to: '/manager/students', label: 'Students', icon: <Users className="h-4 w-4" />, permission: 'manage_students' },
       { to: '/manager/enrollments', label: 'Enrollments', icon: <GraduationCap className="h-4 w-4" />, permission: 'manage_enrollments' },
       { to: '/manager/chat', label: 'Messages', icon: <MessageSquare className="h-4 w-4" />, permission: 'chat' },

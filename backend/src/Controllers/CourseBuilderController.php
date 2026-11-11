@@ -17,17 +17,19 @@ final class CourseBuilderController
     public function show(array $params): void
     {
         Auth::requirePermission('manage_courses');
-        $courseId = (int) $params['id'];
+        // The browser addresses a course by its name; the numeric id is still accepted.
+        $reference = (string) ($params['course'] ?? $params['id'] ?? '');
         $course = Database::one(
-            'SELECT id, title, description, category_id, price, duration, image_url, course_level,
+            'SELECT id, slug, title, description, category_id, price, duration, image_url, course_level,
                     delivery_mode, is_active, is_featured, publish_status, content_version, published_at,
                     created_at, updated_at
-             FROM courses WHERE id = ?',
-            [$courseId]
+             FROM courses WHERE id = ? OR slug = ? LIMIT 1',
+            [ctype_digit($reference) ? (int) $reference : 0, $reference]
         );
         if (!$course) {
             Response::notFound('Course not found.');
         }
+        $courseId = (int) $course['id'];
 
         $chapters = Database::all(
             'SELECT id, chapter_number, title, description, content, learning_objectives, lesson_count,

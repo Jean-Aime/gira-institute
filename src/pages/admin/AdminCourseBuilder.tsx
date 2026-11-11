@@ -123,6 +123,7 @@ interface BuilderData {
   course: {
     id: number;
     title: string;
+    slug?: string | null;
     publish_status: string;
     content_version: number;
     published_at: string | null;
@@ -331,11 +332,13 @@ function requiredLabel(quiz: BuilderQuiz): string {
 }
 
 export function AdminCourseBuilderPage() {
+  // The address carries the course name; the numeric id is still accepted.
   const { id } = useParams();
   const location = useLocation();
   const base = location.pathname.startsWith('/manager') ? '/manager' : '/admin';
-  const courseId = Number(id);
-  const builder = useApi<BuilderData>(Number.isFinite(courseId) ? `/admin/courses/${courseId}/builder` : null);
+  const courseRef = id ?? '';
+  const builder = useApi<BuilderData>(courseRef ? `/admin/courses/${courseRef}/builder` : null);
+  const courseId = builder.data?.course.id ?? (Number(courseRef) > 0 ? Number(courseRef) : 0);
   const [tab, setTab] = useState<'curriculum' | 'import' | 'documents' | 'students'>('curriculum');
   const { push } = useToast();
 
@@ -364,9 +367,9 @@ export function AdminCourseBuilderPage() {
   const [importError, setImportError] = useState<string | null>(null);
   const [importBusy, setImportBusy] = useState(false);
 
-  const documents = useApi<CourseDocument[]>(tab === 'documents' ? `/admin/courses/${courseId}/documents` : null);
-  const students = useApi<StudentList>(tab === 'students' ? `/admin/courses/${courseId}/students` : null);
-  const pendingReviews = useApi<{ attempts: PendingAttempt[] }>(tab === 'students' ? `/admin/courses/${courseId}/quiz-attempts` : null);
+  const documents = useApi<CourseDocument[]>(tab === 'documents' && courseId > 0 ? `/admin/courses/${courseId}/documents` : null);
+  const students = useApi<StudentList>(tab === 'students' && courseId > 0 ? `/admin/courses/${courseId}/students` : null);
+  const pendingReviews = useApi<{ attempts: PendingAttempt[] }>(tab === 'students' && courseId > 0 ? `/admin/courses/${courseId}/quiz-attempts` : null);
   const [detail, setDetail] = useState<StudentDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [reviewAttempt, setReviewAttempt] = useState<PendingAttempt | null>(null);
@@ -854,7 +857,7 @@ export function AdminCourseBuilderPage() {
                 <ArrowLeft className="h-4 w-4" /> All courses
               </Button>
             </Link>
-            <Link to={`/courses/${course.id}`} target="_blank">
+            <Link to={`/courses/${course.slug ?? course.id}`} target="_blank">
               <Button variant="secondary">
                 <BookOpen className="h-4 w-4" /> Public page
               </Button>

@@ -120,9 +120,9 @@ Payment and fulfillment statuses are deliberately separate.
 
 **Public:** `/`, `/about`, `/focus-areas`, `/services`, `/services/:id` (category), `/services/detail/:id`, `/request-service`, `/support`, `/technical-support`, `/courses`, `/courses/:id`, `/products`, `/publications`, `/publications/:id`, `/search`, `/contact`, `/login`, `/register`, `/privacy-policy`, `/terms`, `/cookies`, `/verify/:number`.
 
-**Student:** `/dashboard`, `/my-courses`, `/learn/:courseId`, `/checkout/:id`, `/checkout/products`, `/my-services`, `/service-pay/:id`, `/resources`, `/zoom-classes`, `/chat`, `/profile`, `/certificates`, `/orders`, `/invoice/:id`.
+**Student:** `/dashboard`, `/my-courses`, `/learn/:course`, `/checkout/:id`, `/checkout/products`, `/my-services`, `/service-pay/:id`, `/resources`, `/zoom-classes`, `/chat`, `/profile`, `/certificates`, `/orders`, `/pay/:course`, `/invoice/:id`.
 
-**Administrator:** `/admin`, `/admin/orders`, `/admin/courses`, `/admin/courses/:id`, `/admin/students`, `/admin/categories`, `/admin/service-categories`, `/admin/services`, `/admin/products`, `/admin/publications`, `/admin/banners`, `/admin/team`, `/admin/videos`, `/admin/resources`, `/admin/zoom`, `/admin/analytics`, `/admin/settings`, `/admin/messages`, `/admin/service-requests`, `/admin/service-payments`, `/admin/product-orders`, `/admin/managers`, `/admin/enrollments`, `/admin/chat`.
+**Administrator:** `/admin`, `/admin/orders`, `/admin/courses`, `/admin/courses/:course`, `/admin/students`, `/admin/categories`, `/admin/service-categories`, `/admin/services`, `/admin/products`, `/admin/publications`, `/admin/banners`, `/admin/team`, `/admin/videos`, `/admin/resources`, `/admin/zoom`, `/admin/analytics`, `/admin/settings`, `/admin/messages`, `/admin/service-requests`, `/admin/service-payments`, `/admin/product-orders`, `/admin/managers`, `/admin/enrollments`, `/admin/chat`.
 
 **Manager:** `/manager`, `/manager/orders`, `/manager/students`, `/manager/enrollments`, `/manager/analytics`, `/manager/chat`, `/manager/settings`.
 

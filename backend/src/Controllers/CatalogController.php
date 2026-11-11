@@ -71,11 +71,17 @@ final class CatalogController
 
     public function course(array $params): void
     {
+        // Public addresses use the course slug (/courses/academic-writing);
+        // numeric ids keep working for older links and portal navigation.
+        $key = trim((string) ($params['course'] ?? ''));
+        if ($key === '') {
+            Response::notFound('This course could not be found.');
+        }
         $row = Database::one(
             'SELECT c.*, cat.name AS category_name FROM courses c
              LEFT JOIN categories cat ON cat.id = c.category_id
-             WHERE c.id = ? AND c.is_active = 1 LIMIT 1',
-            [(int) $params['id']]
+             WHERE (c.slug = ? OR c.id = ?) AND c.is_active = 1 LIMIT 1',
+            [$key, ctype_digit($key) ? (int) $key : 0]
         );
         if (!$row) {
             Response::notFound('This course could not be found.');
@@ -267,6 +273,8 @@ final class CatalogController
     {
         return [
             'id' => (int) $row['id'],
+            'slug' => ($row['slug'] ?? '') !== '' ? (string) $row['slug'] : null,
+            'url' => '/courses/' . (($row['slug'] ?? '') !== '' ? (string) $row['slug'] : (string) (int) $row['id']),
             'title' => (string) $row['title'],
             'summary' => (string) ($row['description'] ?? ''),
             'description' => (string) (($row['detailed_description'] ?? '') ?: ($row['description'] ?? '')),
