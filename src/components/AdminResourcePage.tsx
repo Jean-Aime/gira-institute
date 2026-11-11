@@ -4,7 +4,7 @@ import { Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { ApiError, api, uploadFile } from '../lib/api';
 import { formatDate, titleCase, truncate } from '../lib/format';
 import { useApi } from '../lib/hooks';
-import { LoadingBlock, ErrorBlock, EmptyBlock, PageHeader, TableShell, Td, Th } from '../components/common';
+import { AssetImage, LoadingBlock, ErrorBlock, EmptyBlock, PageHeader, TableShell, Td, Th } from '../components/common';
 import { Alert, Button, Checkbox, Field, Input, Modal, Select, Textarea, useToast, cn } from '../components/ui';
 
 export interface FieldDefinition {
@@ -361,7 +361,7 @@ export function AdminResourcePage({
                           }}
                         />
                       </label>
-                      {value ? <img src={String(value).startsWith('/') ? String(value) : `/${value}`} alt="" className="h-8 w-12 rounded object-cover" /> : null}
+                      {value ? <AssetImage src={String(value)} alt="" className="h-8 w-12 rounded" /> : null}
                     </div>
                   ) : null}
                 </Field>

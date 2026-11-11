@@ -9,6 +9,10 @@ import { CartProvider } from './contexts/CartContext';
 import { SiteProvider } from './contexts/SiteContext';
 import './index.css';
 
+// Motion is opt-in so that content stays visible without JS and reveals are
+// disabled for visitors who prefer reduced motion.
+document.documentElement.dataset.motion = 'on';
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppErrorBoundary>

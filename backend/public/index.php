@@ -50,6 +50,41 @@ use Gira\Core\ValidationException;
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
+header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
+header('X-Robots-Tag: noindex, nofollow');
+header("Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
+header_remove('X-Powered-By');
+if (Request::isSecure()) {
+    header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+}
+
+/**
+ * Defence in depth for browser state-changing requests. The session-bound CSRF
+ * token remains the primary control; this additionally rejects an explicitly
+ * foreign Origin so a future cookie-policy change cannot silently open the API
+ * to cross-site writes.
+ */
+(static function (): void {
+    if (in_array(Request::method(), ['GET', 'HEAD', 'OPTIONS'], true)) {
+        return;
+    }
+    $origin = Request::header('Origin');
+    if ($origin === null || $origin === '') {
+        return; // Non-browser client; CSRF still applies.
+    }
+    $originHost = parse_url($origin, PHP_URL_HOST);
+    if (APP_DEBUG && in_array($originHost, ['localhost', '127.0.0.1', '::1'], true)) {
+        return;
+    }
+    $allowed = [rtrim(APP_URL, '/')];
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    if ($host !== '') {
+        $allowed[] = (Request::isSecure() ? 'https://' : 'http://') . $host;
+    }
+    if (!in_array(rtrim($origin, '/'), $allowed, true)) {
+        Response::error('The request origin is not permitted.', 403);
+    }
+})();
 
 set_exception_handler(static function (\Throwable $e): void {
     if ($e instanceof ValidationException) {
@@ -118,7 +153,7 @@ $router->get('/api/chat/threads', [\Gira\Controllers\ChatController::class, 'thr
 $router->get('/api/chat/threads/{userId}/messages', [\Gira\Controllers\ChatController::class, 'messages']);
 $router->post('/api/chat/messages', [\Gira\Controllers\ChatController::class, 'send']);
 $router->get('/api/files/{id}', [\Gira\Controllers\FileController::class, 'download']);
-$router->get('/media/{path}', [\Gira\Controllers\FileController::class, 'media']);
+$router->get('/media/{path...}', [\Gira\Controllers\FileController::class, 'media']);
 
 // ---------------------------------------------------------------------------
 // Student / customer portal

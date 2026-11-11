@@ -146,8 +146,16 @@ final class SiteController
         if (Settings::get('analytics_enabled', '1') !== '1') {
             Response::json(['tracked' => false]);
         }
+        RateLimiter::throttle('analytics', 90);
         $data = Request::body();
-        $path = mb_substr(trim((string) ($data['path'] ?? '/')), 0, 500);
+        // Analytics paths are displayed to staff. Keep them to a same-site path
+        // and strip control characters so the field cannot be abused as a
+        // free-text payload.
+        $path = trim((string) ($data['path'] ?? '/'));
+        $path = mb_substr((string) preg_replace('/[\x00-\x1F\x7F]/u', '', $path), 0, 500);
+        if ($path === '' || $path[0] !== '/') {
+            $path = '/';
+        }
         $event = (string) ($data['event'] ?? 'page_view');
         if (!in_array($event, ['page_view', 'search', 'course_view', 'product_view', 'service_view'], true)) {
             $event = 'page_view';
@@ -172,7 +180,8 @@ final class SiteController
 
     public function search(): void
     {
-        $query = trim((string) Request::query('q', ''));
+        RateLimiter::throttle('search', 40);
+        $query = mb_substr(trim((string) Request::query('q', '')), 0, 100);
         if (mb_strlen($query) < 2) {
             Response::json(['query' => $query, 'results' => [], 'groups' => []]);
         }
@@ -236,7 +245,10 @@ final class SiteController
 
     public function verifyCertificate(array $params): void
     {
-        $number = trim((string) $params['number']);
+        // Verification is intentionally public, but throttled to make
+        // certificate-number enumeration impractical.
+        RateLimiter::throttle('certificate_verify', 20);
+        $number = mb_substr(trim((string) $params['number']), 0, 100);
         $row = Database::one(
             'SELECT cert.certificate_number, cert.issue_date, cert.completion_date,
                     u.full_name AS holder_name, c.title AS course_title, c.duration

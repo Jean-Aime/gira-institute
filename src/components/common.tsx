@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, ImageOff, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { assetUrl } from '../lib/api';
 import { initials, statusTone } from '../lib/format';
 import { Badge, Card, cn } from './ui';
@@ -40,24 +40,29 @@ export function AssetImage({
   if (!url || failed) {
     return (
       <div
-        className={cn(
-          'flex items-center justify-center bg-gradient-to-br from-navy-800 via-navy-900 to-royal-900 text-white/80',
-          className,
-        )}
+        className={cn('relative flex items-center justify-center overflow-hidden bg-ink-800', className)}
         role="img"
         aria-label={alt}
       >
-        <div className="flex flex-col items-center gap-1.5 p-3 text-center">
-          <span className="font-serif text-2xl font-semibold tracking-wide text-gold-300">
-            {fallbackLabel ?? initials(alt)}
-          </span>
-          <ImageOff className="h-3.5 w-3.5 opacity-40" />
-        </div>
+        <span className="absolute inset-0 blueprint-dark opacity-70" aria-hidden="true" />
+        <span className="relative font-display text-[clamp(0.95rem,2.2vw,2.4rem)] font-light tracking-wide text-brass-200/80">
+          {fallbackLabel ?? initials(alt)}
+        </span>
+        <span className="absolute bottom-2 right-2 font-mono text-[8px] uppercase tracking-[0.18em] text-paper/25">GIRA</span>
       </div>
     );
   }
 
-  return <img src={url} alt={alt} loading="lazy" className={cn('object-cover', className)} onError={() => setFailed(true)} />;
+  return (
+    <img
+      src={url}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className={cn('object-cover', className)}
+      onError={() => setFailed(true)}
+    />
+  );
 }
 
 export function StatusBadge({ value }: { value: string | null | undefined }) {

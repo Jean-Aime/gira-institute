@@ -43,8 +43,13 @@ final class Router
     public function add(string $method, string $pattern, callable|array $handler): void
     {
         $keys = [];
-        $regex = preg_replace_callback('/\{([A-Za-z_][A-Za-z0-9_]*)\}/', static function (array $m) use (&$keys): string {
+        $regex = preg_replace_callback('/\{([A-Za-z_][A-Za-z0-9_]*)(\.\.\.)?\}/', static function (array $m) use (&$keys): string {
             $keys[] = $m[1];
+            // A trailing ellipsis captures the rest of the path. Media URLs
+            // contain nested directories such as public/uploads/team/file.jpg.
+            if (($m[2] ?? '') === '...') {
+                return '(.+)';
+            }
             // Database identifiers are matched as canonical positive integers.
             // A looser pattern would accept "19abc", which PHP's (int) cast
             // silently turns into 19 — serving a record for a URL that is not

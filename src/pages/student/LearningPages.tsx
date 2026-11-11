@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   Award,
@@ -368,42 +368,6 @@ export function CertificatesPage() {
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-export function CertificateVerifyPage() {
-  const { number } = useParams();
-  const { data, loading, error } = useApi<any>(`/certificates/verify/${number}`);
-
-  return (
-    <div className="mx-auto max-w-2xl px-6 py-16">
-      <Card className="p-8 text-center">
-        <img src="/logo-512.png" alt="GIRA Institute" className="mx-auto h-14 w-14" />
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-navy-400">Certificate verification</p>
-        {loading ? <LoadingBlock label="Checking the register…" /> : error ? (
-          <>
-            <h1 className="mt-2 font-serif text-2xl font-semibold text-red-700">Not verified</h1>
-            <p className="mt-2 text-sm text-navy-500">{error}</p>
-          </>
-        ) : (
-          <>
-            <h1 className="mt-2 font-serif text-2xl font-semibold text-emerald-700">Certificate verified</h1>
-            <p className="mt-1 text-sm text-navy-500">This certificate is recorded in the GIRA Institute register.</p>
-            <dl className="mt-6 space-y-2 text-left text-sm">
-              {Object.entries(data ?? {}).map(([key, value]) => (
-                typeof value === 'string' || typeof value === 'number' ? (
-                  <div key={key} className="flex justify-between gap-4 border-b border-navy-50 py-1.5">
-                    <dt className="capitalize text-navy-400">{key.replace(/_/g, ' ')}</dt>
-                    <dd className="text-right font-medium text-navy-800">{String(value)}</dd>
-                  </div>
-                ) : null
-              ))}
-            </dl>
-          </>
-        )}
-        <Link to="/" className="mt-6 inline-block"><Button variant="secondary">Return to the institute</Button></Link>
-      </Card>
     </div>
   );
 }

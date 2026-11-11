@@ -1,23 +1,57 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
-import { ArrowRight, Mail, Menu, Phone, ShoppingBag, X } from 'lucide-react';
+import { ArrowRight, ChevronDown, Mail, Menu, Phone, Search, ShoppingBag, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { useSite } from '../contexts/SiteContext';
 import { api } from '../lib/api';
 import { Logo } from './common';
-import { Button, cn } from './ui';
+import { ScrollProgress } from './motion';
+import { cn } from './ui';
 
-const NAV = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/about', label: 'About' },
-  { to: '/focus-areas', label: 'Focus Areas' },
-  { to: '/courses', label: 'Training' },
-  { to: '/services', label: 'Advisory' },
-  { to: '/publications', label: 'Publications' },
-  { to: '/products', label: 'Store' },
-  { to: '/contact', label: 'Contact' },
+type NavLinkItem = { to: string; label: string; description: string };
+type NavGroup = { label: string; to?: string; items?: NavLinkItem[] };
+
+const NAV: NavGroup[] = [
+  {
+    label: 'Institute',
+    items: [
+      { to: '/about', label: 'About the institute', description: 'Identity, mission, principles and faculty.' },
+      { to: '/focus-areas', label: 'Focus areas', description: 'Where our research and advisory work concentrates.' },
+      { to: '/publications', label: 'Publications', description: 'Research, commentary and institutional updates.' },
+    ],
+  },
+  {
+    label: 'Study',
+    items: [
+      { to: '/courses', label: 'Professional training', description: 'Accredited short courses and full programmes.' },
+      { to: '/products', label: 'Institutional store', description: 'Books, tools and learning materials.' },
+      { to: '/support', label: 'Learner support', description: 'Help with access, assessments and payments.' },
+    ],
+  },
+  {
+    label: 'Advisory',
+    items: [
+      { to: '/services', label: 'Advisory services', description: 'Research, evaluation and institutional strategy.' },
+      { to: '/request-service', label: 'Request a project brief', description: 'Start an engagement with the advisory office.' },
+    ],
+  },
+  { label: 'Contact', to: '/contact' },
 ];
+
+const EXPLORE = [
+  ['About the institute', '/about'],
+  ['Focus areas', '/focus-areas'],
+  ['Publications', '/publications'],
+  ['Contact', '/contact'],
+] as const;
+
+const STUDY = [
+  ['Professional training', '/courses'],
+  ['Advisory services', '/services'],
+  ['Institutional store', '/products'],
+  ['Learner support', '/support'],
+] as const;
 
 export function PublicLayout() {
   const { user, homePath } = useAuth();
@@ -25,219 +59,403 @@ export function PublicLayout() {
   const { site } = useSite();
   const settings = site?.settings ?? {};
   const [open, setOpen] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [scrolled, setScrolled] = useState(false);
   const location = useLocation();
 
   useEffect(() => {
     setOpen(false);
+    setOpenMenu(null);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
     api.post('/analytics/pageview', { path: location.pathname + location.search }).catch(() => undefined);
   }, [location.pathname]);
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const isGroupActive = (group: NavGroup) => {
+    if (group.to) return location.pathname === group.to;
+    return (group.items ?? []).some(
+      (item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
+    );
+  };
+
   return (
-    <div className="flex min-h-screen flex-col bg-white">
-      <div className="hidden bg-navy-950 text-white/80 md:block">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-2 text-xs">
-          <p className="tracking-wide">Global Institute of Research &amp; Advisory · Kigali, Rwanda</p>
-          <div className="flex items-center gap-5">
+    <div className="flex min-h-screen flex-col bg-[#fbfaf6]">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[70] focus:bg-ink focus:px-4 focus:py-2 focus:text-sm focus:text-paper"
+      >
+        Skip to content
+      </a>
+
+      <div className="hidden bg-ink text-paper/60 md:block">
+        <div className="shell flex items-center justify-between gap-6 py-2.5 font-mono text-[9px] uppercase tracking-[0.18em]">
+          <p className="truncate">
+            <span className="text-paper/85">{settings.institution_full_name ?? 'Global Institute of Research & Advisory'}</span>
+            <span className="mx-2.5 text-paper/25">/</span>
+            {settings.contact_address ?? 'Kigali, Rwanda'}
+          </p>
+          <div className="flex shrink-0 items-center gap-6">
             {settings.contact_email ? (
-              <a href={`mailto:${settings.contact_email}`} className="inline-flex items-center gap-1.5 hover:text-white">
-                <Mail className="h-3.5 w-3.5" /> {settings.contact_email}
+              <a href={`mailto:${settings.contact_email}`} className="inline-flex items-center gap-2 transition hover:text-paper">
+                <Mail className="h-3 w-3" strokeWidth={1.5} /> {settings.contact_email}
               </a>
             ) : null}
             {settings.contact_phone ? (
-              <a href={`tel:${settings.contact_phone}`} className="inline-flex items-center gap-1.5 hover:text-white">
-                <Phone className="h-3.5 w-3.5" /> {settings.contact_phone}
+              <a href={`tel:${settings.contact_phone}`} className="inline-flex items-center gap-2 transition hover:text-paper">
+                <Phone className="h-3 w-3" strokeWidth={1.5} /> {settings.contact_phone}
               </a>
             ) : null}
           </div>
         </div>
       </div>
 
-      <header className="sticky top-0 z-40 border-b border-navy-100 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+      <header
+        className={cn(
+          'sticky top-0 z-40 border-b bg-[#fbfaf6] transition-[background-color,border-color,box-shadow] duration-500',
+          scrolled ? 'border-ink/10 shadow-[0_10px_30px_-24px_rgba(10,24,38,0.5)] backdrop-blur-md' : 'border-transparent',
+        )}
+      >
+        <div className="shell flex h-16 items-center justify-between gap-4 lg:h-20">
           <Logo />
-          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main navigation">
-            {NAV.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-md px-3 py-2 text-sm font-medium transition',
-                    isActive ? 'bg-royal-50 text-royal-700' : 'text-navy-700 hover:bg-navy-50 hover:text-navy-950',
-                  )
-                }
-              >
-                {item.label}
-              </NavLink>
-            ))}
+
+          <nav className="hidden items-center gap-8 lg:flex" aria-label="Main navigation">
+            {NAV.map((group) =>
+              group.items ? (
+                <div
+                  key={group.label}
+                  className="relative"
+                  onMouseEnter={() => setOpenMenu(group.label)}
+                  onMouseLeave={() => setOpenMenu(null)}
+                  onBlur={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpenMenu(null);
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Escape') setOpenMenu(null);
+                  }}
+                >
+                  <button
+                    type="button"
+                    className={cn(
+                      'flex items-center gap-1.5 py-2 font-mono text-[10px] uppercase tracking-[0.18em] transition',
+                      isGroupActive(group) ? 'text-brass-600' : 'text-ink/60 hover:text-ink',
+                    )}
+                    aria-expanded={openMenu === group.label}
+                    aria-haspopup="true"
+                    onClick={() => setOpenMenu(openMenu === group.label ? null : group.label)}
+                  >
+                    {group.label}
+                    <ChevronDown
+                      className={cn('h-3 w-3 transition-transform duration-300', openMenu === group.label && 'rotate-180')}
+                      strokeWidth={1.75}
+                    />
+                  </button>
+
+                  {openMenu === group.label ? (
+                    <div className="absolute left-1/2 top-full w-[24rem] -translate-x-1/2 pt-3">
+                      <div className="border border-ink/10 bg-paper-light p-2 shadow-lift">
+                        {group.items.map((item, index) => (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            aria-current={location.pathname === item.to ? 'page' : undefined}
+                            className="group flex items-start gap-4 px-4 py-3 transition-colors duration-300 hover:bg-paper"
+                          >
+                            <span className="mt-0.5 font-mono text-[9px] text-brass-600">{String(index + 1).padStart(2, '0')}</span>
+                            <span className="min-w-0">
+                              <span className="block text-sm font-medium text-ink group-hover:text-brass-700">{item.label}</span>
+                              <span className="mt-0.5 block text-xs leading-relaxed text-ink/50">{item.description}</span>
+                            </span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+              ) : (
+                <NavLink
+                  key={group.to}
+                  to={group.to!}
+                  className={({ isActive }) =>
+                    cn(
+                      'py-2 font-mono text-[10px] uppercase tracking-[0.18em] transition',
+                      isActive ? 'text-brass-600' : 'text-ink/60 hover:text-ink',
+                    )
+                  }
+                >
+                  {group.label}
+                </NavLink>
+              ),
+            )}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1">
+            <Link to="/search" aria-label="Search the institute" className="p-2 text-ink/60 transition hover:text-ink">
+              <Search className="h-[18px] w-[18px]" strokeWidth={1.5} />
+            </Link>
             <Link
               to="/products"
-              className="relative rounded-lg p-2 text-navy-600 hover:bg-navy-50"
               aria-label={`Shopping cart, ${count} items`}
+              className="relative p-2 text-ink/60 transition hover:text-ink"
             >
-              <ShoppingBag className="h-5 w-5" />
+              <ShoppingBag className="h-[18px] w-[18px]" strokeWidth={1.5} />
               {count > 0 ? (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-gold-500 px-1 text-[10px] font-semibold text-navy-950">
+                <span className="absolute right-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-brass-500 px-1 font-mono text-[9px] text-ink">
                   {count}
                 </span>
               ) : null}
             </Link>
+
             {user ? (
-              <Link to={homePath} className="hidden sm:block">
-                <Button size="sm">
-                  My portal <ArrowRight className="h-3.5 w-3.5" />
-                </Button>
+              <Link
+                to={homePath}
+                className="ml-2 hidden items-center gap-2 border border-ink/20 px-4 py-2.5 text-xs font-medium text-ink transition hover:border-ink/60 sm:inline-flex"
+              >
+                My portal <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
               <>
-                <Link to="/login" className="hidden text-sm font-medium text-navy-700 hover:text-royal-700 sm:block">
+                <Link to="/login" className="ml-1 hidden px-3 py-2 text-xs font-medium text-ink/65 transition hover:text-ink sm:block">
                   Sign in
                 </Link>
-                <Link to="/register" className="hidden sm:block">
-                  <Button size="sm">Create account</Button>
+                <Link
+                  to="/register"
+                  className="ml-1 hidden items-center gap-2 bg-ink px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-800 sm:inline-flex"
+                >
+                  Create account
                 </Link>
               </>
             )}
+
             <button
               type="button"
-              className="rounded-lg p-2 text-navy-700 hover:bg-navy-50 lg:hidden"
-              onClick={() => setOpen((value) => !value)}
-              aria-label={open ? 'Close menu' : 'Open menu'}
+              className="ml-1 p-2 text-ink lg:hidden"
+              onClick={() => setOpen(true)}
+              aria-label="Open menu"
               aria-expanded={open}
             >
-              {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              <Menu className="h-5 w-5" strokeWidth={1.5} />
             </button>
           </div>
         </div>
-
-        {open ? (
-          <div className="border-t border-navy-100 bg-white px-4 py-3 lg:hidden">
-            <nav className="flex flex-col" aria-label="Mobile navigation">
-              {NAV.map((item) => (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.end}
-                  className={({ isActive }) =>
-                    cn('rounded-md px-3 py-2.5 text-sm font-medium', isActive ? 'bg-royal-50 text-royal-700' : 'text-navy-700')
-                  }
-                >
-                  {item.label}
-                </NavLink>
-              ))}
-            </nav>
-            <div className="mt-3 flex gap-2 border-t border-navy-100 pt-3">
-              {user ? (
-                <Link to={homePath} className="flex-1">
-                  <Button className="w-full">Open my portal</Button>
-                </Link>
-              ) : (
-                <>
-                  <Link to="/login" className="flex-1">
-                    <Button variant="secondary" className="w-full">
-                      Sign in
-                    </Button>
-                  </Link>
-                  <Link to="/register" className="flex-1">
-                    <Button className="w-full">Create account</Button>
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        ) : null}
+        <ScrollProgress />
       </header>
 
-      <main className="flex-1">
-        <Outlet />
+      <main id="main-content" className="flex-1">
+        <div key={location.pathname} className="page-enter">
+          <Outlet />
+        </div>
       </main>
 
-      <footer className="border-t border-navy-100 bg-navy-950 text-white">
-        <div className="mx-auto grid max-w-7xl gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
-            <Logo light />
-            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/60">
-              {settings.institution_full_name ?? 'Global Institute of Research & Advisory'} — professional education, evidence-led
-              research, and institutional advisory services.
+      <footer className="relative overflow-hidden bg-ink text-paper grain grain-light">
+        <div className="shell relative">
+          <div className="grid gap-12 border-b border-paper/15 py-14 lg:grid-cols-12 lg:py-16">
+            <div className="lg:col-span-5">
+              <Logo light />
+              <p className="mt-6 max-w-sm text-sm leading-relaxed text-paper/55">
+                {settings.institution_full_name ?? 'Global Institute of Research & Advisory'} — professional education,
+                evidence-led research and institutional advisory services.
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-2 bg-brass-400 px-5 py-3 text-xs font-medium text-ink transition hover:bg-brass-300"
+                >
+                  Start a conversation <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+                <Link
+                  to="/request-service"
+                  className="inline-flex items-center gap-2 border border-paper/25 px-5 py-3 text-xs font-medium text-paper transition hover:border-paper/60 hover:bg-paper/5"
+                >
+                  Request a brief
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid gap-10 sm:grid-cols-3 lg:col-span-7">
+              <div>
+                <p className="eyebrow text-brass-300">Explore</p>
+                <ul className="mt-4 space-y-3 text-sm text-paper/60">
+                  {EXPLORE.map(([label, to]) => (
+                    <li key={to}>
+                      <Link to={to} className="link-underline transition hover:text-paper">
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="eyebrow text-brass-300">Study &amp; engage</p>
+                <ul className="mt-4 space-y-3 text-sm text-paper/60">
+                  {STUDY.map(([label, to]) => (
+                    <li key={to}>
+                      <Link to={to} className="link-underline transition hover:text-paper">
+                        {label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="eyebrow text-brass-300">Institute</p>
+                <ul className="mt-4 space-y-3 text-sm text-paper/60">
+                  {settings.contact_address ? <li className="leading-relaxed">{settings.contact_address}</li> : null}
+                  {settings.contact_email ? (
+                    <li>
+                      <a href={`mailto:${settings.contact_email}`} className="link-underline transition hover:text-paper">
+                        {settings.contact_email}
+                      </a>
+                    </li>
+                  ) : null}
+                  {settings.contact_phone ? (
+                    <li>
+                      <a href={`tel:${settings.contact_phone}`} className="link-underline transition hover:text-paper">
+                        {settings.contact_phone}
+                      </a>
+                    </li>
+                  ) : null}
+                  <li>
+                    <Link to="/technical-support" className="link-underline transition hover:text-paper">
+                      Technical support
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div className="relative overflow-hidden py-10" aria-hidden="true">
+            <p className="select-none font-display text-[clamp(2.6rem,10vw,9rem)] leading-[0.8] tracking-[-0.045em] text-paper/10">
+              GIRA <span className="italic">Institute</span>
             </p>
           </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-400">Explore</p>
-            <ul className="mt-3 space-y-2 text-sm text-white/70">
-              {[
-                ['About the institute', '/about'],
-                ['Focus areas', '/focus-areas'],
-                ['Publications', '/publications'],
-                ['Contact', '/contact'],
-              ].map(([label, to]) => (
-                <li key={to}>
-                  <Link to={to} className="hover:text-white">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-400">Study &amp; engage</p>
-            <ul className="mt-3 space-y-2 text-sm text-white/70">
-              {[
-                ['Professional training', '/courses'],
-                ['Advisory services', '/services'],
-                ['Institutional store', '/products'],
-                ['Support', '/support'],
-              ].map(([label, to]) => (
-                <li key={to}>
-                  <Link to={to} className="hover:text-white">
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-gold-400">Contact</p>
-            <ul className="mt-3 space-y-2 text-sm text-white/70">
-              {settings.contact_address ? <li>{settings.contact_address}</li> : null}
-              {settings.contact_email ? (
-                <li>
-                  <a href={`mailto:${settings.contact_email}`} className="hover:text-white">
-                    {settings.contact_email}
-                  </a>
-                </li>
-              ) : null}
-              {settings.contact_phone ? (
-                <li>
-                  <a href={`tel:${settings.contact_phone}`} className="hover:text-white">
-                    {settings.contact_phone}
-                  </a>
-                </li>
-              ) : null}
-            </ul>
-          </div>
-        </div>
-        <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-7xl flex-col gap-2 px-6 py-5 text-xs text-white/50 sm:flex-row sm:items-center sm:justify-between">
-            <p>© {new Date().getFullYear()} GIRA Institute. All rights reserved.</p>
-            <div className="flex gap-4">
-              <Link to="/privacy-policy" className="hover:text-white">
+
+          <div className="flex flex-col justify-between gap-4 border-t border-paper/15 py-5 font-mono text-[9px] uppercase tracking-[0.18em] text-paper/40 sm:flex-row sm:items-center">
+            <p>
+              © {new Date().getFullYear()} GIRA Institute · {settings.contact_address ?? 'Kigali, Rwanda'}
+            </p>
+            <div className="flex flex-wrap gap-5">
+              <Link to="/privacy-policy" className="transition hover:text-paper">
                 Privacy
               </Link>
-              <Link to="/terms" className="hover:text-white">
+              <Link to="/terms" className="transition hover:text-paper">
                 Terms
               </Link>
-              <Link to="/cookies" className="hover:text-white">
+              <Link to="/cookies" className="transition hover:text-paper">
                 Cookies
               </Link>
             </div>
           </div>
         </div>
       </footer>
+
+      {open ? (
+        <div className="fixed inset-0 z-[60] flex flex-col bg-ink text-paper lg:hidden" role="dialog" aria-modal="true" aria-label="Site menu">
+          <div className="shell flex h-16 shrink-0 items-center justify-between border-b border-paper/15">
+            <Logo light />
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Close menu"
+              className="p-2 text-paper/70 transition hover:text-paper"
+              autoFocus
+            >
+              <X className="h-5 w-5" strokeWidth={1.5} />
+            </button>
+          </div>
+
+          <nav className="flex-1 overflow-y-auto" aria-label="Mobile navigation">
+            <div className="shell py-4">
+              {NAV.map((group, groupIndex) => (
+                <div key={group.label} className="border-b border-paper/10 py-5">
+                  {group.items ? (
+                    <>
+                      <p className="eyebrow text-brass-300">
+                        {String(groupIndex + 1).padStart(2, '0')} — {group.label}
+                      </p>
+                      <div className="mt-3 flex flex-col gap-2.5">
+                        {group.items.map((item) => (
+                          <Link
+                            key={item.to}
+                            to={item.to}
+                            onClick={() => setOpen(false)}
+                            className="font-display text-2xl leading-tight text-paper transition hover:text-brass-300"
+                          >
+                            {item.label}
+                          </Link>
+                        ))}
+                      </div>
+                    </>
+                  ) : (
+                    <Link
+                      to={group.to!}
+                      onClick={() => setOpen(false)}
+                      className="flex items-baseline justify-between font-display text-2xl text-paper transition hover:text-brass-300"
+                    >
+                      {group.label}
+                      <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-paper/35">Enquiries</span>
+                    </Link>
+                  )}
+                </div>
+              ))}
+            </div>
+          </nav>
+
+          <div className="shell shrink-0 border-t border-paper/15 py-5">
+            <div className="flex gap-3">
+              {user ? (
+                <Link
+                  to={homePath}
+                  onClick={() => setOpen(false)}
+                  className="flex flex-1 items-center justify-center gap-2 bg-brass-400 px-4 py-3 text-sm font-medium text-ink"
+                >
+                  Open my portal <ArrowRight className="h-4 w-4" />
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    onClick={() => setOpen(false)}
+                    className="flex flex-1 items-center justify-center border border-paper/25 px-4 py-3 text-sm text-paper"
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setOpen(false)}
+                    className="flex flex-1 items-center justify-center bg-paper px-4 py-3 text-sm font-medium text-ink"
+                  >
+                    Create account
+                  </Link>
+                </>
+              )}
+            </div>
+            <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.18em] text-paper/35">
+              {settings.contact_email ?? 'GIRA Institute'} · {settings.contact_phone ?? 'Kigali, Rwanda'}
+            </p>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

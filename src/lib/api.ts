@@ -118,6 +118,15 @@ export async function uploadFile(
 /** Resolve a stored asset path. Missing legacy files are handled by AssetImage. */
 export function assetUrl(path: string | null | undefined): string | null {
   if (!path) return null;
-  if (/^https?:\/\//i.test(path) || path.startsWith('/')) return path;
-  return `/${path.replace(/^\.?\//, '')}`;
+  const value = String(path).trim();
+  if (!value) return null;
+  if (/^(https?:)?\/\//i.test(value) || /^(data|blob):/i.test(value)) return value;
+
+  // Legacy records store public files as uploads/banners/... or ../uploads/...
+  // Those paths reached the old PHP site directly; in this platform they are
+  // served from the public storage bucket through the /media endpoint.
+  const clean = value.replace(/\\/g, '/').replace(/^(\.\.\/)+/, '').replace(/^\.?\//, '');
+  if (clean.startsWith('uploads/')) return `/media/public/${clean}`;
+  if (clean.startsWith('public/')) return `/media/${clean}`;
+  return `/${clean}`;
 }

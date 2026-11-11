@@ -4,9 +4,10 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
   Clock,
-  Filter,
   MapPin,
   Search,
   ShieldCheck,
@@ -20,13 +21,140 @@ import { ApiError, api, queryString } from '../../lib/api';
 import { currency, formatDate, titleCase } from '../../lib/format';
 import { useApi } from '../../lib/hooks';
 import type { Category, Course, Paginated, Product, Publication, Service } from '../../types';
-import { EmptyBlock, ErrorBlock, LoadingBlock, Pagination, SectionHeading } from '../../components/common';
+import { AssetImage, EmptyBlock, ErrorBlock, LoadingBlock } from '../../components/common';
 import { CourseCard, ProductCard, PublicationCard, ServiceCard } from '../../components/cards';
-import { Alert, Badge, Button, Card, Field, Input, Select, Textarea, cn } from '../../components/ui';
+import { Alert, Button, Field, Input, Select, Textarea, cn } from '../../components/ui';
+import { ArrowLink, Eyebrow, PageHero } from '../../components/editorial';
+import { Reveal } from '../../components/motion';
+
+function servicePrice(service: Service): string {
+  if (service.base_price !== null) return currency(service.base_price, service.currency);
+  if (service.price_min !== null) {
+    return `${currency(service.price_min, service.currency)} – ${currency(service.price_max ?? service.price_min, service.currency)}`;
+  }
+  return 'Fee on assessment';
+}
+
+function CatalogSearch({
+  value,
+  onChange,
+  onSubmit,
+  placeholder,
+  label,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  onSubmit: () => void;
+  placeholder: string;
+  label: string;
+}) {
+  return (
+    <form
+      role="search"
+      className="flex max-w-2xl items-center gap-3 border-b border-ink/25 pb-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      <Search className="h-5 w-5 shrink-0 text-ink/35" strokeWidth={1.5} />
+      <input
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        aria-label={label}
+        className="min-w-0 flex-1 bg-transparent py-1 font-display text-lg text-ink outline-none placeholder:text-ink/30 sm:text-xl"
+      />
+      <button type="submit" className="eyebrow shrink-0 text-brass-600 transition hover:text-ink">
+        Search
+      </button>
+    </form>
+  );
+}
+
+function FilterSelect({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="eyebrow text-ink/35">{label}</span>
+      <select
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1 block w-full min-w-[8.5rem] border-b border-ink/20 bg-transparent py-1.5 pr-8 text-sm text-ink focus:border-brass-500 focus:outline-none focus:ring-0"
+      >
+        {children}
+      </select>
+    </label>
+  );
+}
+
+function PaginationBar({ page, pages, onChange }: { page: number; pages: number; onChange: (page: number) => void }) {
+  if (pages <= 1) return null;
+  return (
+    <nav className="mt-12 flex items-center justify-between border-t border-ink/15 pt-5" aria-label="Pagination">
+      <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">
+        Page {page} of {pages}
+      </p>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => onChange(page - 1)}
+          disabled={page <= 1}
+          className="border border-ink/20 px-4 py-2 text-xs font-medium text-ink transition hover:border-ink/60 disabled:opacity-30"
+        >
+          Previous
+        </button>
+        <button
+          type="button"
+          onClick={() => onChange(page + 1)}
+          disabled={page >= pages}
+          className="border border-ink/20 px-4 py-2 text-xs font-medium text-ink transition hover:border-ink/60 disabled:opacity-30"
+        >
+          Next
+        </button>
+      </div>
+    </nav>
+  );
+}
+
+function ServiceRow({ service, index }: { service: Service; index: number }) {
+  return (
+    <Link
+      to={`/services/detail/${service.id}`}
+      className="group grid gap-4 border-b border-ink/15 py-7 transition-colors duration-500 hover:bg-paper/60 md:grid-cols-12 md:items-start md:gap-6 md:px-2"
+    >
+      <span className="font-mono text-[10px] text-brass-600 md:col-span-1 md:pt-2">{String(index + 1).padStart(2, '0')}</span>
+      <div className="md:col-span-7">
+        <p className="eyebrow text-ink/35">{service.category?.name ?? 'Advisory'}</p>
+        <h2 className="mt-2 font-display text-2xl leading-tight text-ink transition group-hover:translate-x-1">{service.title}</h2>
+        <p className="mt-2 line-clamp-2 max-w-2xl text-sm leading-relaxed text-ink/55">{service.summary}</p>
+      </div>
+      <div className="md:col-span-3">
+        <p className="font-mono text-xs text-ink/70">{servicePrice(service)}</p>
+        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/35">{service.duration ?? 'Scope-based'}</p>
+      </div>
+      <div className="flex md:col-span-1 md:justify-end">
+        <ArrowUpRight
+          className="h-5 w-5 text-ink/30 transition duration-500 ease-editorial group-hover:-translate-y-1 group-hover:translate-x-1 group-hover:text-brass-600"
+          strokeWidth={1.5}
+        />
+      </div>
+    </Link>
+  );
+}
 
 export function CoursesPage() {
   const [params, setParams] = useSearchParams();
-  const page = Number(params.get('page') ?? 1);
+  const page = Number(params.get('page') ?? 1) || 1;
   const [filters, setFilters] = useState({
     q: params.get('q') ?? '',
     category: params.get('category') ?? '',
@@ -46,100 +174,115 @@ export function CoursesPage() {
     setParams({ ...merged, page: '1' });
   };
 
+  const total = data?.meta.total ?? 0;
+  const items = data?.items ?? [];
+
   return (
     <div>
-      <CatalogHeader eyebrow="Training" title="Professional programmes" description="Accredited short courses for professionals and institutions, delivered online or in person.">
-        <form
-          className="flex gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            apply({ q: search });
-          }}
-        >
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search courses…"
-              className="w-full rounded-lg border border-white/20 bg-white/10 px-9 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-gold-400 focus:outline-none"
-            />
-          </div>
-          <Button type="submit" variant="gold">Search</Button>
-        </form>
-      </CatalogHeader>
+      <PageHero
+        index="Study / 01"
+        eyebrow="Professional training"
+        title={
+          <>
+            Professional <em className="italic text-brass-500">programmes.</em>
+          </>
+        }
+        lead="Accredited short courses for professionals and institutions, delivered online or in person."
+        meta={[
+          { label: 'Catalogue', value: `${total} published programme${total === 1 ? '' : 's'}` },
+          { label: 'Delivery', value: 'Online · In person · Hybrid' },
+        ]}
+      >
+        <CatalogSearch
+          value={search}
+          onChange={setSearch}
+          onSubmit={() => apply({ q: search })}
+          placeholder="Search the programme catalogue…"
+          label="Search courses"
+        />
+      </PageHero>
 
-      <section className="mx-auto max-w-7xl px-6 py-10">
-        <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
-          <aside className="h-fit rounded-xl border border-navy-100 bg-white p-4 shadow-card">
-            <p className="flex items-center gap-2 text-sm font-semibold text-navy-800"><Filter className="h-4 w-4" /> Refine</p>
-            <div className="mt-4 space-y-4">
-              <Field label="Category">
-                <Select value={params.get('category') ?? ''} onChange={(event) => apply({ category: event.target.value })}>
-                  <option value="">All categories</option>
-                  {(categories.data ?? []).map((category) => (
-                    <option key={category.id} value={category.id}>{category.name} ({category.course_count ?? 0})</option>
-                  ))}
-                </Select>
-              </Field>
-              <Field label="Level">
-                <Select value={params.get('level') ?? ''} onChange={(event) => apply({ level: event.target.value })}>
-                  <option value="">All levels</option>
-                  {['beginner', 'intermediate', 'advanced'].map((level) => <option key={level} value={level}>{titleCase(level)}</option>)}
-                </Select>
-              </Field>
-              <Field label="Delivery">
-                <Select value={params.get('mode') ?? ''} onChange={(event) => apply({ mode: event.target.value })}>
-                  <option value="">All modes</option>
-                  <option value="online">Online</option>
-                  <option value="physical">In person</option>
-                  <option value="hybrid">Hybrid</option>
-                </Select>
-              </Field>
-              <Field label="Maximum fee (RWF)">
-                <Input type="number" min={0} value={params.get('max_price') ?? ''} onChange={(event) => apply({ max_price: event.target.value })} placeholder="Any" />
-              </Field>
-              <button
-                type="button"
-                onClick={() => {
-                  setSearch('');
-                  setFilters({ q: '', category: '', level: '', mode: '', max_price: '' });
-                  setParams({});
+      <section className="border-b border-ink/10 bg-paper-light">
+        <div className="shell flex flex-col gap-5 py-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-wrap items-end gap-x-7 gap-y-4">
+            <FilterSelect label="Category" value={params.get('category') ?? ''} onChange={(value) => apply({ category: value })}>
+              <option value="">All categories</option>
+              {(categories.data ?? []).map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name} ({category.course_count ?? 0})
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect label="Level" value={params.get('level') ?? ''} onChange={(value) => apply({ level: value })}>
+              <option value="">All levels</option>
+              {['beginner', 'intermediate', 'advanced'].map((level) => (
+                <option key={level} value={level}>
+                  {titleCase(level)}
+                </option>
+              ))}
+            </FilterSelect>
+            <FilterSelect label="Delivery" value={params.get('mode') ?? ''} onChange={(value) => apply({ mode: value })}>
+              <option value="">All modes</option>
+              <option value="online">Online</option>
+              <option value="physical">In person</option>
+              <option value="hybrid">Hybrid</option>
+            </FilterSelect>
+            <label className="block">
+              <span className="eyebrow text-ink/35">Maximum fee (RWF)</span>
+              <input
+                type="number"
+                min={0}
+                value={params.get('max_price') ?? ''}
+                onChange={(event) => apply({ max_price: event.target.value })}
+                placeholder="Any"
+                className="mt-1 block w-28 border-b border-ink/20 bg-transparent py-1.5 text-sm text-ink placeholder:text-ink/30 focus:border-brass-500 focus:outline-none"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setFilters({ q: '', category: '', level: '', mode: '', max_price: '' });
+                setParams({});
+              }}
+              className="eyebrow pb-2 text-brass-600 transition hover:text-ink"
+            >
+              Clear filters
+            </button>
+          </div>
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink/40">
+            {data ? `${data.meta.total} programme${data.meta.total === 1 ? '' : 's'}` : 'Loading catalogue'}
+          </p>
+        </div>
+      </section>
+
+      <section className="bg-paper-light py-12 lg:py-16">
+        <div className="shell">
+          {loading ? (
+            <LoadingBlock />
+          ) : error ? (
+            <ErrorBlock message={error} onRetry={reload} />
+          ) : items.length === 0 ? (
+            <EmptyBlock title="No courses match these filters" description="Adjust the filters or search for a different topic." />
+          ) : (
+            <>
+              <div className="grid gap-x-8 gap-y-12 sm:grid-cols-2 xl:grid-cols-3">
+                {items.map((course, index) => (
+                  <Reveal key={course.id} delay={(index % 3) * 70} className="h-full">
+                    <CourseCard course={course} />
+                  </Reveal>
+                ))}
+              </div>
+              <PaginationBar
+                page={data?.meta.page ?? 1}
+                pages={data?.meta.pages ?? 1}
+                onChange={(next) => {
+                  setParams({ ...filters, page: String(next) });
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="text-xs font-medium text-royal-700 hover:underline"
-              >
-                Clear all filters
-              </button>
-            </div>
-          </aside>
-
-          <div>
-            {loading ? (
-              <LoadingBlock />
-            ) : error ? (
-              <ErrorBlock message={error} onRetry={reload} />
-            ) : (data?.items.length ?? 0) === 0 ? (
-              <EmptyBlock title="No courses match these filters" description="Adjust the filters or search for a different topic." />
-            ) : (
-              <>
-                <div className="mb-4 flex items-center justify-between text-sm text-navy-500">
-                  <span>{data?.meta.total} course(s)</span>
-                  <span>Page {data?.meta.page} of {data?.meta.pages}</span>
-                </div>
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {data?.items.map((course) => <CourseCard key={course.id} course={course} />)}
-                </div>
-                <Pagination
-                  page={data?.meta.page ?? 1}
-                  pages={data?.meta.pages ?? 1}
-                  onChange={(next) => {
-                    setParams({ ...filters, page: String(next) });
-                    window.scrollTo({ top: 0, behavior: ' smooth' as ScrollBehavior });
-                  }}
-                />
-              </>
-            )}
-          </div>
+              />
+            </>
+          )}
         </div>
       </section>
     </div>
@@ -151,10 +294,20 @@ export function CourseDetailPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const courseKey = String(id ?? '');
-  const { data: course, loading, error } = useApi<Course>(/^[a-z0-9][a-z0-9-]*$/i.test(courseKey) ? `/courses/${courseKey}` : null);
+  const { data: course, loading, error } = useApi<Course>(
+    /^[a-z0-9][a-z0-9-]*$/i.test(courseKey) ? `/courses/${courseKey}` : null,
+  );
 
   if (loading) return <LoadingBlock className="min-h-[50vh]" />;
-  if (error || !course) return <div className="mx-auto max-w-3xl px-6 py-16"><ErrorBlock message={error ?? 'Course not found.'} /></div>;
+  if (error || !course) {
+    return (
+      <div className="mx-auto max-w-3xl px-6 py-16">
+        <ErrorBlock message={error ?? 'Course not found.'} />
+      </div>
+    );
+  }
+
+  const curriculum = course.curriculum ?? [];
 
   const enroll = () => {
     if (!user) {
@@ -166,96 +319,170 @@ export function CourseDetailPage() {
 
   return (
     <div>
-      <section className="border-b border-navy-100 bg-navy-950 py-10 text-white">
-        <div className="mx-auto grid max-w-7xl gap-8 px-6 lg:grid-cols-[1.4fr_0.6fr]">
-          <div>
-            <Link to="/courses" className="inline-flex items-center gap-1 text-xs text-white/60 hover:text-white">
-              <ArrowLeft className="h-3.5 w-3.5" /> All courses
-            </Link>
-            <p className="mt-4 text-xs font-semibold uppercase tracking-[0.16em] text-gold-400">{course.category?.name}</p>
-            <h1 className="mt-2 font-serif text-3xl font-semibold leading-tight sm:text-4xl">{course.title}</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-relaxed text-white/65">{course.summary}</p>
-            <div className="mt-5 flex flex-wrap gap-3 text-xs text-white/70">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1"><Clock className="h-3.5 w-3.5" /> {course.duration ?? 'Flexible'}</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 capitalize"><Users className="h-3.5 w-3.5" /> {course.level ?? 'Professional'}</span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 px-3 py-1 capitalize"><MapPin className="h-3.5 w-3.5" /> {course.delivery_mode}</span>
+      <section className="relative overflow-hidden bg-ink text-paper">
+        <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-60" aria-hidden="true" />
+        <div className="shell relative py-10 lg:py-14">
+          <Link to="/courses" className="eyebrow inline-flex items-center gap-2 text-paper/50 transition hover:text-paper">
+            <ArrowLeft className="h-3.5 w-3.5" /> All programmes
+          </Link>
+
+          <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-8">
+              <p className="eyebrow text-brass-300">{course.category?.name ?? 'Professional training'}</p>
+              <h1 className="mt-4 display-1 max-w-3xl text-paper">{course.title}</h1>
+              <p className="mt-5 max-w-2xl lead text-paper/65">{course.summary}</p>
+            </div>
+
+            <div className="lg:col-span-4">
+              <div className="bg-paper p-6 text-ink shadow-lift">
+                <p className="eyebrow text-ink/40">Course fee</p>
+                <p className="mt-2 font-display text-3xl text-ink">{currency(course.price, course.currency)}</p>
+                <p className="mt-1 text-xs text-ink/45">
+                  {course.enrollment_count ?? 0} enrolled · {curriculum.length} chapter{curriculum.length === 1 ? '' : 's'}
+                </p>
+                <Button className="mt-5 w-full" onClick={enroll}>
+                  {user ? 'Enrol in this course' : 'Sign in to enrol'} <ArrowRight className="h-4 w-4" />
+                </Button>
+                <p className="mt-3 text-center text-[10px] leading-relaxed text-ink/40">
+                  Mobile Money or bank transfer · confirmed by institute staff
+                </p>
+                <ul className="mt-5 space-y-2.5 border-t border-ink/10 pt-4 text-xs text-ink/60">
+                  {[
+                    'Lifetime access to course materials',
+                    'Assessments scored on the server',
+                    'Certificate on successful completion',
+                  ].map((item) => (
+                    <li key={item} className="flex items-start gap-2">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brass-600" strokeWidth={1.5} /> {item}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
-          <Card className="h-fit border-white/10 bg-white p-5">
-            <p className="text-xs uppercase tracking-wide text-navy-400">Course fee</p>
-            <p className="mt-1 font-serif text-3xl font-semibold text-navy-950">{currency(course.price, course.currency)}</p>
-            <p className="mt-1 text-xs text-navy-500">{course.enrollment_count ?? 0} enrolled · {course.curriculum?.length ?? 0} chapters</p>
-            <Button className="mt-4 w-full" onClick={enroll}>
-              {user ? 'Enrol in this course' : 'Sign in to enrol'} <ArrowRight className="h-4 w-4" />
-            </Button>
-            <p className="mt-3 text-center text-[11px] text-navy-400">Mobile Money or bank transfer · confirmed by institute staff</p>
-            <ul className="mt-4 space-y-2 border-t border-navy-100 pt-4 text-xs text-navy-600">
-              {['Lifetime access to course materials', 'Assessments with backend scoring', 'Certificate on successful completion'].map((item) => (
-                <li key={item} className="flex items-center gap-2"><CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> {item}</li>
-              ))}
-            </ul>
-          </Card>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[1.4fr_0.6fr]">
-        <div className="space-y-8">
-          <div>
-            <h2 className="font-serif text-2xl font-semibold text-navy-950">Programme overview</h2>
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-navy-600">{course.description}</p>
-          </div>
-          {course.learning_objectives.length > 0 ? (
-            <div>
-              <h2 className="font-serif text-xl font-semibold text-navy-950">What you will be able to do</h2>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {course.learning_objectives.map((objective) => (
-                  <li key={objective} className="flex gap-2 text-sm text-navy-600"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-royal-600" /> {objective}</li>
-                ))}
-              </ul>
+      <section className="border-b border-ink/10 bg-paper">
+        <div className="shell grid grid-cols-2 gap-4 py-5 sm:grid-cols-4">
+          {[
+            { icon: <Clock className="h-3.5 w-3.5" />, label: 'Duration', value: course.duration ?? 'Flexible' },
+            { icon: <Users className="h-3.5 w-3.5" />, label: 'Level', value: titleCase(course.level ?? 'Professional') },
+            { icon: <MapPin className="h-3.5 w-3.5" />, label: 'Delivery', value: titleCase(course.delivery_mode) },
+            { icon: <CheckCircle2 className="h-3.5 w-3.5" />, label: 'Curriculum', value: `${curriculum.length} chapters` },
+          ].map((item) => (
+            <div key={item.label} className="flex items-start gap-2.5">
+              <span className="mt-0.5 text-brass-600">{item.icon}</span>
+              <div>
+                <p className="eyebrow text-ink/35">{item.label}</p>
+                <p className="mt-0.5 text-sm text-ink/80">{item.value}</p>
+              </div>
             </div>
-          ) : null}
-          <div>
-            <h2 className="font-serif text-xl font-semibold text-navy-950">Course outline</h2>
-            <div className="mt-3 space-y-2">
-              {(course.curriculum ?? []).length === 0 ? (
-                <p className="text-sm text-navy-500">The detailed outline is being finalised. Contact the institute for the current syllabus.</p>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-paper-light py-14 lg:py-20">
+        <div className="shell grid gap-12 lg:grid-cols-12">
+          <div className="space-y-12 lg:col-span-8">
+            <div>
+              <Eyebrow className="text-brass-600">01 / Programme overview</Eyebrow>
+              <h2 className="mt-3 display-2 max-w-2xl text-ink">What the programme covers</h2>
+              <p className="mt-5 max-w-prose whitespace-pre-line text-[15px] leading-[1.85] text-ink/65">{course.description}</p>
+            </div>
+
+            {course.learning_objectives.length > 0 ? (
+              <div className="border-t border-ink/15 pt-8">
+                <Eyebrow className="text-brass-600">02 / Learning outcomes</Eyebrow>
+                <h2 className="mt-3 display-3 text-ink">What you will be able to do</h2>
+                <ul className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                  {course.learning_objectives.map((objective, index) => (
+                    <li key={objective} className="flex gap-3 text-sm leading-relaxed text-ink/65">
+                      <span className="mt-0.5 font-mono text-[10px] text-brass-600">{String(index + 1).padStart(2, '0')}</span>
+                      {objective}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            <div className="border-t border-ink/15 pt-8">
+              <Eyebrow className="text-brass-600">03 / Curriculum</Eyebrow>
+              <h2 className="mt-3 display-3 text-ink">Course outline</h2>
+
+              {curriculum.length === 0 ? (
+                <p className="mt-5 text-sm leading-relaxed text-ink/55">
+                  The detailed outline is being finalised. Contact the institute for the current syllabus.
+                </p>
               ) : (
-                course.curriculum?.map((chapter) => (
-                  <details key={chapter.id} className="rounded-lg border border-navy-100 bg-white p-4" open>
-                    <summary className="cursor-pointer text-sm font-medium text-navy-800">
-                      {chapter.number ? `Chapter ${chapter.number}: ` : ''}{chapter.title}
-                      <span className="ml-2 text-xs font-normal text-navy-400">({chapter.lessons.length} lessons)</span>
-                    </summary>
-                    {chapter.summary ? <p className="mt-2 text-sm text-navy-500">{chapter.summary}</p> : null}
-                    <ul className="mt-2 space-y-1 text-sm text-navy-600">
-                      {chapter.lessons.map((lesson) => <li key={lesson.id} className="flex items-center gap-2"><span className="h-1 w-1 rounded-full bg-navy-300" /> {lesson.title}</li>)}
-                      {chapter.subheaders.map((sub) => <li key={`s-${sub.id}`} className="flex items-center gap-2 text-navy-500"><span className="h-1 w-1 rounded-full bg-gold-400" /> {sub.title}</li>)}
-                    </ul>
-                  </details>
-                ))
+                <div className="mt-5 border-t border-ink/15">
+                  {curriculum.map((chapter, index) => (
+                    <details key={chapter.id} open={index === 0} className="group border-b border-ink/15">
+                      <summary className="flex cursor-pointer list-none items-baseline gap-3 py-5 [&::-webkit-details-marker]:hidden sm:gap-4">
+                        <span className="font-mono text-[10px] text-brass-600">
+                          {String(chapter.number ?? index + 1).padStart(2, '0')}
+                        </span>
+                        <span className="flex-1 font-display text-lg leading-tight text-ink sm:text-xl">{chapter.title}</span>
+                        <span className="hidden shrink-0 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/35 sm:block">
+                          {chapter.lessons.length} lessons
+                        </span>
+                        <ChevronDown className="h-4 w-4 shrink-0 text-ink/40 transition-transform duration-300 group-open:rotate-180" />
+                      </summary>
+                      <div className="pb-5 pl-7 sm:pl-9">
+                        {chapter.summary ? <p className="mb-3 text-sm leading-relaxed text-ink/55">{chapter.summary}</p> : null}
+                        <ul className="space-y-2 text-sm text-ink/65">
+                          {chapter.lessons.map((lesson) => (
+                            <li key={lesson.id} className="flex items-start gap-2.5">
+                              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-brass-500" />
+                              {lesson.title}
+                            </li>
+                          ))}
+                          {chapter.subheaders.map((sub) => (
+                            <li key={`sub-${sub.id}`} className="flex items-start gap-2.5 text-ink/45">
+                              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-ink/30" />
+                              {sub.title}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </details>
+                  ))}
+                </div>
               )}
             </div>
           </div>
+
+          <aside className="lg:col-span-4">
+            <div className="space-y-5 lg:sticky lg:top-28">
+              {course.prerequisites ? (
+                <div className="border-t border-ink/15 pt-4">
+                  <Eyebrow className="text-ink/35">Prerequisites</Eyebrow>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink/65">{course.prerequisites}</p>
+                </div>
+              ) : null}
+
+              {course.target_audience ? (
+                <div className="border-t border-ink/15 pt-4">
+                  <Eyebrow className="text-ink/35">Who this is for</Eyebrow>
+                  <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink/65">{course.target_audience}</p>
+                </div>
+              ) : null}
+
+              <div className="border border-ink/10 bg-paper p-6">
+                <ShieldCheck className="h-5 w-5 text-brass-600" strokeWidth={1.5} />
+                <p className="mt-3 font-display text-lg text-ink">Institutional enrolment</p>
+                <p className="mt-2 text-sm leading-relaxed text-ink/55">
+                  Enrolment is activated after the institute confirms your payment. You will receive a notification in
+                  your portal.
+                </p>
+              </div>
+
+              <div className="border-t border-ink/15 pt-4">
+                <ArrowLink to="/contact">Speak to the institute</ArrowLink>
+              </div>
+            </div>
+          </aside>
         </div>
-        <aside className="space-y-4">
-          {course.prerequisites ? (
-            <Card className="p-5">
-              <h3 className="font-serif text-lg font-semibold">Prerequisites</h3>
-              <p className="mt-2 whitespace-pre-line text-sm text-navy-600">{course.prerequisites}</p>
-            </Card>
-          ) : null}
-          {course.target_audience ? (
-            <Card className="p-5">
-              <h3 className="font-serif text-lg font-semibold">Who this is for</h3>
-              <p className="mt-2 whitespace-pre-line text-sm text-navy-600">{course.target_audience}</p>
-            </Card>
-          ) : null}
-          <Card className="bg-royal-50 p-5">
-            <ShieldCheck className="h-5 w-5 text-royal-700" />
-            <p className="mt-2 font-medium text-navy-900">Institutional enrolment</p>
-            <p className="mt-1 text-sm text-navy-600">Enrolment is activated after the institute confirms your payment. You will receive a notification in your portal.</p>
-          </Card>
-        </aside>
       </section>
     </div>
   );
@@ -272,33 +499,38 @@ export function ServicesPage() {
 
   return (
     <div>
-      <CatalogHeader eyebrow="Advisory" title="Research and advisory services" description="Institutional research, evaluation, strategy and capacity support delivered by senior practitioners.">
-        <form
-          className="flex gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setParams({ ...(category ? { category } : {}), ...(search ? { q: search } : {}) });
-          }}
-        >
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
-            <input
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search advisory services…"
-              className="w-full rounded-lg border border-white/20 bg-white/10 px-9 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-gold-400 focus:outline-none"
-            />
-          </div>
-          <Button type="submit" variant="gold">Search</Button>
-        </form>
-      </CatalogHeader>
+      <PageHero
+        index="Advisory / 01"
+        eyebrow="Advisory"
+        title={
+          <>
+            Research and advisory <em className="italic text-brass-500">services.</em>
+          </>
+        }
+        lead="Institutional research, evaluation, strategy and capacity support delivered by senior practitioners."
+        meta={[
+          { label: 'Portfolio', value: `${services?.length ?? 0} published services` },
+          { label: 'Practice', value: 'Research · Evaluation · Strategy' },
+        ]}
+      >
+        <CatalogSearch
+          value={search}
+          onChange={setSearch}
+          onSubmit={() => setParams({ ...(category ? { category } : {}), ...(search ? { q: search } : {}) })}
+          placeholder="Search advisory services…"
+          label="Search advisory services"
+        />
+      </PageHero>
 
-      <section className="mx-auto max-w-7xl px-6 py-10">
-        <div className="flex flex-wrap gap-2">
+      <section className="border-b border-ink/10 bg-paper-light">
+        <div className="shell flex flex-wrap items-center gap-x-7 gap-y-3 py-4">
           <button
             type="button"
             onClick={() => setParams(q ? { q } : {})}
-            className={cn('rounded-full border px-3 py-1.5 text-sm', !category ? 'border-royal-600 bg-royal-600 text-white' : 'border-navy-200 bg-white text-navy-600 hover:border-royal-300')}
+            className={cn(
+              'eyebrow border-b-2 pb-1 transition',
+              !category ? 'border-brass-500 text-ink' : 'border-transparent text-ink/40 hover:text-ink',
+            )}
           >
             All services
           </button>
@@ -307,14 +539,19 @@ export function ServicesPage() {
               key={item.id}
               type="button"
               onClick={() => setParams({ ...(q ? { q } : {}), category: String(item.id) })}
-              className={cn('rounded-full border px-3 py-1.5 text-sm', category === String(item.id) ? 'border-royal-600 bg-royal-600 text-white' : 'border-navy-200 bg-white text-navy-600 hover:border-royal-300')}
+              className={cn(
+                'eyebrow border-b-2 pb-1 transition',
+                category === String(item.id) ? 'border-brass-500 text-ink' : 'border-transparent text-ink/40 hover:text-ink',
+              )}
             >
-              {item.name} <span className="text-xs opacity-70">({item.service_count})</span>
+              {item.name} <span className="text-ink/25">({item.service_count})</span>
             </button>
           ))}
         </div>
+      </section>
 
-        <div className="mt-8">
+      <section className="bg-paper-light py-12 lg:py-16">
+        <div className="shell">
           {loading ? (
             <LoadingBlock />
           ) : error ? (
@@ -322,8 +559,12 @@ export function ServicesPage() {
           ) : (services ?? []).length === 0 ? (
             <EmptyBlock title="No services match this search" description="Try a broader term or select a different focus area." />
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {services?.map((service) => <ServiceCard key={service.id} service={service} />)}
+            <div className="border-t border-ink/15">
+              {services?.map((service, index) => (
+                <Reveal key={service.id} delay={Math.min(index, 5) * 50}>
+                  <ServiceRow service={service} index={index} />
+                </Reveal>
+              ))}
             </div>
           )}
         </div>
@@ -340,19 +581,42 @@ export function ServiceCategoryPage() {
 
   return (
     <div>
-      <CatalogHeader
+      <PageHero
+        tone="ink"
+        index="Advisory / Focus area"
         eyebrow="Focus area"
         title={category?.name ?? 'Advisory services'}
-        description={category?.description ?? 'Services in this institutional focus area.'}
-      >
-        <Link to="/services" className="text-sm font-medium text-white/80 hover:text-white">All advisory services →</Link>
-      </CatalogHeader>
-      <section className="mx-auto max-w-7xl px-6 py-10">
-        {loading ? <LoadingBlock /> : error ? <ErrorBlock message={error} /> : (data ?? []).length === 0 ? (
-          <EmptyBlock title="No published services in this area" description="Contact the institute to discuss a custom mandate." action={<Link to="/request-service"><Button>Request a service</Button></Link>} />
-        ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{data?.map((service) => <ServiceCard key={service.id} service={service} />)}</div>
-        )}
+        lead={category?.description ?? 'Services in this institutional focus area.'}
+        meta={[{ label: 'Services', value: `${data?.length ?? 0} published` }]}
+        aside={<ArrowLink to="/services" tone="paper">All advisory services</ArrowLink>}
+      />
+
+      <section className="bg-paper-light py-12 lg:py-16">
+        <div className="shell">
+          {loading ? (
+            <LoadingBlock />
+          ) : error ? (
+            <ErrorBlock message={error} />
+          ) : (data ?? []).length === 0 ? (
+            <EmptyBlock
+              title="No published services in this area"
+              description="Contact the institute to discuss a custom mandate."
+              action={
+                <Link to="/request-service">
+                  <Button>Request a service</Button>
+                </Link>
+              }
+            />
+          ) : (
+            <div className="grid gap-x-10 gap-y-2 md:grid-cols-2">
+              {data?.map((service, index) => (
+                <Reveal key={service.id} delay={(index % 2) * 70} className="h-full">
+                  <ServiceCard service={service} />
+                </Reveal>
+              ))}
+            </div>
+          )}
+        </div>
       </section>
     </div>
   );
@@ -363,66 +627,133 @@ export function ServiceDetailPage() {
   const { data: service, loading, error } = useApi<Service>(`/services/${id}`);
 
   if (loading) return <LoadingBlock className="min-h-[50vh]" />;
-  if (error || !service) return <div className="mx-auto max-w-3xl px-6 py-16"><ErrorBlock message={error ?? 'Service not found.'} /></div>;
+  if (error || !service) {
+    return (
+      <div className="mx-auto max-w-3xl px-6 py-16">
+        <ErrorBlock message={error ?? 'Service not found.'} />
+      </div>
+    );
+  }
 
   return (
     <div>
-      <CatalogHeader eyebrow={service.category?.name ?? 'Advisory'} title={service.title} description={service.summary}>
-        <Link to={`/request-service?service=${service.id}`}>
-          <Button variant="gold">Request this service <ArrowRight className="h-4 w-4" /></Button>
-        </Link>
-      </CatalogHeader>
-      <section className="mx-auto grid max-w-6xl gap-10 px-6 py-12 lg:grid-cols-[1.4fr_0.6fr]">
-        <div className="space-y-7">
-          <div>
-            <h2 className="font-serif text-2xl font-semibold">Service scope</h2>
-            <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-navy-600">{service.description ?? service.summary}</p>
+      <section className="relative overflow-hidden bg-ink text-paper">
+        <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-60" aria-hidden="true" />
+        <div className="shell relative py-10 lg:py-14">
+          <nav className="eyebrow flex items-center gap-2 text-paper/40" aria-label="Breadcrumb">
+            <Link to="/services" className="transition hover:text-paper">
+              Advisory services
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="text-paper/60">{service.category?.name ?? 'Service'}</span>
+          </nav>
+
+          <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-8">
+              <p className="eyebrow text-brass-300">{service.category?.name ?? 'Advisory'}</p>
+              <h1 className="mt-4 display-1 max-w-3xl text-paper">{service.title}</h1>
+              <p className="mt-5 max-w-2xl lead text-paper/65">{service.summary}</p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link
+                  to={`/request-service?service=${service.id}`}
+                  className="group inline-flex items-center gap-3 bg-brass-400 px-6 py-3.5 text-sm font-medium text-ink transition hover:bg-brass-300"
+                >
+                  Request this service
+                  <ArrowRight className="h-4 w-4 transition-transform duration-500 group-hover:translate-x-1" />
+                </Link>
+                <Link
+                  to="/contact"
+                  className="inline-flex items-center gap-3 border border-paper/25 px-6 py-3.5 text-sm text-paper transition hover:border-paper/60"
+                >
+                  Discuss a mandate <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </div>
+            </div>
+
+            <div className="lg:col-span-4">
+              <div className="border border-paper/20 p-6">
+                <p className="eyebrow text-paper/40">Indicative fee</p>
+                <p className="mt-2 font-display text-3xl text-paper">{servicePrice(service)}</p>
+                <p className="mt-2 text-xs leading-relaxed text-paper/45">
+                  {service.pricing_notes ?? 'Final scope and fee are confirmed after review of your brief.'}
+                </p>
+                <dl className="mt-5 space-y-3 border-t border-paper/15 pt-4 text-sm">
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-paper/40">Duration</dt>
+                    <dd className="text-right text-paper/80">{service.duration ?? 'To be agreed'}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-paper/40">Delivery</dt>
+                    <dd className="text-right capitalize text-paper/80">{service.delivery_method ?? 'Hybrid'}</dd>
+                  </div>
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-paper/40">Unit</dt>
+                    <dd className="text-right capitalize text-paper/80">{service.pricing_unit ?? 'Project'}</dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
           </div>
-          {service.features.length > 0 ? (
-            <div>
-              <h2 className="font-serif text-xl font-semibold">What the engagement includes</h2>
-              <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-                {service.features.map((feature) => (
-                  <li key={feature} className="flex gap-2 text-sm text-navy-600"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-royal-600" /> {feature}</li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-          {service.requirements ? (
-            <div>
-              <h2 className="font-serif text-xl font-semibold">Client requirements</h2>
-              <p className="mt-2 whitespace-pre-line text-sm text-navy-600">{service.requirements}</p>
-            </div>
-          ) : null}
         </div>
-        <aside className="space-y-4">
-          <Card className="p-5">
-            <p className="text-xs uppercase tracking-wide text-navy-400">Indicative fee</p>
-            <p className="mt-1 font-serif text-2xl font-semibold text-navy-950">
-              {service.base_price !== null
-                ? currency(service.base_price, service.currency)
-                : service.price_min !== null
-                  ? `${currency(service.price_min, service.currency)} – ${currency(service.price_max ?? service.price_min, service.currency)}`
-                  : 'Fee on assessment'}
-            </p>
-            <p className="mt-1 text-xs text-navy-500">{service.pricing_notes ?? 'Final scope and fee are confirmed after review of your brief.'}</p>
-            <dl className="mt-4 space-y-2 border-t border-navy-100 pt-4 text-sm">
-              <div className="flex justify-between gap-3"><dt className="text-navy-400">Duration</dt><dd className="text-navy-700">{service.duration ?? 'To be agreed'}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-navy-400">Delivery</dt><dd className="capitalize text-navy-700">{service.delivery_method ?? 'Hybrid'}</dd></div>
-              <div className="flex justify-between gap-3"><dt className="text-navy-400">Unit</dt><dd className="capitalize text-navy-700">{service.pricing_unit ?? 'Project'}</dd></div>
-            </dl>
-            <Link to={`/request-service?service=${service.id}`}><Button className="mt-4 w-full">Submit a project brief</Button></Link>
-          </Card>
-          <Card className="bg-gold-50 p-5 text-sm text-navy-700">
-            <p className="font-medium">How engagements begin</p>
-            <ol className="mt-2 list-decimal space-y-1 pl-4 text-navy-600">
-              <li>Submit your project brief.</li>
-              <li>The advisory office reviews scope and feasibility.</li>
-              <li>You receive a proposal and fee confirmation.</li>
-              <li>Work begins after engagement confirmation.</li>
-            </ol>
-          </Card>
-        </aside>
+      </section>
+
+      <section className="bg-paper-light py-14 lg:py-20">
+        <div className="shell grid gap-12 lg:grid-cols-12">
+          <div className="space-y-12 lg:col-span-8">
+            <div>
+              <Eyebrow className="text-brass-600">01 / Scope</Eyebrow>
+              <h2 className="mt-3 display-2 max-w-2xl text-ink">Service scope</h2>
+              <p className="mt-5 max-w-prose whitespace-pre-line text-[15px] leading-[1.85] text-ink/65">
+                {service.description ?? service.summary}
+              </p>
+            </div>
+
+            {service.features.length > 0 ? (
+              <div className="border-t border-ink/15 pt-8">
+                <Eyebrow className="text-brass-600">02 / Engagement</Eyebrow>
+                <h2 className="mt-3 display-3 text-ink">What the engagement includes</h2>
+                <ul className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+                  {service.features.map((feature, index) => (
+                    <li key={feature} className="flex gap-3 text-sm leading-relaxed text-ink/65">
+                      <span className="mt-0.5 font-mono text-[10px] text-brass-600">{String(index + 1).padStart(2, '0')}</span>
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
+            {service.requirements ? (
+              <div className="border-t border-ink/15 pt-8">
+                <Eyebrow className="text-brass-600">03 / Client requirements</Eyebrow>
+                <h2 className="mt-3 display-3 text-ink">What we need from you</h2>
+                <p className="mt-4 max-w-prose whitespace-pre-line text-sm leading-relaxed text-ink/60">{service.requirements}</p>
+              </div>
+            ) : null}
+          </div>
+
+          <aside className="lg:col-span-4">
+            <div className="border border-ink/10 bg-paper p-6 lg:sticky lg:top-28">
+              <Eyebrow className="text-brass-600">How engagements begin</Eyebrow>
+              <ol className="mt-5 space-y-5">
+                {[
+                  'Submit your project brief through the advisory office.',
+                  'The office reviews scope, feasibility and requirements.',
+                  'You receive a proposal and fee confirmation.',
+                  'Work begins after engagement confirmation.',
+                ].map((step, index) => (
+                  <li key={step} className="flex gap-3">
+                    <span className="font-mono text-[10px] text-brass-600">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="text-sm leading-relaxed text-ink/60">{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <Link to={`/request-service?service=${service.id}`} className="mt-6 block">
+                <Button className="w-full">Submit a project brief</Button>
+              </Link>
+            </div>
+          </aside>
+        </div>
       </section>
     </div>
   );
@@ -439,66 +770,124 @@ export function ProductsPage() {
 
   return (
     <div>
-      <CatalogHeader eyebrow="Institutional store" title="Books, tools and learning materials" description="Curated publications and professional supplies for students, researchers and institutions.">
-        <form
-          className="flex gap-2"
-          onSubmit={(event) => {
-            event.preventDefault();
-            setParams({ ...(category ? { category } : {}), ...(search ? { q: search } : {}) });
-          }}
-        >
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search products…" className="w-full rounded-lg border border-white/20 bg-white/10 px-9 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-gold-400 focus:outline-none" />
-          </div>
-          <Button type="submit" variant="gold">Search</Button>
-        </form>
-      </CatalogHeader>
+      <PageHero
+        index="Store / 01"
+        eyebrow="Institutional store"
+        title={
+          <>
+            Books, tools and <em className="italic text-brass-500">learning materials.</em>
+          </>
+        }
+        lead="Curated publications and professional supplies for students, researchers and institutions."
+        meta={[{ label: 'Catalogue', value: `${data?.items.length ?? 0} products on this view` }]}
+      >
+        <CatalogSearch
+          value={search}
+          onChange={setSearch}
+          onSubmit={() => setParams({ ...(category ? { category } : {}), ...(search ? { q: search } : {}) })}
+          placeholder="Search the institutional store…"
+          label="Search products"
+        />
+      </PageHero>
 
-      <section className="mx-auto max-w-7xl px-6 py-10">
-        <div className="grid gap-8 lg:grid-cols-[1fr_320px]">
+      <section className="bg-paper-light py-10 lg:py-14">
+        <div className="shell grid gap-10 lg:grid-cols-[1fr_20rem] xl:grid-cols-[1fr_22rem]">
           <div>
-            <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setParams(q ? { q } : {})} className={cn('rounded-full border px-3 py-1.5 text-sm', !category ? 'border-royal-600 bg-royal-600 text-white' : 'border-navy-200 bg-white text-navy-600')}>All products</button>
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-ink/10 pb-4">
+              <button
+                type="button"
+                onClick={() => setParams(q ? { q } : {})}
+                className={cn(
+                  'eyebrow border-b-2 pb-1 transition',
+                  !category ? 'border-brass-500 text-ink' : 'border-transparent text-ink/40 hover:text-ink',
+                )}
+              >
+                All products
+              </button>
               {(data?.categories ?? []).map((item) => (
-                <button key={item} type="button" onClick={() => setParams({ ...(q ? { q } : {}), category: item })} className={cn('rounded-full border px-3 py-1.5 text-sm', category === item ? 'border-royal-600 bg-royal-600 text-white' : 'border-navy-200 bg-white text-navy-600')}>
+                <button
+                  key={item}
+                  type="button"
+                  onClick={() => setParams({ ...(q ? { q } : {}), category: item })}
+                  className={cn(
+                    'eyebrow border-b-2 pb-1 transition',
+                    category === item ? 'border-brass-500 text-ink' : 'border-transparent text-ink/40 hover:text-ink',
+                  )}
+                >
                   {item}
                 </button>
               ))}
             </div>
-            <div className="mt-6">
-              {loading ? <LoadingBlock /> : error ? <ErrorBlock message={error} onRetry={reload} /> : (data?.items.length ?? 0) === 0 ? (
+
+            <div className="mt-8">
+              {loading ? (
+                <LoadingBlock />
+              ) : error ? (
+                <ErrorBlock message={error} onRetry={reload} />
+              ) : (data?.items.length ?? 0) === 0 ? (
                 <EmptyBlock title="No products found" description="Try a different search or category." />
               ) : (
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{data?.items.map((product) => <ProductCard key={product.id} product={product} />)}</div>
+                <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 xl:grid-cols-3">
+                  {data?.items.map((product, index) => (
+                    <Reveal key={product.id} delay={(index % 3) * 70} className="h-full">
+                      <ProductCard product={product} />
+                    </Reveal>
+                  ))}
+                </div>
               )}
             </div>
           </div>
 
-          <aside className="h-fit rounded-xl border border-navy-100 bg-white p-4 shadow-card lg:sticky lg:top-24">
-            <p className="flex items-center gap-2 font-serif text-lg font-semibold text-navy-950"><ShoppingBag className="h-4 w-4" /> Your cart <span className="text-sm font-normal text-navy-400">({count})</span></p>
+          <aside className="h-fit border border-ink/10 bg-paper p-5 lg:sticky lg:top-28">
+            <div className="flex items-center justify-between border-b border-ink/10 pb-3">
+              <p className="flex items-center gap-2 font-display text-lg text-ink">
+                <ShoppingBag className="h-4 w-4" strokeWidth={1.5} /> Your cart
+              </p>
+              <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-ink/40">{count} items</span>
+            </div>
+
             {lines.length === 0 ? (
-              <p className="mt-3 text-sm text-navy-500">Your cart is empty. Add a product to continue.</p>
+              <p className="mt-4 text-sm leading-relaxed text-ink/50">Your cart is empty. Add a product to continue.</p>
             ) : (
               <>
-                <ul className="mt-3 divide-y divide-navy-50">
+                <ul className="divide-y divide-ink/10">
                   {lines.map((line) => (
-                    <li key={line.product.id} className="py-2.5">
+                    <li key={line.product.id} className="py-3">
                       <div className="flex items-start justify-between gap-2">
-                        <p className="text-sm font-medium text-navy-800">{line.product.name}</p>
-                        <button type="button" onClick={() => remove(line.product.id)} className="text-navy-400 hover:text-red-600" aria-label="Remove item"><Trash2 className="h-3.5 w-3.5" /></button>
+                        <p className="text-sm font-medium text-ink">{line.product.name}</p>
+                        <button
+                          type="button"
+                          onClick={() => remove(line.product.id)}
+                          className="text-ink/35 transition hover:text-red-600"
+                          aria-label={`Remove ${line.product.name} from cart`}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        <input type="number" min={1} max={line.product.stock_quantity} value={line.quantity} onChange={(event) => setQuantity(line.product.id, Number(event.target.value))} className="w-16 rounded border border-navy-200 px-2 py-1 text-sm" aria-label={`Quantity for ${line.product.name}`} />
-                        <span className="text-sm font-medium text-navy-700">{currency(line.product.price * line.quantity, line.product.currency)}</span>
+                      <div className="mt-2 flex items-center justify-between gap-2">
+                        <input
+                          type="number"
+                          min={1}
+                          max={line.product.stock_quantity}
+                          value={line.quantity}
+                          onChange={(event) => setQuantity(line.product.id, Number(event.target.value))}
+                          className="w-16 border border-ink/20 bg-transparent px-2 py-1 text-sm text-ink focus:border-brass-500 focus:outline-none"
+                          aria-label={`Quantity for ${line.product.name}`}
+                        />
+                        <span className="font-mono text-sm text-ink/75">
+                          {currency(line.product.price * line.quantity, line.product.currency)}
+                        </span>
                       </div>
                     </li>
                   ))}
                 </ul>
-                <div className="mt-3 flex items-center justify-between border-t border-navy-100 pt-3 text-sm font-semibold text-navy-900">
-                  <span>Total</span><span>{currency(total)}</span>
+                <div className="mt-3 flex items-center justify-between border-t border-ink/15 pt-3 text-sm">
+                  <span className="text-ink/50">Total</span>
+                  <span className="font-mono text-ink">{currency(total)}</span>
                 </div>
-                <Link to="/checkout/products"><Button className="mt-3 w-full">Proceed to checkout</Button></Link>
+                <Link to="/checkout/products" className="mt-4 block">
+                  <Button className="w-full">Proceed to checkout</Button>
+                </Link>
               </>
             )}
           </aside>
@@ -510,39 +899,121 @@ export function ProductsPage() {
 
 export function PublicationsPage() {
   const [params, setParams] = useSearchParams();
-  const page = Number(params.get('page') ?? 1);
+  const page = Number(params.get('page') ?? 1) || 1;
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
   const [search, setSearch] = useState(q);
   const path = `/publications${queryString({ q, category, page, per_page: 9 })}`;
   const { data, loading, error, reload } = useApi<Paginated<Publication>>(path, [path]);
 
+  const items = data?.items ?? [];
+  const lead = items[0];
+  const rest = items.slice(1);
+
   return (
     <div>
-      <CatalogHeader eyebrow="Knowledge" title="Research, news and commentary" description="Institutional publications, research briefs, event records and analysis from GIRA faculty.">
-        <form className="flex gap-2" onSubmit={(event) => { event.preventDefault(); setParams({ ...(category ? { category } : {}), ...(search ? { q: search } : {}), page: '1' }); }}>
-          <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
-            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search publications…" className="w-full rounded-lg border border-white/20 bg-white/10 px-9 py-2.5 text-sm text-white placeholder:text-white/40 focus:border-gold-400 focus:outline-none" />
-          </div>
-          <Button type="submit" variant="gold">Search</Button>
-        </form>
-      </CatalogHeader>
+      <PageHero
+        index="Knowledge / 01"
+        eyebrow="Knowledge"
+        title={
+          <>
+            Research, news and <em className="italic text-brass-500">commentary.</em>
+          </>
+        }
+        lead="Institutional publications, research briefs, event records and analysis from GIRA faculty."
+        meta={[{ label: 'Published', value: `${data?.meta.total ?? 0} entries` }]}
+      >
+        <CatalogSearch
+          value={search}
+          onChange={setSearch}
+          onSubmit={() => setParams({ ...(category ? { category } : {}), ...(search ? { q: search } : {}), page: '1' })}
+          placeholder="Search publications…"
+          label="Search publications"
+        />
+      </PageHero>
 
-      <section className="mx-auto max-w-7xl px-6 py-10">
-        <div className="flex flex-wrap gap-2">
-          <button type="button" onClick={() => setParams(q ? { q } : {})} className={cn('rounded-full border px-3 py-1.5 text-sm capitalize', !category ? 'border-royal-600 bg-royal-600 text-white' : 'border-navy-200 bg-white text-navy-600')}>All</button>
+      <section className="border-b border-ink/10 bg-paper-light">
+        <div className="shell flex flex-wrap items-center gap-x-7 gap-y-3 py-4">
+          <button
+            type="button"
+            onClick={() => setParams(q ? { q } : {})}
+            className={cn(
+              'eyebrow border-b-2 pb-1 capitalize transition',
+              !category ? 'border-brass-500 text-ink' : 'border-transparent text-ink/40 hover:text-ink',
+            )}
+          >
+            All
+          </button>
           {['news', 'events', 'research', 'blog'].map((kind) => (
-            <button key={kind} type="button" onClick={() => setParams({ ...(q ? { q } : {}), category: kind })} className={cn('rounded-full border px-3 py-1.5 text-sm capitalize', category === kind ? 'border-royal-600 bg-royal-600 text-white' : 'border-navy-200 bg-white text-navy-600')}>{kind}</button>
+            <button
+              key={kind}
+              type="button"
+              onClick={() => setParams({ ...(q ? { q } : {}), category: kind })}
+              className={cn(
+                'eyebrow border-b-2 pb-1 capitalize transition',
+                category === kind ? 'border-brass-500 text-ink' : 'border-transparent text-ink/40 hover:text-ink',
+              )}
+            >
+              {kind}
+            </button>
           ))}
         </div>
-        <div className="mt-6">
-          {loading ? <LoadingBlock /> : error ? <ErrorBlock message={error} onRetry={reload} /> : (data?.items.length ?? 0) === 0 ? (
+      </section>
+
+      <section className="bg-paper-light py-12 lg:py-16">
+        <div className="shell">
+          {loading ? (
+            <LoadingBlock />
+          ) : error ? (
+            <ErrorBlock message={error} onRetry={reload} />
+          ) : items.length === 0 ? (
             <EmptyBlock title="No publications found" description="Try a different category or search term." />
           ) : (
             <>
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{data?.items.map((publication) => <PublicationCard key={publication.id} publication={publication} />)}</div>
-              <Pagination page={data?.meta.page ?? 1} pages={data?.meta.pages ?? 1} onChange={(next) => setParams({ ...(q ? { q } : {}), ...(category ? { category } : {}), page: String(next) })} />
+              {lead ? (
+                <article className="grid gap-8 border-b border-ink/15 pb-12 lg:grid-cols-12 lg:gap-12">
+                  <Reveal className="lg:col-span-7">
+                    <Link to={`/publications/${lead.id}`} className="img-mask block aspect-[16/10] bg-paper-dark">
+                      <AssetImage src={lead.image_url} alt={lead.title} className="h-full w-full" />
+                    </Link>
+                  </Reveal>
+                  <Reveal delay={100} className="flex flex-col justify-center lg:col-span-5">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-ink/40">
+                      <span className="text-brass-600">{titleCase(lead.kind)}</span> · {formatDate(lead.published_at)}
+                    </p>
+                    <h2 className="mt-4 display-2 text-ink">
+                      <Link to={`/publications/${lead.id}`} className="link-underline">
+                        {lead.title}
+                      </Link>
+                    </h2>
+                    <p className="mt-4 line-clamp-4 text-sm leading-relaxed text-ink/55">{lead.excerpt}</p>
+                    <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/35">
+                      {lead.author ?? 'GIRA Institute'} · {lead.views_count} views
+                    </p>
+                    <div className="mt-5">
+                      <ArrowLink to={`/publications/${lead.id}`}>Read publication</ArrowLink>
+                    </div>
+                  </Reveal>
+                </article>
+              ) : null}
+
+              {rest.length > 0 ? (
+                <div className="mt-12 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+                  {rest.map((publication, index) => (
+                    <Reveal key={publication.id} delay={(index % 3) * 70} className="h-full">
+                      <PublicationCard publication={publication} />
+                    </Reveal>
+                  ))}
+                </div>
+              ) : null}
+
+              <PaginationBar
+                page={data?.meta.page ?? 1}
+                pages={data?.meta.pages ?? 1}
+                onChange={(next) =>
+                  setParams({ ...(q ? { q } : {}), ...(category ? { category } : {}), page: String(next) })
+                }
+              />
             </>
           )}
         </div>
@@ -556,33 +1027,108 @@ export function PublicationDetailPage() {
   const { data: publication, loading, error } = useApi<Publication>(`/publications/${id}`);
 
   if (loading) return <LoadingBlock className="min-h-[50vh]" />;
-  if (error || !publication) return <div className="mx-auto max-w-3xl px-6 py-16"><ErrorBlock message={error ?? 'Publication not found.'} /></div>;
+  if (error || !publication) {
+    return (
+      <div className="mx-auto max-w-3xl px-6 py-16">
+        <ErrorBlock message={error ?? 'Publication not found.'} />
+      </div>
+    );
+  }
+
+  const paragraphs = (publication.content ?? '')
+    .split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter(Boolean);
 
   return (
     <article>
-      <div className="border-b border-navy-100 bg-white py-10">
-        <div className="mx-auto max-w-3xl px-6">
-          <Link to="/publications" className="inline-flex items-center gap-1 text-xs font-medium text-royal-700 hover:underline"><ArrowLeft className="h-3.5 w-3.5" /> All publications</Link>
-          <div className="mt-4 flex items-center gap-2 text-xs text-navy-400">
-            <Badge tone="info">{titleCase(publication.kind)}</Badge>
+      <header className="relative overflow-hidden border-b border-ink/10 bg-paper">
+        <div className="pointer-events-none absolute inset-0 blueprint opacity-60" aria-hidden="true" />
+        <div className="shell-narrow relative py-10 lg:py-14">
+          <Link to="/publications" className="eyebrow inline-flex items-center gap-2 text-ink/45 transition hover:text-ink">
+            <ArrowLeft className="h-3.5 w-3.5" /> All publications
+          </Link>
+          <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/40">
+            <span className="text-brass-600">{titleCase(publication.kind)}</span>
+            <span aria-hidden="true">·</span>
             <span>{formatDate(publication.published_at)}</span>
-            <span>·</span>
+            <span aria-hidden="true">·</span>
             <span>{publication.author ?? 'GIRA Institute'}</span>
           </div>
-          <h1 className="mt-3 font-serif text-3xl font-semibold leading-tight text-navy-950 sm:text-4xl">{publication.title}</h1>
-          <p className="mt-3 text-base leading-relaxed text-navy-500">{publication.excerpt}</p>
+          <h1 className="mt-4 display-1 max-w-4xl text-ink">{publication.title}</h1>
+          <p className="mt-5 max-w-2xl lead text-ink/60">{publication.excerpt}</p>
+        </div>
+      </header>
+
+      {publication.image_url ? (
+        <div className="shell py-8">
+          <div className="img-mask aspect-[21/9] bg-paper-dark">
+            <AssetImage src={publication.image_url} alt={publication.title} className="h-full w-full" />
+          </div>
+        </div>
+      ) : null}
+
+      <div className="shell grid gap-10 py-8 lg:grid-cols-12 lg:gap-14 lg:py-12">
+        <aside className="lg:col-span-3">
+          <div className="border-t border-ink/15 pt-4 lg:sticky lg:top-28">
+            <Eyebrow className="text-brass-600">Publication record</Eyebrow>
+            <dl className="mt-4 space-y-3 text-sm">
+              <div>
+                <dt className="eyebrow text-ink/30">Type</dt>
+                <dd className="mt-1 capitalize text-ink/70">{titleCase(publication.kind)}</dd>
+              </div>
+              <div>
+                <dt className="eyebrow text-ink/30">Published</dt>
+                <dd className="mt-1 text-ink/70">{formatDate(publication.published_at)}</dd>
+              </div>
+              <div>
+                <dt className="eyebrow text-ink/30">Author</dt>
+                <dd className="mt-1 text-ink/70">{publication.author ?? 'GIRA Institute'}</dd>
+              </div>
+              <div>
+                <dt className="eyebrow text-ink/30">Record views</dt>
+                <dd className="mt-1 text-ink/70">{publication.views_count}</dd>
+              </div>
+            </dl>
+            <div className="mt-5 border-t border-ink/10 pt-4">
+              <ArrowLink to="/publications">Back to the archive</ArrowLink>
+            </div>
+          </div>
+        </aside>
+
+        <div className="lg:col-span-8 lg:col-start-5">
+          {paragraphs.length > 0 ? (
+            <div className="prose-editorial max-w-prose">
+              {paragraphs.map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm leading-relaxed text-ink/55">The full text of this publication is being prepared.</p>
+          )}
         </div>
       </div>
-      <div className="mx-auto max-w-3xl px-6 py-10">
-        {publication.image_url ? <img src={publication.image_url.startsWith('/') ? publication.image_url : `/${publication.image_url}`} alt={publication.title} className="mb-8 w-full rounded-xl object-cover" /> : null}
-        <div className="whitespace-pre-line text-[15px] leading-7 text-navy-700">{publication.content}</div>
-        {(publication.related ?? []).length > 0 ? (
-          <div className="mt-12 border-t border-navy-100 pt-8">
-            <SectionHeading eyebrow="Continue reading" title="Related publications" />
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">{publication.related?.map((item) => <PublicationCard key={item.id} publication={item} />)}</div>
+
+      {(publication.related ?? []).length > 0 ? (
+        <div className="border-t border-ink/10 bg-paper-light py-12 lg:py-16">
+          <div className="shell">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <Eyebrow className="text-brass-600">Continue reading</Eyebrow>
+                <h2 className="mt-3 display-2 text-ink">Related publications</h2>
+              </div>
+              <ArrowLink to="/publications">All publications</ArrowLink>
+            </div>
+            <div className="mt-10 grid gap-x-8 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+              {publication.related?.map((item, index) => (
+                <Reveal key={item.id} delay={(index % 3) * 70} className="h-full">
+                  <PublicationCard publication={item} />
+                </Reveal>
+              ))}
+            </div>
           </div>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
     </article>
   );
 }
@@ -629,78 +1175,168 @@ export function RequestServicePage() {
 
   return (
     <div>
-      <CatalogHeader eyebrow="Advisory" title="Submit a project brief" description="Tell us what your institution needs. The advisory office reviews every brief and responds with scope and fee guidance.">
-        <Link to="/services" className="text-sm text-white/70 hover:text-white">Browse services →</Link>
-      </CatalogHeader>
-      <section className="mx-auto max-w-3xl px-6 py-10">
-        {!user ? (
-          <Alert tone="info" className="mb-5">
-            You can prepare a brief now, but you will be asked to <Link to="/login" className="font-medium underline">sign in</Link> before it can be submitted.
-          </Alert>
-        ) : null}
-        {result ? (
-          <Card className="p-8 text-center">
-            <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
-            <h1 className="mt-3 font-serif text-2xl font-semibold">Request received</h1>
-            <p className="mt-2 text-sm text-navy-500">Your reference is <strong>{result.reference}</strong>. The advisory office will review the brief and contact you through the portal.</p>
-            <div className="mt-5 flex justify-center gap-2">
-              <Link to="/my-services"><Button>Track my requests</Button></Link>
-              <Button variant="secondary" onClick={() => setResult(null)}>Submit another</Button>
+      <PageHero
+        tone="ink"
+        index="Advisory / Brief"
+        eyebrow="Advisory"
+        title={
+          <>
+            Submit a <em className="italic text-brass-300">project brief.</em>
+          </>
+        }
+        lead="Tell us what your institution needs. The advisory office reviews every brief and responds with scope and fee guidance."
+        aside={<ArrowLink to="/services" tone="paper">Review advisory services</ArrowLink>}
+      />
+
+      <section className="bg-paper-light py-12 lg:py-16">
+        <div className="shell grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-8">
+            {!user ? (
+              <Alert tone="info" className="mb-6">
+                You can prepare a brief now, but you will be asked to{' '}
+                <Link to="/login" className="font-medium underline">
+                  sign in
+                </Link>{' '}
+                before it can be submitted.
+              </Alert>
+            ) : null}
+
+            {result ? (
+              <div className="border border-ink/10 bg-paper p-8 text-center sm:p-12">
+                <CheckCircle2 className="mx-auto h-9 w-9 text-brass-600" strokeWidth={1.5} />
+                <h1 className="mt-4 display-3 text-ink">Request received</h1>
+                <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink/55">
+                  Your reference is <strong className="font-medium text-ink">{result.reference}</strong>. The advisory
+                  office will review the brief and contact you through the portal.
+                </p>
+                <div className="mt-6 flex flex-wrap justify-center gap-3">
+                  <Link to="/my-services">
+                    <Button>Track my requests</Button>
+                  </Link>
+                  <Button variant="secondary" onClick={() => setResult(null)}>
+                    Submit another
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={submit} className="border border-ink/10 bg-paper p-6 sm:p-9">
+                {error ? <Alert tone="danger" className="mb-6">{error}</Alert> : null}
+
+                <fieldset className="border-t border-ink/15 pt-5">
+                  <legend className="eyebrow px-0 text-brass-600">01 — Engagement</legend>
+                  <div className="mt-4 space-y-4">
+                    <Field label="Service" required error={fields.service_id}>
+                      <Select value={form.service_id} onChange={(event) => setForm({ ...form, service_id: event.target.value })} required>
+                        <option value="">Select a service…</option>
+                        {(services.data ?? []).map((service) => (
+                          <option key={service.id} value={service.id}>
+                            {service.name} — {service.title}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field label="Project title" required error={fields.title}>
+                      <Input
+                        value={form.title}
+                        onChange={(event) => setForm({ ...form, title: event.target.value })}
+                        required
+                        minLength={5}
+                        placeholder="e.g. Institutional evaluation framework review"
+                      />
+                    </Field>
+                  </div>
+                </fieldset>
+
+                <fieldset className="mt-8 border-t border-ink/15 pt-5">
+                  <legend className="eyebrow px-0 text-brass-600">02 — Scope</legend>
+                  <div className="mt-4 space-y-4">
+                    <Field
+                      label="Project description"
+                      required
+                      error={fields.description}
+                      hint="At least 20 characters. Describe the problem, context and intended outcome."
+                    >
+                      <Textarea
+                        rows={7}
+                        value={form.description}
+                        onChange={(event) => setForm({ ...form, description: event.target.value })}
+                        required
+                        minLength={20}
+                      />
+                    </Field>
+                    <Field label="Requirements or supporting information" error={fields.requirements}>
+                      <Textarea
+                        rows={4}
+                        value={form.requirements}
+                        onChange={(event) => setForm({ ...form, requirements: event.target.value })}
+                      />
+                    </Field>
+                  </div>
+                </fieldset>
+
+                <fieldset className="mt-8 border-t border-ink/15 pt-5">
+                  <legend className="eyebrow px-0 text-brass-600">03 — Timing</legend>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <Field label="Urgency">
+                      <Select value={form.urgency} onChange={(event) => setForm({ ...form, urgency: event.target.value })}>
+                        {['low', 'medium', 'high', 'urgent'].map((level) => (
+                          <option key={level} value={level}>
+                            {titleCase(level)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field label="Indicative budget range">
+                      <Input
+                        value={form.budget_range}
+                        onChange={(event) => setForm({ ...form, budget_range: event.target.value })}
+                        placeholder="e.g. RWF 2–4 million"
+                      />
+                    </Field>
+                  </div>
+                  <div className="mt-4">
+                    <Field label="Expected deadline" error={fields.deadline}>
+                      <Input type="date" value={form.deadline} onChange={(event) => setForm({ ...form, deadline: event.target.value })} />
+                    </Field>
+                  </div>
+                </fieldset>
+
+                <div className="mt-8 flex flex-col gap-3 border-t border-ink/15 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                  <p className="max-w-xs text-xs leading-relaxed text-ink/45">
+                    Submitting a brief does not create a binding engagement.
+                  </p>
+                  <Button type="submit" loading={busy}>
+                    {user ? 'Submit project brief' : 'Sign in to submit'} <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+
+          <aside className="lg:col-span-4">
+            <div className="border border-ink/10 bg-paper p-6 lg:sticky lg:top-28">
+              <Eyebrow className="text-brass-600">What happens next</Eyebrow>
+              <ol className="mt-5 space-y-5">
+                {[
+                  'Your brief reaches the advisory office.',
+                  'Scope, feasibility and requirements are reviewed.',
+                  'You receive a proposal and fee guidance.',
+                  'Work begins after the engagement is confirmed.',
+                ].map((step, index) => (
+                  <li key={step} className="flex gap-3">
+                    <span className="font-mono text-[10px] text-brass-600">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="text-sm leading-relaxed text-ink/60">{step}</span>
+                  </li>
+                ))}
+              </ol>
+              <div className="mt-6 border-t border-ink/10 pt-4 text-xs leading-relaxed text-ink/45">
+                The institute works with public institutions, development organisations, enterprises and academic
+                partners.
+              </div>
             </div>
-          </Card>
-        ) : (
-          <Card className="p-6">
-            <form onSubmit={submit} className="space-y-4">
-              {error ? <Alert tone="danger">{error}</Alert> : null}
-              <Field label="Service" required error={fields.service_id}>
-                <Select value={form.service_id} onChange={(event) => setForm({ ...form, service_id: event.target.value })} required>
-                  <option value="">Select a service…</option>
-                  {(services.data ?? []).map((service) => <option key={service.id} value={service.id}>{service.name} — {service.title}</option>)}
-                </Select>
-              </Field>
-              <Field label="Project title" required error={fields.title}>
-                <Input value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} required minLength={5} placeholder="e.g. Institutional evaluation framework review" />
-              </Field>
-              <Field label="Project description" required error={fields.description} hint="At least 20 characters. Describe the problem, context and intended outcome.">
-                <Textarea rows={7} value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} required minLength={20} />
-              </Field>
-              <Field label="Requirements or supporting information" error={fields.requirements}>
-                <Textarea rows={4} value={form.requirements} onChange={(event) => setForm({ ...form, requirements: event.target.value })} />
-              </Field>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Urgency">
-                  <Select value={form.urgency} onChange={(event) => setForm({ ...form, urgency: event.target.value })}>
-                    {['low', 'medium', 'high', 'urgent'].map((level) => <option key={level} value={level}>{titleCase(level)}</option>)}
-                  </Select>
-                </Field>
-                <Field label="Indicative budget range">
-                  <Input value={form.budget_range} onChange={(event) => setForm({ ...form, budget_range: event.target.value })} placeholder="e.g. RWF 2–4 million" />
-                </Field>
-              </div>
-              <Field label="Expected deadline" error={fields.deadline}>
-                <Input type="date" value={form.deadline} onChange={(event) => setForm({ ...form, deadline: event.target.value })} />
-              </Field>
-              <div className="flex items-center justify-between gap-3 border-t border-navy-100 pt-4">
-                <p className="text-xs text-navy-400">Submitting a brief does not create a binding engagement.</p>
-                <Button type="submit" loading={busy}>{user ? 'Submit project brief' : 'Sign in to submit'}</Button>
-              </div>
-            </form>
-          </Card>
-        )}
+          </aside>
+        </div>
       </section>
     </div>
-  );
-}
-
-function CatalogHeader({ eyebrow, title, description, children }: { eyebrow: string; title: string; description: string; children?: React.ReactNode }) {
-  return (
-    <section className="bg-navy-950 py-12 text-white">
-      <div className="mx-auto max-w-7xl px-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gold-400">{eyebrow}</p>
-        <h1 className="mt-2 max-w-3xl font-serif text-3xl font-semibold sm:text-4xl">{title}</h1>
-        <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/65">{description}</p>
-        {children ? <div className="mt-6 max-w-lg">{children}</div> : null}
-      </div>
-    </section>
   );
 }

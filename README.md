@@ -227,7 +227,7 @@ location /media/ { fastcgi_pass unix:/run/php/php8.2-fpm.sock; include fastcgi_p
 - Email delivery requires SMTP configuration. In-app notifications are implemented.
 - Website analytics records page views and search events in `site_analytics`; optional external analytics is not enabled.
 - The legacy `supabase/` folder is unused. It could not be moved automatically because a file in it was locked; delete it once no process holds it.
-- Legacy upload paths such as `../uploads/...` exist in older records; `AssetImage` falls back to a monogram when a file is missing.
+- Legacy `uploads/...` records are normalized to `/media/public/...`. Public media is served from `backend/storage/uploads/public`; sixteen recovered banner, team, course and publication images were restored from the institute's archived public site and repository history. One banner and three course covers remain unavailable and still use the monogram fallback. Three oversized recovered images were re-encoded for delivery while retaining their legacy filenames.
 - Course category names are missing in the source data (see §7).
 - Manager UI actions are permission-filtered in navigation; the backend remains the authority for every operation.
 

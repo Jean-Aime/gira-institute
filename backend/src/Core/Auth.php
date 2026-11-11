@@ -53,6 +53,11 @@ final class Auth
         // lifetime. The default gc_maxlifetime (24 minutes) can otherwise
         // delete a still-valid session long before SESSION_LIFETIME.
         ini_set('session.gc_maxlifetime', (string) SESSION_LIFETIME);
+        // Reject attacker-supplied session identifiers and keep the cookie out
+        // of scripts. Login additionally regenerates the identifier.
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        ini_set('session.cookie_httponly', '1');
         session_name(SESSION_NAME);
         session_set_cookie_params([
             'lifetime' => SESSION_LIFETIME,

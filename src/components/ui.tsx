@@ -22,9 +22,9 @@ const buttonBase =
   'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
 
 const buttonVariants = {
-  primary: 'bg-royal-600 text-white hover:bg-royal-700 focus-visible:outline-royal-600',
-  secondary: 'border border-navy-200 bg-white text-navy-800 hover:border-royal-300 hover:text-royal-700',
-  gold: 'bg-gold-400 text-navy-950 hover:bg-gold-500',
+  primary: 'bg-ink text-paper hover:bg-ink-800 focus-visible:outline-ink',
+  secondary: 'border border-ink/20 bg-white text-ink hover:border-brass-400 hover:text-brass-700',
+  gold: 'bg-brass-400 text-ink hover:bg-brass-300',
   ghost: 'text-navy-700 hover:bg-navy-50',
   danger: 'bg-red-600 text-white hover:bg-red-700',
   subtle: 'bg-royal-50 text-royal-700 hover:bg-royal-100',
