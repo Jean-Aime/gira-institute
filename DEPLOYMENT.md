@@ -1,0 +1,278 @@
+# Deploying GIRA Institute: Vercel frontend + Namecheap backend
+
+This project has two parts:
+
+- **Frontend:** React 18 + TypeScript + Vite, built to `dist/` and hosted on Vercel.
+- **Backend:** PHP 8 + MySQL, hosted on Namecheap.
+
+Vercel proxies `/api` and `/media` to the Namecheap backend. The browser therefore sees one origin, so PHP session cookies and CSRF protection keep working without CORS.
+
+```text
+Browser
+  https://gira.vercel.app
+        |  /api/* and /media/* are proxied by Vercel
+        v
+  https://api.yourdomain.com  (Namecheap)
+        |
+        v
+  MySQL database
+```
+
+---
+
+## 1. Backend on Namecheap
+
+### 1.1 Create the API subdomain
+
+In Namecheap cPanel:
+
+1. Set the account's PHP version to **PHP 8.1 or newer**.
+2. Open **Domains → Subdomains**.
+3. Create `api` under your domain, for example `api.yourdomain.com`.
+4. Use the document root that cPanel creates, normally `public_html/api`.
+
+### 1.2 Upload the backend
+
+Upload the repository's `backend/` directory into the subdomain document root:
+
+```text
+public_html/api/
+  backend/
+    config/
+    src/
+    public/
+    storage/
+    database/
+    .env
+```
+
+The product images must be present at:
+
+```text
+public_html/api/backend/storage/uploads/public/uploads/products/
+```
+
+### 1.3 Create the API and media gateways
+
+The backend's `public/` directory must not be the public document root in this layout. Create two small gateway folders.
+
+`public_html/api/api/index.php`:
+
+```php
+<?php
+require __DIR__ . '/../backend/public/index.php';
+```
+
+`public_html/api/api/.htaccess`:
+
+```apache
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
+```
+
+`public_html/api/media/index.php`:
+
+```php
+<?php
+require __DIR__ . '/../backend/public/index.php';
+```
+
+`public_html/api/media/.htaccess`:
+
+```apache
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]
+```
+
+Protect the backend directory from direct browser access.
+
+`public_html/api/backend/.htaccess`:
+
+```apache
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order deny,allow
+  Deny from all
+</IfModule>
+```
+
+The gateway PHP files can include the backend from disk; visitors cannot request it directly.
+
+> Alternative: if cPanel lets you set the subdomain document root to
+> `.../backend/public`, do that instead. The included
+> `backend/public/.htaccess` already sends API and media requests to
+> `index.php`, and the backend files stay outside the web root. In that
+> setup, the subdomain root itself is the API: `/api/site` and
+> `/media/...` work directly without the two gateway folders.
+
+### 1.4 Create the database
+
+Create a MySQL database and user in cPanel, then import the **full** `gira_elearning` database exported from your local XAMPP/phpMyAdmin.
+
+Do not import only `backend/database/migrations/`. Those migrations are additive and assume the base schema already exists.
+
+For a client preview, use a sanitized copy of the database:
+
+- remove or replace real student records and payments;
+- change demo account passwords;
+- keep only the content needed for the preview.
+
+### 1.5 Create `backend/.env`
+
+```env
+APP_ENV=production
+APP_URL=https://your-project.vercel.app
+APP_TIMEZONE=Africa/Kigali
+
+DB_HOST=localhost
+DB_PORT=3306
+DB_NAME=your_database
+DB_USER=your_database_user
+DB_PASS=your_database_password
+
+SESSION_NAME=gira_session
+SESSION_LIFETIME=7200
+SESSION_SECURE=true
+
+UPLOAD_MAX_MB=10
+```
+
+Important:
+
+- `APP_URL` must be the **exact Vercel production URL**, with no trailing slash. It is used by the CSRF origin check.
+- Namecheap normally uses `localhost` for `DB_HOST`.
+- `SESSION_SECURE=true` requires HTTPS. Enable AutoSSL for the subdomain first.
+- Never commit `backend/.env`.
+
+### 1.6 Make storage writable
+
+Make `backend/storage/` writable by PHP (`755` or `775` in most cPanel setups). The app creates `storage/logs` and upload directories automatically.
+
+### 1.7 Enable SSL and test the backend
+
+In cPanel, run **SSL/TLS Status → AutoSSL** for `api.yourdomain.com`.
+
+Test:
+
+```text
+https://api.yourdomain.com/api/site
+https://api.yourdomain.com/api/auth/me
+https://api.yourdomain.com/media/public/uploads/products/693a6079ae29e.webp
+```
+
+The API endpoints should return JSON. The media URL should return an image, not a 404 or PHP source.
+
+---
+
+## 2. Frontend on Vercel
+
+### 2.1 Replace the backend host
+
+Open `vercel.json` and replace:
+
+```text
+https://api.example.com
+```
+
+with the real backend origin, for example:
+
+```text
+https://api.yourdomain.com
+```
+
+Keep the `/api/:path*` and `/media/:path*` suffixes unchanged.
+
+The resulting rules should look like:
+
+```json
+{
+  "source": "/api/:path*",
+  "destination": "https://api.yourdomain.com/api/:path*"
+},
+{
+  "source": "/media/:path*",
+  "destination": "https://api.yourdomain.com/media/:path*"
+}
+```
+
+### 2.2 Import the project in Vercel
+
+1. Push this repository to GitHub.
+2. In Vercel, choose **Add New → Project** and import the repository.
+3. Framework preset: **Vite**.
+4. Build command: `npm run build`.
+5. Output directory: `dist`.
+6. Deploy.
+
+No frontend environment variables are required: the frontend calls `/api` and `/media` on its own Vercel origin, and `vercel.json` proxies those paths.
+
+### 2.3 Point the backend at the Vercel URL
+
+After Vercel gives you the production URL, update the backend:
+
+```env
+APP_URL=https://your-project.vercel.app
+```
+
+Use the stable production domain, not a per-commit preview URL. If you later add a custom domain, update `APP_URL` to that exact domain and clear the old session cookie.
+
+---
+
+## 3. Verify the connection
+
+Open:
+
+```text
+https://your-project.vercel.app/
+https://your-project.vercel.app/products
+https://your-project.vercel.app/api/site
+```
+
+Check:
+
+1. The public site loads with content from the database.
+2. Product photos appear in the store.
+3. `/api/site` returns JSON, not a 404.
+4. Sign in with a test student and open `/dashboard`.
+5. Sign in as an administrator and open `/admin`.
+6. Log out and sign in again; the session should persist.
+
+Because Vercel proxies the API, you should **not** need CORS or a separate `VITE_API_URL`.
+
+---
+
+## 4. Troubleshooting
+
+### Login returns 403 “origin is not permitted”
+
+`APP_URL` does not match the browser origin. Set it to the exact Vercel URL, no trailing slash, then retry.
+
+### Login succeeds but immediately returns to sign-in
+
+- Confirm `SESSION_SECURE=true` and that the site is on HTTPS.
+- Confirm `/api` is proxied by `vercel.json`, not called on a different domain.
+- Clear the old `gira_session` cookie and retry.
+
+### API returns 404 on Vercel
+
+- Check the backend URL in `vercel.json`.
+- Confirm `https://api.yourdomain.com/api/site` works directly.
+- Redeploy Vercel after editing `vercel.json`.
+
+### Product images are missing
+
+Upload `backend/storage/uploads/public/uploads/products/`. The files are tracked in Git, but a partial deployment that omits `backend/storage` will not contain them.
+
+### Large uploads fail
+
+Vercel proxy/body limits can affect large admin uploads. For a 10 MB course document, test the upload through the Vercel URL. If it fails, lower `UPLOAD_MAX_MB` or upload through the backend domain directly.
+
+---
+
+## 5. Free preview alternative
+
+If you do not want to pay for Namecheap yet, the same backend can run on a free PHP/MySQL host such as InfinityFree. Use the same gateway layout and database import, and set `APP_URL` to the free Vercel URL. Free hosting is suitable for a client preview only, not production.

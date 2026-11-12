@@ -197,6 +197,8 @@ The verification created demo records in the local database (one course order, o
 
 ## 9. Deployment checklist
 
+For the split frontend-on-Vercel + backend-on-Namecheap deployment, follow [`DEPLOYMENT.md`](DEPLOYMENT.md). Vercel proxies `/api` and `/media` to the backend so authentication cookies stay first-party.
+
 1. Build the SPA: `npm run build`. Serve `dist/` as the site root with SPA fallback to `index.html`.
 2. Deploy `backend/` outside the public document root where possible; expose only `backend/public` (or route `/api` and `/media` to `backend/public/index.php`).
 3. Create `backend/.env` with production credentials; set `APP_ENV=production`, `SESSION_SECURE=true`, and the real `APP_URL`.
