@@ -121,10 +121,17 @@ final class CatalogController
             $where[] = '(s.name LIKE ? OR s.description LIKE ? OR s.subservice_name LIKE ?)';
             array_push($params, $like, $like, $like);
         }
-        $category = Request::queryInt('category', 0);
-        if ($category > 0) {
+        $categoryKey = trim((string) Request::query('category', ''));
+        if ($categoryKey !== '') {
+            $categoryId = ctype_digit($categoryKey)
+                ? (int) $categoryKey
+                : self::categoryIdForSlug($categoryKey);
+            if ($categoryId === null) {
+                Response::json([]);
+                return;
+            }
             $where[] = 's.category_id = ?';
-            $params[] = $category;
+            $params[] = $categoryId;
         }
         $clause = implode(' AND ', $where);
         $rows = Database::all(
@@ -138,12 +145,52 @@ final class CatalogController
 
     public function service(array $params): void
     {
-        $row = Database::one(
-            'SELECT s.*, sc.name AS category_name FROM services s
-             LEFT JOIN service_categories sc ON sc.id = s.category_id
-             WHERE s.id = ? AND s.is_active = 1 LIMIT 1',
-            [(int) $params['id']]
-        );
+        $key = trim((string) ($params['service'] ?? $params['id'] ?? ''));
+        if ($key === '') {
+            Response::notFound('This service could not be found.');
+        }
+
+        // Public service addresses use readable category/service slugs. Numeric
+        // ids remain supported for legacy links and portal navigation.
+        $row = null;
+        if (ctype_digit($key)) {
+            $row = Database::one(
+                'SELECT s.*, sc.name AS category_name FROM services s
+                 LEFT JOIN service_categories sc ON sc.id = s.category_id
+                 WHERE s.id = ? AND s.is_active = 1 LIMIT 1',
+                [(int) $key]
+            );
+        } else {
+            $needle = self::serviceSlug($key);
+            $categoryKey = strtolower(trim((string) Request::query('category', '')));
+            $candidates = Database::all(
+                'SELECT s.id, s.category_id, s.name, s.subservice_name, sc.name AS category_name
+                 FROM services s LEFT JOIN service_categories sc ON sc.id = s.category_id
+                 WHERE s.is_active = 1'
+            );
+            foreach ($candidates as $candidate) {
+                $title = trim((string) (($candidate['subservice_name'] ?? '') ?: $candidate['name']));
+                if (self::serviceSlug($title) !== $needle) {
+                    continue;
+                }
+                if ($categoryKey !== '') {
+                    $candidateCategory = self::categorySlug((string) ($candidate['category_name'] ?? ''));
+                    $matchesCategory = ctype_digit($categoryKey)
+                        ? (int) $candidate['category_id'] === (int) $categoryKey
+                        : $candidateCategory === $categoryKey;
+                    if (!$matchesCategory) {
+                        continue;
+                    }
+                }
+                $row = Database::one(
+                    'SELECT s.*, sc.name AS category_name FROM services s
+                     LEFT JOIN service_categories sc ON sc.id = s.category_id
+                     WHERE s.id = ? AND s.is_active = 1 LIMIT 1',
+                    [(int) $candidate['id']]
+                );
+                break;
+            }
+        }
         if (!$row) {
             Response::notFound('This service could not be found.');
         }
@@ -167,6 +214,8 @@ final class CatalogController
         );
         Response::json(array_map(static fn (array $r): array => [
             'id' => (int) $r['id'],
+            'slug' => self::categorySlug((string) $r['name']),
+            'url' => '/services/' . self::categorySlug((string) $r['name']),
             'name' => $r['name'],
             'description' => $r['description'],
             'service_count' => (int) $r['service_count'],
@@ -299,10 +348,17 @@ final class CatalogController
     /** @param array<string,mixed> $row */
     public static function serviceCard(array $row): array
     {
+        $title = (string) (($row['subservice_name'] ?? '') ?: $row['name']);
+        $categoryName = (string) ($row['category_name'] ?? 'Advisory');
+        $categorySlug = self::categorySlug($categoryName);
+        $serviceSlug = self::serviceSlug($title);
+
         return [
             'id' => (int) $row['id'],
+            'slug' => $serviceSlug,
+            'url' => '/services/' . $categorySlug . '/' . $serviceSlug,
             'name' => (string) $row['name'],
-            'title' => (string) (($row['subservice_name'] ?? '') ?: $row['name']),
+            'title' => $title,
             'summary' => (string) ($row['description'] ?? ''),
             'base_price' => isset($row['base_price']) && $row['base_price'] !== null ? (float) $row['base_price'] : null,
             'price_min' => isset($row['price_range_min']) && $row['price_range_min'] !== null ? (float) $row['price_range_min'] : null,
@@ -313,7 +369,8 @@ final class CatalogController
             'features' => self::listValue($row['features'] ?? null),
             'category' => [
                 'id' => (int) ($row['category_id'] ?? 0),
-                'name' => (string) ($row['category_name'] ?? 'Advisory'),
+                'slug' => $categorySlug,
+                'name' => $categoryName,
             ],
         ];
     }
@@ -347,6 +404,35 @@ final class CatalogController
             'published_at' => (string) ($row['created_at'] ?? ''),
             'views_count' => (int) ($row['views_count'] ?? 0),
         ];
+    }
+
+    /** Compact, stable category slug: "Editorial Services" -> editorialservices. */
+    public static function categorySlug(string $name): string
+    {
+        $slug = preg_replace('/[^a-z0-9]+/', '', strtolower(trim($name))) ?? '';
+        return $slug !== '' ? $slug : 'services';
+    }
+
+    /** Readable service slug: "Technical & Scientific Editing" -> technical-and-scientific-editing. */
+    public static function serviceSlug(string $title): string
+    {
+        $slug = strtolower(trim($title));
+        $slug = preg_replace('/&/', ' and ', $slug) ?? $slug;
+        $slug = preg_replace('/[^a-z0-9]+/', '-', $slug) ?? '';
+        $slug = trim($slug, '-');
+        return $slug !== '' ? $slug : 'service';
+    }
+
+    private static function categoryIdForSlug(string $slug): ?int
+    {
+        $slug = strtolower(trim($slug));
+        $rows = Database::all('SELECT id, name FROM service_categories WHERE is_active = 1');
+        foreach ($rows as $row) {
+            if (self::categorySlug((string) $row['name']) === $slug) {
+                return (int) $row['id'];
+            }
+        }
+        return null;
     }
 
     /** Split a JSON array or newline list stored in a longtext column. @return list<string> */

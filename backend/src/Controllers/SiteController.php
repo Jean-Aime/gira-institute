@@ -25,6 +25,19 @@ final class SiteController
              ORDER BY display_order ASC, id DESC LIMIT 6'
         );
 
+        // Hero videos are optional content. A legacy install may not have the
+        // table yet, so a missing table must not take the whole public site down.
+        $videos = [];
+        try {
+            $videos = Database::all(
+                'SELECT id, title, youtube_url, description
+                 FROM hero_videos WHERE is_active = 1
+                 ORDER BY display_order ASC, id DESC LIMIT 6'
+            );
+        } catch (\Throwable $e) {
+            error_log('Hero videos unavailable: ' . $e->getMessage());
+        }
+
         $team = Database::all(
             'SELECT id, name, position, bio, image_url, linkedin_url, email
              FROM team_members WHERE is_active = 1
@@ -37,6 +50,10 @@ final class SiteController
              FROM service_categories sc
              WHERE sc.is_active = 1
              ORDER BY sc.display_order ASC, sc.name ASC LIMIT 12'
+        );
+        $focusAreas = array_map(
+            static fn (array $area): array => $area + ['slug' => CatalogController::categorySlug((string) $area['name'])],
+            $focusAreas
         );
 
         $featuredCourses = Database::all(
@@ -65,6 +82,7 @@ final class SiteController
         Response::json([
             'settings' => $settings,
             'banners' => $banners,
+            'videos' => $videos,
             'team' => $team,
             'focus_areas' => $focusAreas,
             'featured_courses' => array_map([CatalogController::class, 'courseCard'], $featuredCourses),

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
+import { CookieConsent } from './components/CookieConsent';
 import { PublicLayout } from './components/PublicLayout';
 import { PortalLayout } from './components/PortalLayout';
 import { RequireAuth } from './components/RequireAuth';
@@ -8,6 +9,7 @@ import {
   CertificateVerifyPage,
   ContactPage,
   FocusAreasPage,
+  GetStartedPage,
   HomePage,
   LegalPage,
   LoginPage,
@@ -143,15 +145,20 @@ function RouteFallback() {
 
 export default function App() {
   return (
-    <Suspense fallback={<RouteFallback />}>
-      <Routes>
+    <>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+        <Route path="get-started" element={<GetStartedPage standalone />} />
+        <Route path="login" element={<LoginPage />} />
+
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="focus-areas" element={<FocusAreasPage />} />
           <Route path="services" element={<ServicesPage />} />
           <Route path="services/detail/:id" element={<ServiceDetailPage />} />
-          <Route path="services/:id" element={<ServiceCategoryPage />} />
+          <Route path="services/:categorySlug/:serviceSlug" element={<ServiceDetailPage />} />
+          <Route path="services/:categorySlug" element={<ServiceCategoryPage />} />
           <Route path="request-service" element={<RequireAuth><RequestServicePage /></RequireAuth>} />
           <Route path="support" element={<SupportPage />} />
           <Route path="technical-support" element={<SupportPage technical />} />
@@ -166,7 +173,6 @@ export default function App() {
           <Route path="privacy-policy" element={<LegalPage path="privacy" />} />
           <Route path="terms" element={<LegalPage path="terms" />} />
           <Route path="cookies" element={<LegalPage path="cookies" />} />
-          <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
@@ -233,7 +239,9 @@ export default function App() {
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+      <CookieConsent />
+    </>
   );
 }

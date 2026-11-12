@@ -5,6 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useCart } from '../contexts/CartContext';
 import { useSite } from '../contexts/SiteContext';
 import { api } from '../lib/api';
+import { hasAnalyticsConsent, openCookieConsent } from './CookieConsent';
 import { Logo } from './common';
 import { ScrollProgress } from './motion';
 import { cn } from './ui';
@@ -67,7 +68,9 @@ export function PublicLayout() {
     setOpen(false);
     setOpenMenu(null);
     window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-    api.post('/analytics/pageview', { path: location.pathname + location.search }).catch(() => undefined);
+    if (hasAnalyticsConsent()) {
+      api.post('/analytics/pageview', { path: location.pathname + location.search }).catch(() => undefined);
+    }
   }, [location.pathname]);
 
   useEffect(() => {
@@ -108,7 +111,7 @@ export function PublicLayout() {
       </a>
 
       <div className="hidden bg-ink text-paper/60 md:block">
-        <div className="shell flex items-center justify-between gap-6 py-2.5 font-mono text-[9px] uppercase tracking-[0.18em]">
+        <div className="shell flex items-center justify-between gap-6 py-2.5 font-mono text-[9px] font-semibold uppercase tracking-[0.16em]">
           <p className="truncate">
             <span className="text-paper/85">{settings.institution_full_name ?? 'Global Institute of Research & Advisory'}</span>
             <span className="mx-2.5 text-paper/25">/</span>
@@ -156,8 +159,8 @@ export function PublicLayout() {
                   <button
                     type="button"
                     className={cn(
-                      'flex items-center gap-1.5 py-2 font-mono text-[10px] uppercase tracking-[0.18em] transition',
-                      isGroupActive(group) ? 'text-brass-600' : 'text-ink/60 hover:text-ink',
+                      'flex items-center gap-1.5 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] transition',
+                      isGroupActive(group) ? 'text-brass-700' : 'text-ink/75 hover:text-ink',
                     )}
                     aria-expanded={openMenu === group.label}
                     aria-haspopup="true"
@@ -197,8 +200,8 @@ export function PublicLayout() {
                   to={group.to!}
                   className={({ isActive }) =>
                     cn(
-                      'py-2 font-mono text-[10px] uppercase tracking-[0.18em] transition',
-                      isActive ? 'text-brass-600' : 'text-ink/60 hover:text-ink',
+                      'py-2 font-mono text-[11px] font-bold uppercase tracking-[0.16em] transition',
+                      isActive ? 'text-brass-700' : 'text-ink/75 hover:text-ink',
                     )
                   }
                 >
@@ -233,17 +236,16 @@ export function PublicLayout() {
                 My portal <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (
-              <>
-                <Link to="/login" className="ml-1 hidden px-3 py-2 text-xs font-medium text-ink/65 transition hover:text-ink sm:block">
-                  Sign in
-                </Link>
-                <Link
-                  to="/register"
-                  className="ml-1 hidden items-center gap-2 bg-ink px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-ink-800 sm:inline-flex"
-                >
-                  Create account
-                </Link>
-              </>
+              <Link
+                to="/get-started"
+                className="group ml-2 hidden items-center gap-2 bg-ink px-5 py-2.5 text-xs font-bold text-paper transition hover:bg-brass-400 hover:text-ink sm:inline-flex"
+              >
+                Get started
+                <ArrowRight
+                  className="h-3.5 w-3.5 transition-transform duration-500 ease-editorial group-hover:translate-x-0.5"
+                  strokeWidth={1.75}
+                />
+              </Link>
             )}
 
             <button
@@ -344,9 +346,16 @@ export function PublicLayout() {
             </div>
           </div>
 
-          <div className="relative overflow-hidden py-10" aria-hidden="true">
-            <p className="select-none font-display text-[clamp(2.6rem,10vw,9rem)] leading-[0.8] tracking-[-0.045em] text-paper/10">
-              GIRA <span className="italic">Institute</span>
+          <div className="relative overflow-hidden py-10">
+            <p
+              aria-hidden="true"
+              className="flex select-none items-baseline justify-between gap-4 font-display text-[clamp(2.6rem,10vw,9rem)] leading-[0.8] tracking-[-0.045em] text-paper/10"
+            >
+              <span>GIRA</span>
+              <span className="italic">Institute</span>
+            </p>
+            <p className="mt-4 text-center font-mono text-[10px] tracking-[0.18em] text-paper/40">
+              {settings.institution_full_name ?? 'Global Institute of Research & Advisory'}
             </p>
           </div>
 
@@ -364,6 +373,14 @@ export function PublicLayout() {
               <Link to="/cookies" className="transition hover:text-paper">
                 Cookies
               </Link>
+              <button
+                type="button"
+                onClick={openCookieConsent}
+                aria-haspopup="dialog"
+                className="transition hover:text-paper"
+              >
+                Cookie settings
+              </button>
             </div>
           </div>
         </div>
@@ -432,22 +449,13 @@ export function PublicLayout() {
                   Open my portal <ArrowRight className="h-4 w-4" />
                 </Link>
               ) : (
-                <>
-                  <Link
-                    to="/login"
-                    onClick={() => setOpen(false)}
-                    className="flex flex-1 items-center justify-center border border-paper/25 px-4 py-3 text-sm text-paper"
-                  >
-                    Sign in
-                  </Link>
-                  <Link
-                    to="/register"
-                    onClick={() => setOpen(false)}
-                    className="flex flex-1 items-center justify-center bg-paper px-4 py-3 text-sm font-medium text-ink"
-                  >
-                    Create account
-                  </Link>
-                </>
+                <Link
+                  to="/get-started"
+                  onClick={() => setOpen(false)}
+                  className="flex w-full items-center justify-center gap-2 bg-brass-400 px-4 py-3 text-sm font-bold text-ink"
+                >
+                  Get started <ArrowRight className="h-4 w-4" />
+                </Link>
               )}
             </div>
             <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.18em] text-paper/35">

@@ -40,14 +40,23 @@ export interface TeamMember {
 
 export interface FocusArea {
   id: number;
+  slug?: string;
   name: string;
   description: string | null;
   service_count: number;
 }
 
+export interface HeroVideo {
+  id: number;
+  title: string;
+  youtube_url: string;
+  description: string | null;
+}
+
 export interface SiteBootstrap {
   settings: SettingMap;
   banners: Banner[];
+  videos: HeroVideo[];
   team: TeamMember[];
   focus_areas: FocusArea[];
   featured_courses: Course[];
@@ -66,6 +75,8 @@ export interface PaymentMethod {
 
 export interface Category {
   id: number;
+  slug?: string;
+  url?: string;
   name: string;
   description?: string | null;
   course_count?: number;
@@ -147,6 +158,8 @@ export interface Quiz {
 
 export interface Service {
   id: number;
+  slug?: string;
+  url?: string;
   name: string;
   title: string;
   summary: string;
@@ -236,6 +249,7 @@ export interface Order {
   course_title: string | null;
   service_id: number | null;
   service_name: string | null;
+  service_slug: string | null;
   created_at: string;
   paid_at: string | null;
   invoice_url: string;
@@ -279,6 +293,7 @@ export interface ServiceRequest {
   payment_status: string;
   service_id: number | null;
   service_name: string | null;
+  service_slug: string | null;
   category_name: string | null;
   base_price: number | null;
   currency: string;

@@ -17,6 +17,7 @@ import { useCart } from '../../contexts/CartContext';
 import { ApiError, api } from '../../lib/api';
 import { currency, formatDate, titleCase } from '../../lib/format';
 import { useApi } from '../../lib/hooks';
+import { orderInvoicePath, orderPaymentPath, servicePaymentPath } from '../../lib/orderLinks';
 import type { Course, Order, ProductOrder, ServiceRequest } from '../../types';
 import { EmptyBlock, ErrorBlock, LoadingBlock, PageHeader, StatusBadge } from '../../components/common';
 import { Alert, Badge, Button, Card, Field, Input, Modal, Select, Textarea, useToast } from '../../components/ui';
@@ -75,7 +76,7 @@ export function CheckoutPage() {
           <div className="mt-4 rounded-lg border border-royal-200 bg-royal-50/50 p-4 text-left">
             <p className="text-sm font-medium text-navy-900">Already paid? Tell the institute.</p>
             <p className="mt-1 text-xs text-navy-600">Send the Mobile Money or bank reference so staff can match your transfer. Your course unlocks the moment they confirm it.</p>
-            <Link to={`/pay/${result.order.course_slug ?? result.order.id}`} className="mt-3 inline-flex"><Button size="sm">Report my payment</Button></Link>
+            <Link to={orderPaymentPath(result.order)} className="mt-3 inline-flex"><Button size="sm">Report my payment</Button></Link>
           </div>
           <p className="mt-3 text-xs text-navy-400">Course access is granted after an authorised staff member confirms your payment.</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -276,8 +277,8 @@ export function OrdersPage() {
                     <td className="px-4 py-3 text-xs text-navy-500">{formatDate(order.created_at)}</td>
                     <td className="px-4 py-3">
                       <div className="flex gap-2">
-                        <Link to={`/invoice/${order.id}`} className="text-xs font-medium text-royal-700 hover:underline">Invoice</Link>
-                        {order.payment_status !== 'paid' ? <Link to={`/pay/${order.course_slug ?? order.id}`} className="text-xs font-medium text-gold-700 hover:underline">Payment</Link> : null}
+                        <Link to={orderInvoicePath(order)} className="text-xs font-medium text-royal-700 hover:underline">Invoice</Link>
+                        {order.payment_status !== 'paid' ? <Link to={orderPaymentPath(order)} className="text-xs font-medium text-gold-700 hover:underline">Payment</Link> : null}
                       </div>
                     </td>
                   </tr>
@@ -316,10 +317,17 @@ export function OrdersPage() {
 }
 
 export function InvoicePage() {
-  const { id } = useParams();
-  const { data, loading, error } = useApi<Order>(`/me/orders/${id}`);
+  const { id: key } = useParams();
+  const id = key ?? '';
+  const numericId = Number(id);
+  const isNumeric = Number.isInteger(numericId) && numericId > 0;
+  const orders = useApi<{ orders: Order[] }>(!isNumeric && id ? '/me/orders' : null);
+  const orderId = isNumeric
+    ? numericId
+    : orders.data?.orders.find((order) => order.course_slug === id || order.service_slug === id)?.id;
+  const { data, loading, error } = useApi<Order>(orderId ? `/me/orders/${orderId}` : null);
 
-  if (loading) return <LoadingBlock />;
+  if (loading || (!isNumeric && orders.loading)) return <LoadingBlock />;
   if (error || !data) return <ErrorBlock message={error ?? 'Order not found.'} />;
 
   return (
@@ -394,7 +402,7 @@ export function MyServicesPage() {
                 <StatusBadge value={`payment ${request.payment_status}`} />
                 <div className="flex gap-2">
                   <button type="button" onClick={() => void open(request)} className="text-sm font-medium text-royal-700 hover:underline">Details</button>
-                  {request.payment_status !== 'paid' && request.base_price ? <Link to={`/service-pay/${request.id}`} className="text-sm font-medium text-gold-700 hover:underline">Pay</Link> : null}
+                  {request.payment_status !== 'paid' && request.base_price ? <Link to={servicePaymentPath(request)} className="text-sm font-medium text-gold-700 hover:underline">Pay</Link> : null}
                 </div>
               </div>
             </Card>
@@ -447,7 +455,7 @@ export function MyServicesPage() {
               </div>
             ) : null}
             {detail.payment_status !== 'paid' && detail.base_price ? (
-              <Link to={`/service-pay/${detail.id}`} onClick={() => setActive(null)}><Button className="w-full">Record a payment</Button></Link>
+              <Link to={servicePaymentPath(detail)} onClick={() => setActive(null)}><Button className="w-full">Record a payment</Button></Link>
             ) : null}
           </div>
         ) : <p className="text-sm text-navy-500">The request detail could not be loaded.</p>}
@@ -457,9 +465,14 @@ export function MyServicesPage() {
 }
 
 export function ServicePayPage() {
-  const { id } = useParams();
+  const { id: key } = useParams();
+  const id = key ?? '';
+  const numericId = Number(id);
+  const isNumeric = Number.isInteger(numericId) && numericId > 0;
+  const requests = useApi<ServiceRequest[]>(!isNumeric && id ? '/me/service-requests' : null);
+  const requestId = isNumeric ? numericId : requests.data?.find((item) => item.service_slug === id)?.id;
   const navigate = useNavigate();
-  const { data: request, loading, error } = useApi<ServiceRequest>(`/me/service-requests/${id}`);
+  const { data: request, loading, error } = useApi<ServiceRequest>(requestId ? `/me/service-requests/${requestId}` : null);
   const [method, setMethod] = useState<'mobile_money' | 'bank_transfer'>('mobile_money');
   const [reference, setReference] = useState('');
   const [result, setResult] = useState<{ amount: number; currency: string; instructions: string } | null>(null);
@@ -472,7 +485,7 @@ export function ServicePayPage() {
     setBusy(true);
     setFailure(null);
     try {
-      const response = await api.post<any>(`/me/service-requests/${id}/payments`, { payment_method: method, reference });
+      const response = await api.post<any>(`/me/service-requests/${requestId ?? id}/payments`, { payment_method: method, reference });
       setResult(response);
       push('Payment recorded for staff confirmation.');
     } catch (err) {
@@ -482,7 +495,7 @@ export function ServicePayPage() {
     }
   };
 
-  if (loading) return <LoadingBlock />;
+  if (loading || (!isNumeric && requests.loading)) return <LoadingBlock />;
   if (error || !request) return <ErrorBlock message={error ?? 'Request not found.'} />;
 
   if (result) {

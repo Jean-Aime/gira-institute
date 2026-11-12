@@ -61,7 +61,7 @@ export function ServiceCard({ service }: { service: Service }) {
         : 'Fee on assessment';
   return (
     <Link
-      to={`/services/detail/${service.id}`}
+      to={service.url ?? `/services/detail/${service.id}`}
       className="group flex h-full flex-col border-t border-ink/15 py-6 transition-colors duration-300 hover:border-ink/40"
     >
       <div className="flex items-start justify-between gap-4">

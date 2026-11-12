@@ -69,7 +69,7 @@ export function PageHero({
           <p className={cn('eyebrow hidden sm:block', ink ? 'text-paper/30' : 'text-ink/30')}>{index ?? 'GIRA Institute'}</p>
         </div>
 
-        <div className={cn('grid gap-8 py-12 lg:gap-12 lg:py-16', variant === 'split' && 'lg:grid-cols-12')}>
+        <div className={cn('grid gap-6 py-8 lg:gap-10 lg:py-10', variant === 'split' && 'lg:grid-cols-12')}>
           <div className={variant === 'split' ? 'lg:col-span-8' : 'max-w-4xl'}>
             <h1 className={cn(variant === 'compact' ? 'display-2' : 'display-1', 'max-w-4xl text-balance', ink && 'text-paper')}>
               {title}
@@ -100,7 +100,7 @@ export function PageHero({
           ) : null}
         </div>
 
-        {children ? <div className="pb-10 lg:pb-12">{children}</div> : null}
+        {children ? <div className="pb-6 lg:pb-8">{children}</div> : null}
       </div>
     </section>
   );
@@ -131,7 +131,7 @@ export function SectionHead({
           <div className="flex items-center gap-3">
             {index ? <span className={cn('font-mono text-[10px]', ink ? 'text-brass-600' : 'text-brass-300')}>{index}</span> : null}
             <span className={cn('h-px w-8', ink ? 'bg-ink/20' : 'bg-paper/25')} />
-            <p className={cn('eyebrow', ink ? 'text-ink/45' : 'text-paper/50')}>{eyebrow}</p>
+            <p className={cn('eyebrow', ink ? 'text-ink/55' : 'text-paper/60')}>{eyebrow}</p>
           </div>
         </Reveal>
         <Reveal delay={70}>
@@ -139,7 +139,7 @@ export function SectionHead({
         </Reveal>
         {description ? (
           <Reveal delay={130}>
-            <p className={cn('mt-4 max-w-xl text-sm leading-relaxed', ink ? 'text-ink/55' : 'text-paper/55')}>{description}</p>
+            <p className={cn('mt-4 max-w-xl text-sm leading-relaxed', ink ? 'text-ink/65' : 'text-paper/65')}>{description}</p>
           </Reveal>
         ) : null}
       </div>

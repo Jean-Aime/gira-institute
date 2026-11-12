@@ -118,9 +118,9 @@ Payment and fulfillment statuses are deliberately separate.
 
 ## 5. Route inventory
 
-**Public:** `/`, `/about`, `/focus-areas`, `/services`, `/services/:id` (category), `/services/detail/:id`, `/request-service`, `/support`, `/technical-support`, `/courses`, `/courses/:id`, `/products`, `/publications`, `/publications/:id`, `/search`, `/contact`, `/login`, `/register`, `/privacy-policy`, `/terms`, `/cookies`, `/verify/:number`.
+**Public:** `/`, `/about`, `/focus-areas`, `/services`, `/services/:categorySlug` (category), `/services/:categorySlug/:serviceSlug` (service detail), `/request-service`, `/support`, `/technical-support`, `/courses`, `/courses/:id`, `/products`, `/publications`, `/publications/:id`, `/search`, `/contact`, `/get-started`, `/login`, `/register`, `/privacy-policy`, `/terms`, `/cookies`, `/verify/:number`. Legacy numeric service links redirect to the readable address.
 
-**Student:** `/dashboard`, `/my-courses`, `/learn/:course`, `/checkout/:id`, `/checkout/products`, `/my-services`, `/service-pay/:id`, `/resources`, `/zoom-classes`, `/chat`, `/profile`, `/certificates`, `/orders`, `/pay/:course`, `/invoice/:id`.
+**Student:** `/dashboard`, `/my-courses`, `/learn/:course`, `/checkout/:course`, `/checkout/products`, `/my-services`, `/service-pay/:service`, `/resources`, `/zoom-classes`, `/chat`, `/profile`, `/certificates`, `/orders`, `/pay/:courseOrService`, `/invoice/:courseOrService`. Legacy numeric payment and invoice links remain accepted.
 
 **Administrator:** `/admin`, `/admin/orders`, `/admin/courses`, `/admin/courses/:course`, `/admin/students`, `/admin/categories`, `/admin/service-categories`, `/admin/services`, `/admin/products`, `/admin/publications`, `/admin/banners`, `/admin/team`, `/admin/videos`, `/admin/resources`, `/admin/zoom`, `/admin/analytics`, `/admin/settings`, `/admin/messages`, `/admin/service-requests`, `/admin/service-payments`, `/admin/product-orders`, `/admin/managers`, `/admin/enrollments`, `/admin/chat`.
 

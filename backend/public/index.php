@@ -126,7 +126,7 @@ $router->get('/api/courses', [\Gira\Controllers\CatalogController::class, 'cours
 $router->get('/api/courses/{course}', [\Gira\Controllers\CatalogController::class, 'course']);
 $router->get('/api/course-categories', [\Gira\Controllers\CatalogController::class, 'courseCategories']);
 $router->get('/api/services', [\Gira\Controllers\CatalogController::class, 'services']);
-$router->get('/api/services/{id}', [\Gira\Controllers\CatalogController::class, 'service']);
+$router->get('/api/services/{service}', [\Gira\Controllers\CatalogController::class, 'service']);
 $router->get('/api/service-categories', [\Gira\Controllers\CatalogController::class, 'serviceCategories']);
 $router->get('/api/products', [\Gira\Controllers\CatalogController::class, 'products']);
 $router->get('/api/products/{id}', [\Gira\Controllers\CatalogController::class, 'product']);

@@ -11,10 +11,10 @@ export function Logo({ compact = false, light = false }: { compact?: boolean; li
       <img src="/logo-512.png" alt="GIRA Institute" className="h-10 w-10 rounded-full object-contain" />
       {!compact ? (
         <span className="leading-tight">
-          <span className={cn('block font-serif text-lg font-semibold tracking-tight', light ? 'text-white' : 'text-navy-950')}>
+          <span className={cn('block font-serif text-lg font-bold tracking-tight', light ? 'text-white' : 'text-navy-950')}>
             GIRA Institute
           </span>
-          <span className={cn('block text-[10px] uppercase tracking-[0.18em]', light ? 'text-white/70' : 'text-navy-500')}>
+          <span className={cn('block text-[10px] font-semibold uppercase tracking-[0.16em]', light ? 'text-white/75' : 'text-navy-600')}>
             Research &amp; Advisory
           </span>
         </span>

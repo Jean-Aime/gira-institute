@@ -10,20 +10,21 @@ import {
   Mail,
   MapPin,
   Phone,
+  Play,
   Search,
   ShieldCheck,
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useSite } from '../../contexts/SiteContext';
-import { ApiError, api, assetUrl } from '../../lib/api';
+import { ApiError, api } from '../../lib/api';
 import { formatDate, titleCase } from '../../lib/format';
-import { useApi } from '../../lib/hooks';
+import { useApi, useDebounced } from '../../lib/hooks';
 import type { Course, Product, Publication, Service } from '../../types';
 import { AssetImage, EmptyBlock, ErrorBlock, LoadingBlock } from '../../components/common';
 import { Alert, Button, Field, Input, Select, Textarea, cn } from '../../components/ui';
 import { ArrowLink, Eyebrow, PageHero, SectionHead } from '../../components/editorial';
-import { Counter, Marquee, Parallax, Reveal } from '../../components/motion';
+import { Counter, Reveal } from '../../components/motion';
 
 const STAT_LABELS: Record<string, string> = {
   students: 'Learners served',
@@ -46,44 +47,49 @@ function useSiteStats() {
 
 const courseHref = (course: Course) => `/courses/${course.slug ?? course.id}`;
 
+/** Accept the YouTube URL shapes stored by the admin, but only embed a real video. */
+function youtubeVideoId(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,})/);
+  return match?.[1] ?? null;
+}
+
 export function HomePage() {
   const { site, loading, error } = useSite();
   const stats = useSiteStats();
-  const [bannerIndex, setBannerIndex] = useState(0);
-  const [failedBannerImages, setFailedBannerImages] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (!site?.banners || site.banners.length < 2) return;
-    const timer = window.setInterval(() => setBannerIndex((index) => (index + 1) % site.banners.length), 8000);
-    return () => window.clearInterval(timer);
-  }, [site?.banners]);
+  const [previewCourse, setPreviewCourse] = useState<Course | null>(null);
 
   if (loading) return <LoadingBlock label="Loading the institute…" className="min-h-[60vh]" />;
   if (error || !site) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-20">
+      <div className="mx-auto max-w-3xl px-6 py-12">
         <ErrorBlock message={error ?? 'Institute information is unavailable.'} />
       </div>
     );
   }
 
-  const banner = site.banners[bannerIndex];
   const settings = site.settings;
   const leadCourse = site.featured_courses[0];
-  const secondaryCourses = site.featured_courses.slice(1, 4);
   const leadPublication = site.latest_publications[0];
   const otherPublications = site.latest_publications.slice(1, 4);
-  const ticker = [
-    ...site.focus_areas.slice(0, 8).map((area) => area.name),
-    'Research',
-    'Professional education',
-    'Institutional advisory',
-  ];
-  const bannerLink = banner?.link_url ?? '';
-  const internalBannerLink = /^\/(?!\/)/.test(bannerLink) ? bannerLink : null;
-  const externalBannerLink = /^https?:\/\//i.test(bannerLink) ? bannerLink : null;
-  const bannerImageUrl = banner?.image_path ? assetUrl(banner.image_path) : null;
-  const showBannerImage = Boolean(bannerImageUrl) && !failedBannerImages.includes(bannerImageUrl ?? '');
+
+  // The capability band carries the institution's active notice.
+  const advertBanner = site.banners[0] ?? null;
+  const advertLinkUrl = advertBanner?.link_url ?? '';
+  const advertInternalLink = /^\/(?!\/)/.test(advertLinkUrl) ? advertLinkUrl : null;
+  const advertExternalLink = /^https?:\/\//i.test(advertLinkUrl) ? advertLinkUrl : null;
+
+  // hero_videos also contains Instagram and YouTube post links. Only URLs that
+  // can actually be embedded are offered as films.
+  const youtubeVideos = (site.videos ?? []).flatMap((video) => {
+    const videoId = youtubeVideoId(video.youtube_url);
+    // The hero-video table also carries the sport channel's clips; this section
+    // is specifically the institute's research, learning and advisory film room.
+    return videoId && !/sport/i.test(video.title) ? [{ ...video, videoId }] : [];
+  });
+  const featuredVideo = youtubeVideos[0] ?? null;
+  const featuredVideoDescription = featuredVideo?.description?.replace(/\s+/g, ' ').trim() ?? '';
+  const activeCourse = previewCourse ?? leadCourse;
 
   return (
     <div>
@@ -93,7 +99,7 @@ export function HomePage() {
         <div className="pointer-events-none absolute -right-24 top-16 h-[24rem] w-[24rem] rounded-full border border-brass-400/20" aria-hidden="true" />
 
         <div className="shell relative">
-          <div className="grid gap-12 pb-14 pt-12 lg:grid-cols-12 lg:gap-10 lg:pb-20 lg:pt-16">
+          <div className="grid gap-10 pb-10 pt-8 lg:grid-cols-12 lg:gap-10 lg:pb-14 lg:pt-12">
             <div className="lg:col-span-7">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[10px] uppercase tracking-[0.22em] text-paper/50">
                 <span className="h-1.5 w-1.5 rounded-full bg-brass-400" aria-hidden="true" />
@@ -155,75 +161,29 @@ export function HomePage() {
             <div className="lg:col-span-5 lg:flex lg:flex-col lg:justify-center">
               <figure className="relative mx-auto max-w-md lg:ml-auto">
                 <div className="absolute -left-3 -top-3 h-full w-full border border-brass-400/30" aria-hidden="true" />
-                {showBannerImage && bannerImageUrl ? (
-                  <Parallax className="relative aspect-[4/3] bg-ink-800" strength={0.045}>
-                    <img
-                      src={bannerImageUrl}
-                      alt={banner?.title ?? ''}
-                      loading="eager"
-                      decoding="async"
-                      className="h-full w-full object-cover"
-                      onError={() =>
-                        setFailedBannerImages((previous) =>
-                          bannerImageUrl && !previous.includes(bannerImageUrl) ? [...previous, bannerImageUrl] : previous,
-                        )
-                      }
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/10 to-transparent" aria-hidden="true" />
-                    {banner?.subtitle ? (
-                      <p className="absolute bottom-5 left-5 right-5 font-display text-lg leading-snug text-paper">{banner.subtitle}</p>
-                    ) : null}
-                  </Parallax>
-                ) : (
-                  <div className="relative flex aspect-[4/3] flex-col justify-between border border-paper/15 bg-ink-800/60 p-6">
-                    <div className="flex items-start justify-between">
-                      <span className="eyebrow text-brass-300">Institutional file</span>
-                      <span className="font-mono text-[10px] text-paper/35">GIRA / 01</span>
-                    </div>
-                    <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
-                      <span className="absolute inset-0 rounded-full border border-paper/15" aria-hidden="true" />
-                      <span className="absolute inset-4 rounded-full border border-brass-400/30" aria-hidden="true" />
-                      <img src="/logo-512.png" alt="" className="h-12 w-12 object-contain opacity-90" />
-                    </div>
-                    <div>
-                      <p className="font-display text-xl leading-tight text-paper">
-                        {settings.institution_full_name ?? 'Global Institute of Research & Advisory'}
+                <div className="relative flex aspect-[4/3] flex-col justify-between border border-paper/15 bg-ink-800/60 p-6">
+                  <div className="flex items-start justify-between">
+                    <span className="eyebrow text-brass-300">Institutional file</span>
+                    <span className="font-mono text-[10px] text-paper/35">GIRA / 01</span>
+                  </div>
+                  <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
+                    <span className="absolute inset-0 rounded-full border border-paper/15" aria-hidden="true" />
+                    <span className="absolute inset-4 rounded-full border border-brass-400/30" aria-hidden="true" />
+                    <img src="/logo-512.png" alt="" className="h-12 w-12 object-contain opacity-90" />
+                  </div>
+                  <div>
+                    <p className="font-display text-xl leading-tight text-paper">
+                      {settings.institution_full_name ?? 'Global Institute of Research & Advisory'}
+                    </p>
+                    <div className="mt-4 flex items-end justify-between gap-4 border-t border-paper/15 pt-4">
+                      <p className="max-w-[12rem] text-xs leading-relaxed text-paper/50">
+                        Evidence, capability and advisory for institutions that intend to act.
                       </p>
-                      <div className="mt-4 flex items-end justify-between gap-4 border-t border-paper/15 pt-4">
-                        <p className="max-w-[12rem] text-xs leading-relaxed text-paper/50">
-                          Evidence, capability and advisory for institutions that intend to act.
-                        </p>
-                        <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] text-paper/30">Kigali · RW</span>
-                      </div>
+                      <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] text-paper/30">Kigali · RW</span>
                     </div>
                   </div>
-                )}
-              </figure>
-
-              {banner ? (
-                <div className="mx-auto mt-8 max-w-md border-t border-paper/15 pt-4 lg:ml-auto">
-                  <p className="eyebrow text-brass-300">Institutional announcement</p>
-                  <p className="mt-2 font-display text-lg leading-snug text-paper">{banner.title}</p>
-                  {banner.subtitle ? <p className="mt-1 text-xs text-paper/50">{banner.subtitle}</p> : null}
-                  {internalBannerLink ? (
-                    <Link
-                      to={internalBannerLink}
-                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-brass-200 transition hover:text-paper"
-                    >
-                      Read the notice <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-                  ) : externalBannerLink ? (
-                    <a
-                      href={externalBannerLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-brass-200 transition hover:text-paper"
-                    >
-                      Read the notice <ArrowRight className="h-3.5 w-3.5" />
-                    </a>
-                  ) : null}
                 </div>
-              ) : null}
+              </figure>
             </div>
           </div>
 
@@ -238,21 +198,226 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="border-b border-ink/10 bg-paper py-4">
-        <Marquee>
-          {ticker.map((item, index) => (
-            <span key={`${item}-${index}`} className="flex items-center">
-              <span className="whitespace-nowrap px-7 font-display text-lg italic text-ink/55">{item}</span>
-              <span className="text-[10px] text-brass-500" aria-hidden="true">
-                ✳
-              </span>
-            </span>
-          ))}
-        </Marquee>
+      <section className="relative overflow-hidden border-b border-ink/10 bg-paper-light py-10 lg:py-14">
+        <div className="pointer-events-none absolute inset-0 blueprint opacity-35" aria-hidden="true" />
+        <div className="shell relative">
+          <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+            <div className="lg:col-span-7">
+              <Reveal>
+                <Eyebrow className="text-brass-600">The institute, in motion</Eyebrow>
+              </Reveal>
+              <Reveal delay={70}>
+                <h2 className="mt-4 display-2 max-w-3xl text-ink">See the work behind the mandate.</h2>
+              </Reveal>
+            </div>
+            <Reveal delay={120} className="lg:col-span-4 lg:col-start-9">
+              <p className="text-sm leading-relaxed text-ink/60">
+                A short film on how GIRA connects research, professional education and advisory practice for the
+                institutions it serves.
+              </p>
+            </Reveal>
+          </div>
+
+          {featuredVideo ? (
+            <div className="mt-10 grid gap-8 lg:grid-cols-12">
+              <Reveal className="lg:col-span-8">
+                <div className="group relative aspect-video overflow-hidden border border-ink/15 bg-ink shadow-lift">
+                  <iframe
+                    src={`https://www.youtube-nocookie.com/embed/${featuredVideo.videoId}?rel=0`}
+                    title={featuredVideo.title}
+                    className="absolute inset-0 h-full w-full"
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    referrerPolicy="strict-origin-when-cross-origin"
+                    allowFullScreen
+                  />
+                  <span className="pointer-events-none absolute left-0 top-0 bg-ink/90 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-paper/75">
+                    GIRA / Film 01
+                  </span>
+                </div>
+                <div className="mt-5 flex flex-col gap-5 border-t border-ink/15 pt-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="max-w-2xl">
+                    <p className="eyebrow text-brass-600">Now showing</p>
+                    <h3 className="mt-2 font-display text-2xl leading-tight text-ink">{featuredVideo.title}</h3>
+                    {featuredVideoDescription ? (
+                      <p className="mt-2 text-sm leading-relaxed text-ink/60">{featuredVideoDescription}</p>
+                    ) : null}
+                  </div>
+                  <a
+                    href={`https://www.youtube.com/watch?v=${featuredVideo.videoId}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-2 text-sm font-semibold text-ink transition hover:text-brass-700"
+                  >
+                    Watch on YouTube <ArrowUpRight className="h-4 w-4" />
+                  </a>
+                </div>
+              </Reveal>
+
+              <Reveal delay={120} className="lg:col-span-4">
+                <div className="border-t border-ink/15 pt-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <p className="eyebrow text-ink/50">The film room</p>
+                    <Play className="h-4 w-4 text-brass-600" strokeWidth={1.5} />
+                  </div>
+                  <p className="mt-3 text-sm leading-relaxed text-ink/60">
+                    Lectures, field notes and institutional conversations from the people doing the work.
+                  </p>
+                </div>
+
+                {youtubeVideos.length > 1 ? (
+                  <div className="mt-4 border-t border-ink/15">
+                    {youtubeVideos.slice(1, 4).map((video) => (
+                      <a
+                        key={video.id}
+                        href={`https://www.youtube.com/watch?v=${video.videoId}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex items-center gap-3 border-b border-ink/15 py-3"
+                      >
+                        <AssetImage
+                          src={`https://i.ytimg.com/vi/${video.videoId}/mqdefault.jpg`}
+                          alt=""
+                          className="h-14 w-24 shrink-0 bg-paper-dark"
+                        />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-semibold text-ink transition group-hover:text-brass-700">
+                            {video.title}
+                          </span>
+                          <span className="mt-1 block font-mono text-[9px] uppercase tracking-[0.16em] text-ink/40">
+                            Watch film
+                          </span>
+                        </span>
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="mt-4 border-t border-ink/15">
+                    {[
+                      ['Read the mandate', '/about'],
+                      ['Explore programmes', '/courses'],
+                      ['Meet the faculty', '/about'],
+                    ].map(([label, to]) => (
+                      <Link
+                        key={label}
+                        to={to}
+                        className="flex items-center justify-between gap-4 border-b border-ink/15 py-3 text-sm font-semibold text-ink transition hover:text-brass-700"
+                      >
+                        {label} <ArrowUpRight className="h-4 w-4 text-ink/30" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+
+                <a
+                  href={`https://www.youtube.com/watch?v=${featuredVideo.videoId}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group mt-5 inline-flex items-center gap-2 text-xs font-semibold text-brass-700"
+                >
+                  Visit the institute on YouTube
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform duration-500 group-hover:translate-x-1" />
+                </a>
+              </Reveal>
+            </div>
+          ) : (
+            <div className="mt-10 flex min-h-[18rem] flex-col justify-between border border-ink/15 bg-ink p-7 text-paper sm:p-9 lg:flex-row lg:items-end">
+              <div className="max-w-xl">
+                <p className="eyebrow text-brass-300">Film library</p>
+                <p className="mt-4 font-display text-3xl leading-tight">The institute's film room is being prepared.</p>
+                <p className="mt-3 text-sm leading-relaxed text-paper/60">
+                  New films, lectures and field notes will appear here. In the meantime, explore the mandate and the
+                  people behind it.
+                </p>
+              </div>
+              <ArrowLink to="/about" tone="paper">
+                About the institute
+              </ArrowLink>
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="relative overflow-hidden border-b border-ink/10 bg-brass-400 py-8 text-ink lg:py-10">
+        <div className="shell grid gap-8 lg:grid-cols-12 lg:items-stretch">
+          <div className="lg:col-span-7">
+            <div className="flex items-end justify-between gap-4 border-b border-ink/20 pb-3">
+              <div>
+                <p className="eyebrow text-ink/60">Institutional practice index</p>
+                <p className="mt-2 font-display text-2xl leading-tight">Built around the work institutions actually do.</p>
+              </div>
+              <span className="hidden font-mono text-[9px] uppercase tracking-[0.18em] text-ink/45 sm:block">2026 / Portfolio</span>
+            </div>
+            <div className="mt-4 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+              {site.focus_areas.slice(0, 8).map((area) => (
+                <Link
+                  key={area.id}
+                  to={`/services/${area.slug ?? area.id}`}
+                  className="group flex items-center justify-between gap-4 border-b border-ink/20 py-3 text-sm font-semibold transition hover:pl-1"
+                >
+                  <span>{area.name}</span>
+                  <ArrowUpRight className="h-4 w-4 shrink-0 text-ink/35 transition group-hover:text-ink" strokeWidth={1.5} />
+                </Link>
+              ))}
+            </div>
+            <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.17em] text-ink/55">
+              Research · Professional education · Institutional advisory
+            </p>
+          </div>
+
+          <div className="lg:col-span-5">
+            {advertInternalLink ? (
+              <Link to={advertInternalLink} className="group relative flex min-h-[22rem] flex-col justify-between overflow-hidden bg-ink p-7 text-paper">
+                <div className="absolute inset-0">
+                  <AssetImage src={advertBanner?.image_path} alt={advertBanner?.title ?? 'Institute announcement'} className="h-full w-full opacity-45 transition duration-700 group-hover:scale-[1.03] group-hover:opacity-55" />
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/25" aria-hidden="true" />
+                <div className="relative flex items-center justify-between gap-4">
+                  <span className="eyebrow text-brass-300">Institute notice</span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-paper/35">AD / 01</span>
+                </div>
+                <div className="relative max-w-sm">
+                  <p className="font-display text-2xl leading-tight">{advertBanner?.title ?? 'Advertise with the institute'}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-paper/65">{advertBanner?.subtitle ?? 'Reach researchers, institutions and professionals across the GIRA network.'}</p>
+                  <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-brass-200">Read the notice <ArrowRight className="h-3.5 w-3.5" /></span>
+                </div>
+              </Link>
+            ) : advertExternalLink ? (
+              <a href={advertExternalLink} target="_blank" rel="noopener noreferrer" className="group relative flex min-h-[22rem] flex-col justify-between overflow-hidden bg-ink p-7 text-paper">
+                <div className="absolute inset-0">
+                  <AssetImage src={advertBanner?.image_path} alt={advertBanner?.title ?? 'Institute announcement'} className="h-full w-full opacity-45 transition duration-700 group-hover:scale-[1.03] group-hover:opacity-55" />
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-r from-ink via-ink/85 to-ink/25" aria-hidden="true" />
+                <div className="relative flex items-center justify-between gap-4">
+                  <span className="eyebrow text-brass-300">Institute notice</span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-paper/35">AD / 01</span>
+                </div>
+                <div className="relative max-w-sm">
+                  <p className="font-display text-2xl leading-tight">{advertBanner?.title ?? 'Advertise with the institute'}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-paper/65">{advertBanner?.subtitle ?? 'Reach researchers, institutions and professionals across the GIRA network.'}</p>
+                  <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-brass-200">Read the notice <ArrowUpRight className="h-3.5 w-3.5" /></span>
+                </div>
+              </a>
+            ) : (
+              <Link to="/contact" className="group relative flex min-h-[22rem] flex-col justify-between overflow-hidden bg-ink p-7 text-paper">
+                <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-50" aria-hidden="true" />
+                <div className="relative flex items-center justify-between gap-4">
+                  <span className="eyebrow text-brass-300">Advertise with GIRA</span>
+                  <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-paper/35">AD / 02</span>
+                </div>
+                <div className="relative max-w-sm">
+                  <p className="font-display text-2xl leading-tight">Put your work in front of an evidence-led audience.</p>
+                  <p className="mt-2 text-sm leading-relaxed text-paper/65">Reach researchers, institutions and professionals across the GIRA network.</p>
+                  <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-brass-200">Start a conversation <ArrowRight className="h-3.5 w-3.5" /></span>
+                </div>
+              </Link>
+            )}
+          </div>
+        </div>
       </section>
 
       <section id="mandate" className="scroll-mt-24 border-b border-ink/10 bg-paper-light">
-        <div className="shell grid gap-8 py-16 lg:grid-cols-12 lg:gap-12 lg:py-24">
+        <div className="shell grid gap-8 py-10 lg:grid-cols-12 lg:gap-12 lg:py-14">
           <div className="lg:col-span-3">
             <Reveal>
               <Eyebrow className="text-brass-600">01 — The mandate</Eyebrow>
@@ -289,10 +454,55 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="bg-paper-light py-16 lg:py-24">
+      <section className="border-b border-ink/10 bg-paper py-9 lg:py-12">
+        <div className="shell grid gap-10 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-5">
+            <Reveal>
+              <Eyebrow className="text-brass-600">02 — The GIRA method</Eyebrow>
+            </Reveal>
+            <Reveal delay={70}>
+              <h2 className="mt-4 display-2 max-w-lg text-ink">We do not stop at the report.</h2>
+            </Reveal>
+            <Reveal delay={130}>
+              <p className="mt-5 max-w-lg text-sm leading-relaxed text-ink/65">
+                Every engagement moves from a sharper question to stronger capability to practice that lasts after the
+                project closes. Research, learning and advisory are designed together, not sold separately.
+              </p>
+              <div className="mt-6">
+                <ArrowLink to="/about">How the institute works</ArrowLink>
+              </div>
+            </Reveal>
+          </div>
+
+          <div className="lg:col-span-7">
+            <ol className="grid gap-px border border-ink/10 bg-ink/10 sm:grid-cols-3">
+              {[
+                ['01', 'Frame', 'We define the decision, the evidence gap and the institutional context before proposing work.'],
+                ['02', 'Build', 'We combine research, training and advisory support around the capability the institution needs.'],
+                ['03', 'Apply', 'We stay through application, so the evidence becomes practice rather than a document.'],
+              ].map(([number, title, text], index) => (
+                <li key={title} className={cn('flex flex-col justify-between p-6', index === 1 ? 'bg-ink text-paper' : 'bg-paper-light text-ink')}>
+                  <span className={cn('font-mono text-[10px]', index === 1 ? 'text-brass-300' : 'text-brass-600')}>{number}</span>
+                  <div className="mt-10">
+                    <h3 className={cn('font-display text-2xl leading-tight', index === 1 ? 'text-paper' : 'text-ink')}>{title}</h3>
+                    <p className={cn('mt-2 text-sm leading-relaxed', index === 1 ? 'text-paper/70' : 'text-ink/60')}>{text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/55">
+              <span>Research</span><span className="h-px w-6 bg-ink/20" aria-hidden="true" />
+              <span>Professional education</span><span className="h-px w-6 bg-ink/20" aria-hidden="true" />
+              <span>Institutional advisory</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-paper-light py-10 lg:py-14">
         <div className="shell">
           <SectionHead
-            index="02"
+            index="03"
             eyebrow="Professional training"
             title="Programmes built for practitioners"
             description="Short, rigorous courses designed around real institutional problems — delivered online, in person or hybrid."
@@ -305,59 +515,87 @@ export function HomePage() {
             </div>
           ) : (
             <div className="mt-12 grid gap-10 lg:grid-cols-12">
-              {leadCourse ? (
-                <Reveal className="lg:col-span-7">
+              <Reveal className="lg:col-span-7">
+                {activeCourse ? (
                   <article className="group">
-                    <Link to={courseHref(leadCourse)} className="img-mask relative block aspect-[16/11] bg-paper-dark">
-                      <AssetImage src={leadCourse.image_url} alt={leadCourse.title} className="h-full w-full" />
+                    <Link to={courseHref(activeCourse)} className="img-mask relative block aspect-[16/11] bg-paper-dark">
+                      <AssetImage
+                        key={activeCourse.id}
+                        src={activeCourse.image_url}
+                        alt={activeCourse.title}
+                        className="image-swap h-full w-full"
+                      />
                       <span className="absolute left-0 top-0 bg-paper/95 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/70">
-                        Featured programme
+                        Programme preview
+                      </span>
+                      <span className="absolute bottom-3 right-3 bg-ink/85 px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.16em] text-paper/75">
+                        {String(site.featured_courses.findIndex((course) => course.id === activeCourse.id) + 1).padStart(2, '0')} /{' '}
+                        {String(site.featured_courses.length).padStart(2, '0')}
                       </span>
                     </Link>
                     <div className="mt-5 flex items-start justify-between gap-6 border-t border-ink/15 pt-4">
                       <div>
-                        <p className="eyebrow text-ink/40">
-                          {leadCourse.category?.name ?? 'Professional training'}
-                          {leadCourse.level ? ` · ${titleCase(leadCourse.level)}` : ''}
+                        <p className="eyebrow text-ink/45">
+                          {activeCourse.category?.name ?? 'Professional training'}
+                          {activeCourse.level ? ` · ${titleCase(activeCourse.level)}` : ''}
                         </p>
                         <h3 className="mt-2 max-w-xl font-display text-2xl leading-tight text-ink sm:text-3xl">
-                          <Link to={courseHref(leadCourse)} className="link-underline">
-                            {leadCourse.title}
+                          <Link to={courseHref(activeCourse)} className="link-underline">
+                            {activeCourse.title}
                           </Link>
                         </h3>
-                        <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-relaxed text-ink/55">{leadCourse.summary}</p>
+                        <p className="mt-2 line-clamp-2 max-w-xl text-sm leading-relaxed text-ink/60">{activeCourse.summary}</p>
+                        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/45">
+                          <span>{activeCourse.duration ?? 'Flexible duration'}</span>
+                          <span className="h-1 w-1 rounded-full bg-brass-500" aria-hidden="true" />
+                          <span>{activeCourse.delivery_mode?.replace(/_/g, ' ') ?? 'Online or hybrid'}</span>
+                        </div>
                       </div>
                       <div className="shrink-0 text-right">
                         <p className="font-mono text-sm text-ink">
-                          {new Intl.NumberFormat('en-RW', { maximumFractionDigits: 0 }).format(Number(leadCourse.price))} {leadCourse.currency}
+                          {new Intl.NumberFormat('en-RW', { maximumFractionDigits: 0 }).format(Number(activeCourse.price))} {activeCourse.currency}
                         </p>
-                        <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/40">{leadCourse.duration ?? 'Flexible'}</p>
+                        <Link to={courseHref(activeCourse)} className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-brass-700 transition hover:text-ink">
+                          View programme <ArrowUpRight className="h-3.5 w-3.5" />
+                        </Link>
                       </div>
                     </div>
                   </article>
-                </Reveal>
-              ) : null}
+                ) : null}
+                <p className="mt-4 hidden font-mono text-[9px] uppercase tracking-[0.16em] text-ink/40 lg:block">
+                  Hover a programme to preview its image
+                </p>
+              </Reveal>
 
               <div className="lg:col-span-5">
                 <div className="border-t border-ink/15">
-                  {secondaryCourses.map((course, index) => (
-                    <Reveal key={course.id} delay={index * 80}>
-                      <Link
-                        to={courseHref(course)}
-                        className="group grid grid-cols-[auto_1fr_auto] items-start gap-4 border-b border-ink/15 py-6"
-                      >
-                        <span className="pt-1 font-mono text-[10px] text-brass-600">{String(index + 2).padStart(2, '0')}</span>
+                  {site.featured_courses.map((course, index) => (
+                    <Link
+                      key={course.id}
+                      to={courseHref(course)}
+                      onMouseEnter={() => setPreviewCourse(course)}
+                      onFocus={() => setPreviewCourse(course)}
+                      className={cn(
+                        'group block border-b border-ink/15 px-2 py-5 transition-colors duration-300 sm:px-3',
+                        activeCourse?.id === course.id ? 'bg-paper/80' : 'hover:bg-paper/50',
+                      )}
+                    >
+                      <div className="grid grid-cols-[auto_1fr_auto] items-start gap-4">
+                        <span className="pt-1 font-mono text-[10px] text-brass-600">{String(index + 1).padStart(2, '0')}</span>
                         <div className="min-w-0">
-                          <p className="eyebrow text-ink/35">{course.category?.name ?? 'Programme'}</p>
+                          <p className="eyebrow text-ink/40">{course.category?.name ?? 'Programme'}</p>
                           <h3 className="mt-1.5 font-display text-xl leading-tight text-ink transition group-hover:text-brass-700">{course.title}</h3>
-                          <p className="mt-1 line-clamp-2 text-sm text-ink/50">{course.summary}</p>
+                          <p className="mt-1 line-clamp-2 text-sm text-ink/55">{course.summary}</p>
                         </div>
                         <ArrowUpRight
                           className="mt-1 h-4 w-4 text-ink/30 transition duration-500 ease-editorial group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink"
                           strokeWidth={1.75}
                         />
-                      </Link>
-                    </Reveal>
+                      </div>
+                      <div className="mt-3 pl-8 lg:hidden">
+                        <AssetImage src={course.image_url} alt={course.title} className="h-32 w-full bg-paper-dark" />
+                      </div>
+                    </Link>
                   ))}
                 </div>
 
@@ -378,51 +616,163 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-ink py-16 text-paper grain grain-light lg:py-24">
-        <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-50" aria-hidden="true" />
+      <section className="relative overflow-hidden border-b border-ink/10 bg-paper-light py-10 lg:py-14">
+        <div className="pointer-events-none absolute inset-0 blueprint opacity-30" aria-hidden="true" />
         <div className="shell relative">
           <SectionHead
-            index="03"
-            eyebrow="Research &amp; advisory"
+            index="04"
+            eyebrow="Research & advisory"
             title="Where evidence meets institutional practice"
             description="Our advisory work spans governance, monitoring and evaluation, digital transformation, and institutional strengthening."
-            action={<ArrowLink to="/services" tone="paper">All advisory services</ArrowLink>}
-            tone="paper"
+            action={<ArrowLink to="/services">All advisory services</ArrowLink>}
           />
 
           {site.focus_areas.length === 0 ? (
-            <p className="mt-10 max-w-xl text-sm text-paper/55">
-              The advisory portfolio is being published. Contact the institute to discuss a mandate directly.
-            </p>
+            <div className="mt-10 border border-ink/10 bg-paper p-8 sm:p-10">
+              <p className="eyebrow text-brass-600">Advisory portfolio</p>
+              <p className="mt-3 max-w-xl font-display text-2xl leading-tight text-ink">
+                The portfolio is being published.
+              </p>
+              <p className="mt-2 max-w-xl text-sm leading-relaxed text-ink/65">
+                Contact the institute to discuss a research or advisory mandate directly.
+              </p>
+              <div className="mt-5"><ArrowLink to="/contact">Contact the advisory office</ArrowLink></div>
+            </div>
           ) : (
-            <ul className="mt-10 border-t border-paper/15">
-              {site.focus_areas.slice(0, 6).map((area, index) => (
-                <li key={area.id}>
-                  <Link
-                    to={`/services/${area.id}`}
-                    className="group grid gap-2 border-b border-paper/15 py-6 transition-colors duration-500 hover:bg-paper/[0.04] md:grid-cols-[64px_1.1fr_1fr_auto] md:items-center md:gap-6 md:px-3"
-                  >
-                    <span className="font-mono text-[10px] text-brass-300">{String(index + 1).padStart(2, '0')}</span>
-                    <h3 className="font-display text-2xl leading-tight transition group-hover:text-brass-200 md:text-3xl">{area.name}</h3>
-                    <p className="line-clamp-2 text-sm leading-relaxed text-paper/50">
-                      {area.description ?? 'Advisory support tailored to institutional priorities.'}
-                    </p>
-                    <span className="eyebrow flex items-center gap-2 text-paper/40 transition group-hover:text-paper">
-                      {area.service_count} services
-                      <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <div className="mt-12 grid gap-8 lg:grid-cols-12">
+              <Reveal className="lg:col-span-4">
+                <div className="relative overflow-hidden bg-ink p-7 text-paper grain grain-light sm:p-8">
+                  <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full border border-paper/10" aria-hidden="true" />
+                  <p className="eyebrow text-brass-300">How we engage</p>
+                  <p className="mt-4 font-display text-[1.65rem] leading-[1.12] text-paper">
+                    We bring the question, the method and the institution into the same room.
+                  </p>
+                  <ol className="mt-8 border-t border-paper/15">
+                    {[
+                      ['01', 'Brief', 'The institutional problem, context and intended outcome.'],
+                      ['02', 'Review', 'Scope, feasibility and the evidence required.'],
+                      ['03', 'Proposal', 'Timeline, team and fee guidance before work begins.'],
+                    ].map(([number, title, text]) => (
+                      <li key={title} className="grid grid-cols-[2rem_1fr] gap-3 border-b border-paper/15 py-4">
+                        <span className="font-mono text-[9px] text-brass-300">{number}</span>
+                        <div>
+                          <p className="text-sm font-semibold text-paper">{title}</p>
+                          <p className="mt-1 text-xs leading-relaxed text-paper/65">{text}</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                  <ArrowLink to="/request-service" tone="paper" className="mt-5">
+                    Submit a project brief
+                  </ArrowLink>
+                </div>
+              </Reveal>
+
+              <div className="lg:col-span-8">
+                <div className="grid gap-px border border-ink/10 bg-ink/10 sm:grid-cols-2">
+                  {site.focus_areas.slice(0, 6).map((area, index) => (
+                    <Link
+                      key={area.id}
+                      to={`/services/${area.slug ?? area.id}`}
+                      className="group flex flex-col justify-between bg-paper p-6 transition-colors duration-300 hover:bg-white sm:p-7"
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-brass-700">
+                          {String(index + 1).padStart(2, '0')} / Portfolio
+                        </span>
+                        <ArrowUpRight className="h-4 w-4 text-ink/30 transition duration-500 ease-editorial group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-ink" strokeWidth={1.5} />
+                      </div>
+                      <div className="mt-8">
+                        <h3 className="font-display text-2xl leading-tight text-ink transition group-hover:text-brass-700">{area.name}</h3>
+                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink/65">
+                          {area.description ?? 'Advisory support tailored to institutional priorities.'}
+                        </p>
+                      </div>
+                      <p className="mt-5 border-t border-ink/10 pt-3 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/45">
+                        {area.service_count} services · Explore practice
+                      </p>
+                    </Link>
+                  ))}
+                </div>
+                <p className="mt-5 max-w-2xl text-sm leading-relaxed text-ink/60">
+                  Each practice is delivered by the same faculty and advisors who teach the institute's programmes, so the
+                  method is consistent from the classroom to the institutional mandate.
+                </p>
+              </div>
+            </div>
           )}
         </div>
       </section>
 
-      <section className="bg-paper py-16 lg:py-24">
+      <section className="relative overflow-hidden bg-ink py-10 text-paper grain grain-light lg:py-14">
+        <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-50" aria-hidden="true" />
+        <div className="shell relative">
+          <SectionHead
+            index="05"
+            eyebrow="The platform"
+            title="One environment for the full institutional cycle."
+            description="From the first course to the final advisory deliverable, the institute keeps learning, evidence and engagement in one account."
+            action={<ArrowLink to="/get-started" tone="paper">Open an account</ArrowLink>}
+            tone="paper"
+          />
+
+          <div className="mt-12 grid gap-px border border-paper/15 bg-paper/15 lg:grid-cols-3">
+            {[
+              {
+                number: '01',
+                title: 'Learner portal',
+                text: 'Enrol, follow your curriculum, submit assessments and collect certificates without losing the thread.',
+                link: '/get-started',
+                action: 'Start learning',
+                icon: GraduationCap,
+              },
+              {
+                number: '02',
+                title: 'Advisory desk',
+                text: 'Submit a brief, follow scope and deliverables, and keep the institutional record of an engagement together.',
+                link: '/services',
+                action: 'Explore advisory',
+                icon: Building2,
+              },
+              {
+                number: '03',
+                title: 'Knowledge library',
+                text: 'Read research, commentary and practical briefings produced by the institute’s faculty and advisors.',
+                link: '/publications',
+                action: 'Open the library',
+                icon: Search,
+              },
+            ].map(({ number, title, text, link, action, icon: Icon }) => (
+              <Link key={title} to={link} className="group flex flex-col justify-between bg-ink p-7 transition-colors duration-500 hover:bg-ink-800 sm:p-8">
+                <div className="flex items-center justify-between gap-4">
+                  <span className="font-mono text-[10px] text-brass-300">{number}</span>
+                  <Icon className="h-5 w-5 text-paper/40 transition group-hover:text-brass-300" strokeWidth={1.5} />
+                </div>
+                <div className="mt-12">
+                  <h3 className="font-display text-2xl leading-tight text-paper">{title}</h3>
+                  <p className="mt-3 text-sm leading-relaxed text-paper/70">{text}</p>
+                  <span className="mt-6 inline-flex items-center gap-2 border-t border-paper/15 pt-4 text-xs font-semibold text-brass-200">
+                    {action} <ArrowRight className="h-3.5 w-3.5 transition-transform duration-500 group-hover:translate-x-1" />
+                  </span>
+                </div>
+              </Link>
+            ))}
+          </div>
+
+          <div className="mt-7 flex flex-col justify-between gap-3 border-t border-paper/15 pt-5 sm:flex-row sm:items-center">
+            <p className="text-sm text-paper/60">Already registered? Your portal keeps every programme and advisory record in one place.</p>
+            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs font-semibold text-paper">
+              <Link to="/login" className="link-underline">Sign in</Link>
+              <Link to="/get-started" className="link-underline text-brass-200">Create an account</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-paper py-10 lg:py-14">
         <div className="shell">
           <SectionHead
-            index="04"
+            index="06"
             eyebrow="Knowledge"
             title="Latest from the institute"
             description="Research commentary, institutional updates and practical briefings from our faculty and advisors."
@@ -488,10 +838,10 @@ export function HomePage() {
       </section>
 
       {site.team.length > 0 ? (
-        <section className="border-t border-ink/10 bg-paper-light py-16 lg:py-24">
+        <section className="border-t border-ink/10 bg-paper-light py-10 lg:py-14">
           <div className="shell">
             <SectionHead
-              index="05"
+              index="07"
               eyebrow="Leadership"
               title="Faculty and advisory leadership"
               description="Practitioners and researchers who lead our teaching and advisory engagements."
@@ -521,7 +871,7 @@ export function HomePage() {
       ) : null}
 
       <section className="relative overflow-hidden bg-brass-400 text-ink grain">
-        <div className="shell relative grid items-end gap-10 py-16 lg:grid-cols-12 lg:py-20">
+        <div className="shell relative grid items-end gap-10 py-10 lg:grid-cols-12 lg:py-12">
           <div className="lg:col-span-8">
             <p className="eyebrow text-ink/50">Work with the institute</p>
             <h2 className="mt-4 max-w-4xl font-display text-[clamp(2.2rem,5vw,4.2rem)] font-light leading-[1.02] tracking-[-0.03em]">
@@ -588,7 +938,7 @@ export function AboutPage() {
       />
 
       <section className="bg-paper-light">
-        <div className="shell grid gap-8 py-16 lg:grid-cols-12 lg:gap-12 lg:py-24">
+        <div className="shell grid gap-8 py-10 lg:grid-cols-12 lg:gap-12 lg:py-14">
           <div className="lg:col-span-3">
             <Reveal>
               <Eyebrow className="text-brass-600">01 / Mission</Eyebrow>
@@ -614,7 +964,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-ink py-16 text-paper grain grain-light lg:py-24">
+      <section className="relative overflow-hidden bg-ink py-10 text-paper grain grain-light lg:py-14">
         <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-50" aria-hidden="true" />
         <div className="shell relative grid gap-8 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-4">
@@ -644,7 +994,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="bg-paper py-16 lg:py-24">
+      <section className="bg-paper py-10 lg:py-14">
         <div className="shell">
           <SectionHead
             index="03"
@@ -670,7 +1020,7 @@ export function AboutPage() {
       </section>
 
       <section className="border-y border-ink/10 bg-paper-light">
-        <div className="shell grid gap-10 py-14 lg:grid-cols-12 lg:gap-12">
+        <div className="shell grid gap-10 py-9 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-4">
             <img src="/logo-512.png" alt="GIRA Institute" className="h-16 w-16 object-contain" />
             <h2 className="mt-5 display-2 text-ink">Institutional profile</h2>
@@ -696,7 +1046,7 @@ export function AboutPage() {
       </section>
 
       {site && site.team.length > 0 ? (
-        <section className="bg-paper py-16 lg:py-24">
+        <section className="bg-paper py-10 lg:py-14">
           <div className="shell">
             <SectionHead
               index="04"
@@ -732,7 +1082,7 @@ export function AboutPage() {
         <div className="shell flex flex-col items-start justify-between gap-6 py-12 sm:flex-row sm:items-center">
           <div>
             <p className="eyebrow text-brass-300">Collaborate</p>
-            <h2 className="mt-2 max-w-2xl font-display text-2xl leading-snug sm:text-3xl">
+            <h2 className="mt-2 max-w-2xl font-display text-2xl leading-snug text-paper sm:text-3xl">
               Work with a team that treats evidence as a starting point, not a conclusion.
             </h2>
           </div>
@@ -768,7 +1118,7 @@ export function FocusAreasPage() {
         ]}
       />
 
-      <section className="bg-paper-light py-12 lg:py-16">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell">
           {areas.length === 0 ? (
             <EmptyBlock
@@ -785,7 +1135,7 @@ export function FocusAreasPage() {
               {areas.map((area, index) => (
                 <li key={area.id}>
                   <Link
-                    to={`/services/${area.id}`}
+                    to={`/services/${area.slug ?? area.id}`}
                     className="group grid gap-4 border-b border-ink/15 py-8 transition-colors duration-500 hover:bg-paper/60 lg:grid-cols-12 lg:items-start lg:gap-6 lg:px-2 lg:py-10"
                   >
                     <div className="lg:col-span-2">
@@ -815,7 +1165,7 @@ export function FocusAreasPage() {
         </div>
       </section>
 
-      <section className="bg-paper py-14 lg:py-20">
+      <section className="bg-paper py-9 lg:py-12">
         <div className="shell grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <Eyebrow className="text-brass-600">How an engagement begins</Eyebrow>
@@ -914,7 +1264,7 @@ export function ContactPage() {
         ]}
       />
 
-      <section className="bg-paper-light py-14 lg:py-20">
+      <section className="bg-paper-light py-9 lg:py-12">
         <div className="shell grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <Eyebrow className="text-brass-600">Direct lines</Eyebrow>
@@ -1067,7 +1417,7 @@ export function SupportPage({ technical = false }: { technical?: boolean }) {
         }
       />
 
-      <section className="bg-paper-light py-14 lg:py-20">
+      <section className="bg-paper-light py-9 lg:py-12">
         <div className="shell grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-5">
             <Eyebrow className="text-brass-600">What we can help with</Eyebrow>
@@ -1191,7 +1541,13 @@ export function SearchPage() {
   const [params, setParams] = useSearchParams();
   const query = params.get('q') ?? '';
   const [input, setInput] = useState(query);
+  const debouncedInput = useDebounced(input, 350);
   useEffect(() => setInput(query), [query]);
+  useEffect(() => {
+    const next = debouncedInput.trim();
+    if (next === query) return;
+    setParams(next ? { q: next } : {}, { replace: true });
+  }, [debouncedInput, query, setParams]);
   const { data, loading, error } = useApi<SearchResponse>(query ? `/search?q=${encodeURIComponent(query)}` : null, [query]);
 
   const courses = data?.groups?.courses ?? [];
@@ -1234,7 +1590,7 @@ export function SearchPage() {
         </form>
       </PageHero>
 
-      <section className="bg-paper-light py-12 lg:py-16">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell max-w-5xl">
           {!query ? (
             <EmptyBlock
@@ -1276,7 +1632,7 @@ export function SearchPage() {
                   {services.map((service, index) => (
                     <SearchResultRow
                       key={service.id}
-                      to={`/services/detail/${service.id}`}
+                      to={service.url ?? `/services/detail/${service.id}`}
                       index={index}
                       meta={`Advisory${service.category?.name ? ` · ${service.category.name}` : ''}`}
                       title={service.title}
@@ -1397,8 +1753,9 @@ export function LegalPage({ path }: { path: 'privacy' | 'terms' | 'cookies' }) {
       sections: [
         ['Essential cookies', 'A session cookie maintains your authenticated session. It is required for sign-in and portal access and cannot be disabled while using those features.'],
         ['Security storage', 'A CSRF token is held for the session to protect state-changing requests. Cart contents are stored locally in your browser under the key gira_cart.'],
-        ['Analytics', 'The institute records page views in its own database to understand which institutional content is used. Optional third-party analytics are not enabled unless explicitly configured and consented to.'],
-        ['Managing cookies', 'You can clear cookies and local storage through your browser. Essential cookies will be recreated when you next sign in.'],
+        ['Consent preference', 'Your cookie choice is stored in the gira_cookie_consent first-party cookie for up to one year, with a local fallback, so the notice is not shown on every visit.'],
+        ['Analytics', 'With your consent, the institute records page views in its own database to understand which institutional content is used. If you decline, analytics storage is not used. Third-party analytics are not enabled.'],
+        ['Managing cookies', 'You can change your choice at any time using Cookie settings in the footer. You may also clear cookies and local storage through your browser. Essential cookies will be recreated when you next sign in.'],
       ],
     },
   }[path];
@@ -1415,7 +1772,7 @@ export function LegalPage({ path }: { path: 'privacy' | 'terms' | 'cookies' }) {
         lead={content.intro}
       />
 
-      <section className="bg-paper-light py-12 lg:py-16">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell grid gap-10 lg:grid-cols-12 lg:gap-14">
           <aside className="lg:col-span-3">
             <div className="lg:sticky lg:top-28">
@@ -1456,88 +1813,36 @@ export function LegalPage({ path }: { path: 'privacy' | 'terms' | 'cookies' }) {
   );
 }
 
-export function LoginPage() {
-  const { login, user, homePath } = useAuth();
+type AuthMode = 'signin' | 'register';
+
+export function GetStartedPage({ initialMode = 'signin', standalone = false }: { initialMode?: AuthMode; standalone?: boolean }) {
+  const { login, register, user, homePath } = useAuth();
   const [params] = useSearchParams();
   const navigate = useNavigate();
-  const [form, setForm] = useState({ email: '', password: '' });
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+  const [loginForm, setLoginForm] = useState({ email: '', password: '' });
+  const [registerForm, setRegisterForm] = useState({ fullName: '', email: '', password: '', confirmation: '' });
+  const [fields, setFields] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // Only same-site paths are accepted as a post-login destination; protocol-
+
+  // Only same-site paths are accepted as a post-auth destination; protocol-
   // relative and absolute URLs would allow an open redirect.
   const requestedNext = params.get('next');
   const safeNext = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : null;
+
+  useEffect(() => setMode(initialMode), [initialMode]);
 
   useEffect(() => {
     if (user) navigate(safeNext ?? homePath, { replace: true });
   }, [user, homePath, navigate, safeNext]);
 
-  const submit = async (event: React.FormEvent) => {
-    event.preventDefault();
-    setBusy(true);
+  const switchMode = (next: AuthMode) => {
+    if (next === mode) return;
+    setMode(next);
     setError(null);
-    try {
-      const account = await login(form.email, form.password);
-      const destination = safeNext;
-      navigate(destination ?? (account.role === 'admin' ? '/admin' : account.role === 'manager' ? '/manager' : '/dashboard'), { replace: true });
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Sign-in failed.');
-    } finally {
-      setBusy(false);
-    }
+    setFields({});
   };
-
-  return (
-    <AuthShell title="Sign in to your portal" subtitle="Access your courses, advisory engagements, orders and institutional records.">
-      <form onSubmit={submit} className="space-y-5">
-        {params.get('expired') ? (
-          <Alert tone="warning">Your session expired. Sign in again to continue where you left off.</Alert>
-        ) : null}
-        {error ? <Alert tone="danger">{error}</Alert> : null}
-        <Field label="Email address" required>
-          <Input
-            type="email"
-            autoComplete="email"
-            value={form.email}
-            onChange={(event) => setForm({ ...form, email: event.target.value })}
-            required
-            autoFocus
-          />
-        </Field>
-        <Field label="Password" required>
-          <Input
-            type="password"
-            autoComplete="current-password"
-            value={form.password}
-            onChange={(event) => setForm({ ...form, password: event.target.value })}
-            required
-          />
-        </Field>
-        <Button type="submit" className="w-full" loading={busy}>
-          Sign in <ArrowRight className="h-4 w-4" />
-        </Button>
-        <p className="text-center text-sm text-ink/55">
-          New to the institute?{' '}
-          <Link to="/register" className="font-medium text-brass-700 underline underline-offset-4 hover:text-ink">
-            Create an account
-          </Link>
-        </p>
-      </form>
-    </AuthShell>
-  );
-}
-
-export function RegisterPage() {
-  const { register, user, homePath } = useAuth();
-  const navigate = useNavigate();
-  const [form, setForm] = useState({ fullName: '', email: '', password: '', confirmation: '' });
-  const [fields, setFields] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (user) navigate(homePath, { replace: true });
-  }, [user, homePath, navigate]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -1545,14 +1850,26 @@ export function RegisterPage() {
     setError(null);
     setFields({});
     try {
-      await register(form.fullName, form.email, form.password, form.confirmation);
-      navigate('/dashboard', { replace: true });
+      if (mode === 'signin') {
+        const account = await login(loginForm.email.trim(), loginForm.password);
+        const destination =
+          safeNext ?? (account.role === 'admin' ? '/admin' : account.role === 'manager' ? '/manager' : '/dashboard');
+        navigate(destination, { replace: true });
+      } else {
+        await register(
+          registerForm.fullName.trim(),
+          registerForm.email.trim(),
+          registerForm.password,
+          registerForm.confirmation,
+        );
+        navigate(safeNext ?? '/dashboard', { replace: true });
+      }
     } catch (err) {
       if (err instanceof ApiError) {
         setError(err.message);
         setFields(err.fields);
       } else {
-        setError('Registration could not be completed.');
+        setError(mode === 'signin' ? 'Sign-in failed.' : 'Registration could not be completed.');
       }
     } finally {
       setBusy(false);
@@ -1561,57 +1878,161 @@ export function RegisterPage() {
 
   return (
     <AuthShell
-      title="Create your institute account"
-      subtitle="Register to enrol in courses, request advisory services and track your engagement with GIRA."
+      standalone={standalone}
+      scrollable={standalone && mode === 'register'}
+      title={mode === 'signin' ? 'Welcome back.' : 'Begin your institutional file.'}
+      subtitle={
+        mode === 'signin'
+          ? 'Access your courses, advisory engagements, orders and institutional records.'
+          : 'One account for professional training, advisory engagements and the institute’s knowledge library.'
+      }
     >
-      <form onSubmit={submit} className="space-y-5">
+      <div className="grid grid-cols-2 gap-1 border border-ink/15 bg-paper p-1" role="tablist" aria-label="Account access">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'signin'}
+          onClick={() => switchMode('signin')}
+          className={cn(
+            'px-3 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] transition',
+            mode === 'signin' ? 'bg-ink text-paper' : 'text-ink/60 hover:bg-paper-light hover:text-ink',
+          )}
+        >
+          Sign in
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'register'}
+          onClick={() => switchMode('register')}
+          className={cn(
+            'px-3 py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.16em] transition',
+            mode === 'register' ? 'bg-ink text-paper' : 'text-ink/60 hover:bg-paper-light hover:text-ink',
+          )}
+        >
+          Create account
+        </button>
+      </div>
+
+      <form onSubmit={submit} className="mt-6 space-y-4">
+        {mode === 'signin' && params.get('expired') ? (
+          <Alert tone="warning">Your session expired. Sign in again to continue where you left off.</Alert>
+        ) : null}
         {error ? <Alert tone="danger">{error}</Alert> : null}
-        <Field label="Full name" required error={fields.full_name}>
-          <Input value={form.fullName} onChange={(event) => setForm({ ...form, fullName: event.target.value })} required autoComplete="name" />
-        </Field>
-        <Field label="Email address" required error={fields.email}>
-          <Input type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} required autoComplete="email" />
-        </Field>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Password" required error={fields.password} hint="At least 8 characters.">
-            <Input
-              type="password"
-              value={form.password}
-              onChange={(event) => setForm({ ...form, password: event.target.value })}
-              required
-              minLength={8}
-              autoComplete="new-password"
-            />
-          </Field>
-          <Field label="Confirm password" required>
-            <Input
-              type="password"
-              value={form.confirmation}
-              onChange={(event) => setForm({ ...form, confirmation: event.target.value })}
-              required
-              autoComplete="new-password"
-            />
-          </Field>
-        </div>
-        <Button type="submit" className="w-full" loading={busy}>
-          Create account <ArrowRight className="h-4 w-4" />
+
+        {mode === 'signin' ? (
+          <>
+            <Field label="Email address" required>
+              <Input
+                type="email"
+                autoComplete="email"
+                value={loginForm.email}
+                onChange={(event) => setLoginForm({ ...loginForm, email: event.target.value })}
+                required
+                className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+              />
+            </Field>
+            <Field label="Password" required>
+              <Input
+                type="password"
+                autoComplete="current-password"
+                value={loginForm.password}
+                onChange={(event) => setLoginForm({ ...loginForm, password: event.target.value })}
+                required
+                className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+              />
+            </Field>
+          </>
+        ) : (
+          <>
+            <Field label="Full name" required error={fields.full_name}>
+              <Input
+                value={registerForm.fullName}
+                onChange={(event) => setRegisterForm({ ...registerForm, fullName: event.target.value })}
+                required
+                autoComplete="name"
+                className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+              />
+            </Field>
+            <Field label="Email address" required error={fields.email}>
+              <Input
+                type="email"
+                value={registerForm.email}
+                onChange={(event) => setRegisterForm({ ...registerForm, email: event.target.value })}
+                required
+                autoComplete="email"
+                className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+              />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Password" required error={fields.password} hint="At least 8 characters.">
+                <Input
+                  type="password"
+                  value={registerForm.password}
+                  onChange={(event) => setRegisterForm({ ...registerForm, password: event.target.value })}
+                  required
+                  minLength={8}
+                  autoComplete="new-password"
+                  className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+                />
+              </Field>
+              <Field label="Confirm password" required>
+                <Input
+                  type="password"
+                  value={registerForm.confirmation}
+                  onChange={(event) => setRegisterForm({ ...registerForm, confirmation: event.target.value })}
+                  required
+                  autoComplete="new-password"
+                  className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+                />
+              </Field>
+            </div>
+          </>
+        )}
+
+        <Button
+          type="submit"
+          loading={busy}
+          className="w-full !rounded-none px-5 py-3.5 text-sm font-semibold shadow-none"
+        >
+          {mode === 'signin' ? 'Enter the portal' : 'Create my account'}
+          <ArrowRight className="h-4 w-4" />
         </Button>
-        <p className="text-center text-sm text-ink/55">
-          Already registered?{' '}
-          <Link to="/login" className="font-medium text-brass-700 underline underline-offset-4 hover:text-ink">
-            Sign in
-          </Link>
+
+        <p className="border-t border-ink/10 pt-4 text-center text-xs leading-relaxed text-ink/50">
+          {mode === 'signin' ? 'New to the institute?' : 'Already registered?'}{' '}
+          <button
+            type="button"
+            onClick={() => switchMode(mode === 'signin' ? 'register' : 'signin')}
+            className="font-semibold text-brass-700 underline underline-offset-4 transition hover:text-ink"
+          >
+            {mode === 'signin' ? 'Create an account' : 'Sign in instead'}
+          </button>
+        </p>
+
+        <p className="text-center text-[11px] leading-relaxed text-ink/45">
+          By continuing you agree to the institute’s{' '}
+          <Link to="/terms" className="underline underline-offset-2 hover:text-ink">terms</Link> and{' '}
+          <Link to="/privacy-policy" className="underline underline-offset-2 hover:text-ink">privacy policy</Link>.
         </p>
       </form>
     </AuthShell>
   );
 }
 
+export function LoginPage() {
+  return <GetStartedPage initialMode="signin" standalone />;
+}
+
+export function RegisterPage() {
+  return <GetStartedPage initialMode="register" />;
+}
+
 export function NotFoundPage() {
   return (
     <div className="relative overflow-hidden bg-paper">
       <div className="pointer-events-none absolute inset-0 blueprint opacity-60" aria-hidden="true" />
-      <div className="shell relative flex min-h-[75vh] flex-col justify-center py-16">
+      <div className="shell relative flex min-h-[75vh] flex-col justify-center py-10">
         <p className="eyebrow text-brass-600">Index / Not found</p>
         <div className="mt-6 flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -1676,7 +2097,7 @@ export function CertificateVerifyPage() {
         lead="Confirm that a certificate is recorded in the GIRA Institute register."
       />
 
-      <section className="bg-paper-light py-12 lg:py-16">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell-narrow">
           {loading ? (
             <LoadingBlock label="Checking the register…" />
@@ -1730,54 +2151,146 @@ export function CertificateVerifyPage() {
   );
 }
 
-function AuthShell({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
-  return (
-    <div className="grid min-h-[calc(100vh-5rem)] bg-paper-light lg:grid-cols-12">
-      <div className="relative hidden overflow-hidden bg-ink p-12 text-paper grain grain-light lg:col-span-5 lg:flex lg:flex-col lg:justify-between">
-        <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-60" aria-hidden="true" />
-        <div className="relative">
-          <Link to="/" aria-label="GIRA Institute home" className="inline-flex items-center gap-3">
-            <img src="/logo-512.png" alt="" className="h-11 w-11 object-contain" />
-            <span className="leading-tight">
-              <span className="block font-display text-lg text-paper">GIRA Institute</span>
-              <span className="block font-mono text-[9px] uppercase tracking-[0.18em] text-paper/45">Research &amp; Advisory</span>
-            </span>
-          </Link>
-        </div>
+function AuthShell({
+  title,
+  subtitle,
+  children,
+  standalone = false,
+  scrollable = false,
+}: {
+  title: string;
+  subtitle: string;
+  children: React.ReactNode;
+  standalone?: boolean;
+  scrollable?: boolean;
+}) {
+  useEffect(() => {
+    if (standalone && !scrollable) window.scrollTo(0, 0);
+  }, [standalone, scrollable]);
 
-        <div className="relative my-16">
-          <p className="eyebrow text-brass-300">Institutional portal</p>
-          <p className="mt-5 max-w-md font-display text-[clamp(2rem,3.4vw,3.1rem)] font-light leading-[1.06] tracking-[-0.03em]">
-            One account for learning, advisory and institutional records.
-          </p>
-          <p className="mt-5 max-w-sm text-sm leading-relaxed text-paper/55">
-            GIRA Institute connects professional training, research, advisory engagements and commerce in a single
-            secure environment.
-          </p>
-          <ul className="mt-10 space-y-3 border-t border-paper/15 pt-6 text-sm text-paper/70">
-            {['Track course progress and certificates', 'Follow advisory requests and deliverables', 'Manage orders, invoices and payments'].map(
-              (item) => (
-                <li key={item} className="flex items-center gap-2.5">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-brass-400" strokeWidth={1.5} /> {item}
-                </li>
-              ),
-            )}
-          </ul>
+  if (standalone) {
+    return (
+      <div
+        className={cn(
+          'relative flex items-center justify-center bg-[#fbfaf6] p-4 text-ink sm:p-6',
+          scrollable ? 'min-h-[100dvh] overflow-y-auto' : 'h-[100dvh] overflow-hidden',
+        )}
+      >
+        <div className="relative w-full max-w-md">
+          <div className="text-ink">
+            <div className="p-2 sm:p-4">
+              <AuthPanelHeading title={title} subtitle={subtitle} />
+              <div className="mt-6 border-t border-ink/15 pt-5">{children}</div>
+            </div>
+          </div>
         </div>
-
-        <p className="relative max-w-xs border-t border-paper/15 pt-4 font-mono text-[9px] uppercase leading-relaxed tracking-[0.16em] text-paper/35">
-          Payments are confirmed by institute staff after Mobile Money or bank transfer.
-        </p>
       </div>
+    );
+  }
 
-      <div className="flex items-center justify-center px-5 py-14 sm:px-10 lg:col-span-7">
-        <div className="w-full max-w-md">
-          <p className="eyebrow text-brass-600">Portal access</p>
-          <h1 className="mt-4 display-2 text-ink">{title}</h1>
-          <p className="mt-3 text-sm leading-relaxed text-ink/55">{subtitle}</p>
-          <div className="mt-8 border-t border-ink/15 pt-7">{children}</div>
+  return (
+    <div className="relative min-h-[calc(100vh-5rem)] overflow-hidden bg-ink py-10 text-paper sm:py-14 lg:py-12">
+      <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-45" aria-hidden="true" />
+      <div
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_18%,rgba(185,140,53,0.24),transparent_36%),radial-gradient(circle_at_82%_82%,rgba(34,68,95,0.55),transparent_42%)]"
+        aria-hidden="true"
+      />
+      <div className="pointer-events-none absolute -left-32 top-1/4 h-[28rem] w-[28rem] rounded-full border border-paper/10" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-20 bottom-0 h-[20rem] w-[20rem] rounded-full border border-brass-400/20" aria-hidden="true" />
+      <p
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 select-none font-display text-[clamp(8rem,22vw,24rem)] leading-none tracking-[-0.06em] text-paper/[0.035]"
+      >
+        GIRA
+      </p>
+
+      <div className="shell relative flex min-h-[calc(100vh-13rem)] items-center">
+        <div className="mx-auto w-full max-w-5xl">
+          <div className="relative overflow-hidden border border-paper/15 bg-paper-light text-ink shadow-[0_45px_120px_-45px_rgba(0,0,0,0.85)]">
+            <div className="grid lg:grid-cols-[0.88fr_1.12fr]">
+              <aside className="relative overflow-hidden bg-[#0b1c2b] p-7 text-paper sm:p-9 lg:p-10">
+                <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-40" aria-hidden="true" />
+                <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full border border-brass-400/20" aria-hidden="true" />
+                <div className="pointer-events-none absolute -bottom-24 -left-24 h-56 w-56 rounded-full border border-paper/10" aria-hidden="true" />
+
+                <div className="relative flex h-full flex-col justify-between">
+                  <Link to="/" aria-label="GIRA Institute home" className="inline-flex items-center gap-3">
+                    <img src="/logo-512.png" alt="" className="h-11 w-11 object-contain" />
+                    <span className="leading-tight">
+                      <span className="block font-display text-lg text-paper">GIRA Institute</span>
+                      <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-paper/55">
+                        Research &amp; Advisory
+                      </span>
+                    </span>
+                  </Link>
+
+                  <div className="my-12">
+                    <div className="auth-rule h-px w-20" aria-hidden="true" />
+                    <p className="eyebrow mt-5 text-brass-300">One institutional account</p>
+                    <p className="mt-4 max-w-sm font-display text-[clamp(2rem,3.2vw,3rem)] font-light leading-[1.04] tracking-[-0.03em] text-paper">
+                      One file. The whole institute.
+                    </p>
+                    <p className="mt-4 max-w-sm text-sm leading-relaxed text-paper/65">
+                      Professional training, research and advisory work stay connected from first enquiry to final
+                      certificate.
+                    </p>
+                    <ul className="mt-8 space-y-3 border-t border-paper/15 pt-5 text-sm text-paper/75">
+                      {[
+                        'Track course progress and certificates',
+                        'Follow advisory requests and deliverables',
+                        'Keep orders, invoices and records together',
+                      ].map((item) => (
+                        <li key={item} className="flex items-start gap-2.5">
+                          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-brass-400" strokeWidth={1.5} />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="relative flex flex-wrap items-center justify-between gap-2 border-t border-paper/15 pt-4 font-mono text-[8px] uppercase tracking-[0.16em] text-paper/40">
+                    <span>Research · Education · Advisory</span>
+                    <span>Kigali / RW</span>
+                  </div>
+                </div>
+              </aside>
+
+              <div className="relative bg-paper-light p-6 sm:p-9 lg:p-10">
+                <AuthPanelHeading title={title} subtitle={subtitle} />
+                <div className="mt-7 border-t border-ink/15 pt-6">{children}</div>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between gap-2 border-t border-ink/10 bg-paper px-5 py-3 font-mono text-[8px] uppercase tracking-[0.16em] text-ink/40 sm:flex-row sm:items-center sm:px-7">
+              <span>GIRA / Institute portal</span>
+              <span>Encrypted session · Kigali, Rwanda</span>
+            </div>
+          </div>
+
+          <p className="mt-5 text-center text-xs leading-relaxed text-paper/50">
+            Need help with access?{' '}
+            <Link to="/contact" className="font-semibold text-paper/80 underline underline-offset-4 transition hover:text-paper">
+              Contact the institute
+            </Link>
+            .
+          </p>
         </div>
       </div>
     </div>
+  );
+}
+
+function AuthPanelHeading({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <>
+      <div className="flex items-center justify-between gap-4">
+        <p className="eyebrow text-brass-600">Portal access</p>
+        <span className="inline-flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.16em] text-ink/40">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" /> Secure session
+        </span>
+      </div>
+      <h1 className="mt-5 display-2 max-w-md text-ink">{title}</h1>
+      <p className="mt-3 max-w-md text-sm leading-relaxed text-ink/60">{subtitle}</p>
+    </>
   );
 }

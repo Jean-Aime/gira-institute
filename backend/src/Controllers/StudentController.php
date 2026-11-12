@@ -860,7 +860,7 @@ final class StudentController
         Validator::abortIfInvalid($errors);
 
         $courseId = (int) $data['course_id'];
-        $course = Database::one('SELECT id, title, price FROM courses WHERE id = ? AND is_active = 1', [$courseId]);
+        $course = Database::one('SELECT id, title, slug, price FROM courses WHERE id = ? AND is_active = 1', [$courseId]);
         if (!$course) {
             Response::notFound('This course is not available for enrollment.');
         }
@@ -880,7 +880,11 @@ final class StudentController
             if ($existing && $existing['status'] === 'pending' && $existing['order_id']) {
                 $order = Database::one('SELECT * FROM orders WHERE id = ?', [(int) $existing['order_id']]);
                 if ($order && $order['payment_status'] === 'pending') {
-                    return ['order' => $order, 'enrollment_id' => (int) $existing['id'], 'reused' => true];
+                    return [
+                        'order' => array_merge($order, ['course_slug' => $course['slug'], 'course_title' => $course['title']]),
+                        'enrollment_id' => (int) $existing['id'],
+                        'reused' => true,
+                    ];
                 }
             }
 
@@ -929,7 +933,10 @@ final class StudentController
             Notify::staff('New course enrollment', $user['full_name'] . ' enrolled in "' . $course['title'] . '".', 'enrollment', '/admin/enrollments');
 
             return [
-                'order' => Database::one('SELECT * FROM orders WHERE id = ?', [$orderId]),
+                'order' => array_merge(
+                    Database::one('SELECT * FROM orders WHERE id = ?', [$orderId]) ?? [],
+                    ['course_slug' => $course['slug'], 'course_title' => $course['title']],
+                ),
                 'enrollment_id' => $enrollmentId,
                 'reused' => false,
             ];
@@ -952,10 +959,13 @@ final class StudentController
     {
         $user = Auth::requireUser();
         $orders = Database::all(
-            'SELECT o.*, c.title AS course_title, c.slug AS course_slug, s.name AS service_name
+            'SELECT o.*, c.title AS course_title, c.slug AS course_slug,
+                    s.name AS service_name, s.subservice_name AS service_subservice_name,
+                    sc.name AS service_category_name
              FROM orders o
              LEFT JOIN courses c ON c.id = o.course_id
              LEFT JOIN services s ON s.id = o.service_id
+             LEFT JOIN service_categories sc ON sc.id = s.category_id
              WHERE o.user_id = ? ORDER BY o.created_at DESC',
             [$user['id']]
         );
@@ -974,8 +984,13 @@ final class StudentController
     {
         $user = Auth::requireUser();
         $order = Database::one(
-            'SELECT o.*, c.title AS course_title, c.slug AS course_slug, s.name AS service_name
-             FROM orders o LEFT JOIN courses c ON c.id = o.course_id LEFT JOIN services s ON s.id = o.service_id
+            'SELECT o.*, c.title AS course_title, c.slug AS course_slug,
+                    s.name AS service_name, s.subservice_name AS service_subservice_name,
+                    sc.name AS service_category_name
+             FROM orders o
+             LEFT JOIN courses c ON c.id = o.course_id
+             LEFT JOIN services s ON s.id = o.service_id
+             LEFT JOIN service_categories sc ON sc.id = s.category_id
              WHERE o.id = ? AND o.user_id = ? LIMIT 1',
             [(int) $params['id'], $user['id']]
         );
@@ -1075,8 +1090,14 @@ final class StudentController
         ]);
 
         $fresh = Database::one(
-            'SELECT o.*, c.title AS course_title, c.slug AS course_slug, s.name AS service_name FROM orders o
-             LEFT JOIN courses c ON c.id = o.course_id LEFT JOIN services s ON s.id = o.service_id WHERE o.id = ?',
+            'SELECT o.*, c.title AS course_title, c.slug AS course_slug,
+                    s.name AS service_name, s.subservice_name AS service_subservice_name,
+                    sc.name AS service_category_name
+             FROM orders o
+             LEFT JOIN courses c ON c.id = o.course_id
+             LEFT JOIN services s ON s.id = o.service_id
+             LEFT JOIN service_categories sc ON sc.id = s.category_id
+             WHERE o.id = ?',
             [(int) $order['id']]
         );
         $payload = self::mapOrder($fresh ?? $order);
@@ -1088,7 +1109,8 @@ final class StudentController
     {
         $user = Auth::requireUser();
         $rows = Database::all(
-            'SELECT sr.*, s.name AS service_name, sc.name AS category_name
+            'SELECT sr.*, s.name AS service_name, s.subservice_name AS service_subservice_name,
+                    sc.name AS category_name
              FROM service_requests sr
              LEFT JOIN services s ON s.id = sr.service_id
              LEFT JOIN service_categories sc ON sc.id = s.category_id
@@ -1157,7 +1179,8 @@ final class StudentController
     {
         $user = Auth::requireUser();
         $request = Database::one(
-            'SELECT sr.*, s.name AS service_name, sc.name AS category_name
+            'SELECT sr.*, s.name AS service_name, s.subservice_name AS service_subservice_name,
+                    sc.name AS category_name
              FROM service_requests sr
              LEFT JOIN services s ON s.id = sr.service_id
              LEFT JOIN service_categories sc ON sc.id = s.category_id
@@ -1621,6 +1644,9 @@ final class StudentController
             'course_title' => $row['course_title'] ?? null,
             'service_id' => $row['service_id'] !== null ? (int) $row['service_id'] : null,
             'service_name' => $row['service_name'] ?? null,
+            'service_slug' => !empty($row['service_name'])
+                ? CatalogController::serviceSlug((string) (($row['service_subservice_name'] ?? '') ?: $row['service_name']))
+                : null,
             'created_at' => $row['created_at'],
             'paid_at' => $row['paid_at'] ?? null,
             'invoice_url' => '/invoice/' . $row['id'],
@@ -1670,6 +1696,9 @@ final class StudentController
             'payment_status' => $row['payment_status'],
             'service_id' => $row['service_id'] !== null ? (int) $row['service_id'] : null,
             'service_name' => $row['service_name'] ?? null,
+            'service_slug' => !empty($row['service_name'])
+                ? CatalogController::serviceSlug((string) (($row['service_subservice_name'] ?? '') ?: $row['service_name']))
+                : null,
             'category_name' => $row['category_name'] ?? null,
             'base_price' => $row['base_price'] !== null ? (float) $row['base_price'] : null,
             'currency' => Settings::get('currency', 'RWF'),

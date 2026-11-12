@@ -1,5 +1,5 @@
 import type * as React from 'react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -19,7 +19,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useCart } from '../../contexts/CartContext';
 import { ApiError, api, queryString } from '../../lib/api';
 import { currency, formatDate, titleCase } from '../../lib/format';
-import { useApi } from '../../lib/hooks';
+import { useApi, useDebounced } from '../../lib/hooks';
 import type { Category, Course, Paginated, Product, Publication, Service } from '../../types';
 import { AssetImage, EmptyBlock, ErrorBlock, LoadingBlock } from '../../components/common';
 import { CourseCard, ProductCard, PublicationCard, ServiceCard } from '../../components/cards';
@@ -129,7 +129,7 @@ function PaginationBar({ page, pages, onChange }: { page: number; pages: number;
 function ServiceRow({ service, index }: { service: Service; index: number }) {
   return (
     <Link
-      to={`/services/detail/${service.id}`}
+      to={service.url ?? `/services/detail/${service.id}`}
       className="group grid gap-4 border-b border-ink/15 py-7 transition-colors duration-500 hover:bg-paper/60 md:grid-cols-12 md:items-start md:gap-6 md:px-2"
     >
       <span className="font-mono text-[10px] text-brass-600 md:col-span-1 md:pt-2">{String(index + 1).padStart(2, '0')}</span>
@@ -163,6 +163,16 @@ export function CoursesPage() {
     max_price: params.get('max_price') ?? '',
   });
   const [search, setSearch] = useState(filters.q);
+  const debouncedSearch = useDebounced(search, 350);
+
+  useEffect(() => {
+    const next = debouncedSearch.trim();
+    if (next === filters.q) return;
+    const merged = { ...filters, q: next };
+    setFilters(merged);
+    setParams({ ...merged, page: '1' }, { replace: true });
+  }, [debouncedSearch, filters, setParams]);
+  useEffect(() => setSearch(filters.q), [filters.q]);
 
   const path = `/courses${queryString({ ...filters, q: params.get('q'), page, per_page: 9 })}`;
   const { data, loading, error, reload } = useApi<Paginated<Course>>(path, [path]);
@@ -256,7 +266,7 @@ export function CoursesPage() {
         </div>
       </section>
 
-      <section className="bg-paper-light py-12 lg:py-16">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell">
           {loading ? (
             <LoadingBlock />
@@ -301,7 +311,7 @@ export function CourseDetailPage() {
   if (loading) return <LoadingBlock className="min-h-[50vh]" />;
   if (error || !course) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-16">
+      <div className="mx-auto max-w-3xl px-6 py-10">
         <ErrorBlock message={error ?? 'Course not found.'} />
       </div>
     );
@@ -321,7 +331,7 @@ export function CourseDetailPage() {
     <div>
       <section className="relative overflow-hidden bg-ink text-paper">
         <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-60" aria-hidden="true" />
-        <div className="shell relative py-10 lg:py-14">
+        <div className="shell relative py-8 lg:py-10">
           <Link to="/courses" className="eyebrow inline-flex items-center gap-2 text-paper/50 transition hover:text-paper">
             <ArrowLeft className="h-3.5 w-3.5" /> All programmes
           </Link>
@@ -382,7 +392,7 @@ export function CourseDetailPage() {
         </div>
       </section>
 
-      <section className="bg-paper-light py-14 lg:py-20">
+      <section className="bg-paper-light py-9 lg:py-12">
         <div className="shell grid gap-12 lg:grid-cols-12">
           <div className="space-y-12 lg:col-span-8">
             <div>
@@ -493,6 +503,15 @@ export function ServicesPage() {
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
   const [search, setSearch] = useState(q);
+  const debouncedSearch = useDebounced(search, 350);
+
+  useEffect(() => {
+    const next = debouncedSearch.trim();
+    if (next === q) return;
+    setParams({ ...(category ? { category } : {}), ...(next ? { q: next } : {}) }, { replace: true });
+  }, [debouncedSearch, q, category, setParams]);
+  useEffect(() => setSearch(q), [q]);
+
   const path = `/services${queryString({ q, category })}`;
   const { data: services, loading, error, reload } = useApi<Service[]>(path, [path]);
   const { data: categories } = useApi<Category[]>('/service-categories');
@@ -538,10 +557,12 @@ export function ServicesPage() {
             <button
               key={item.id}
               type="button"
-              onClick={() => setParams({ ...(q ? { q } : {}), category: String(item.id) })}
+              onClick={() => setParams({ ...(q ? { q } : {}), category: item.slug ?? String(item.id) })}
               className={cn(
                 'eyebrow border-b-2 pb-1 transition',
-                category === String(item.id) ? 'border-brass-500 text-ink' : 'border-transparent text-ink/40 hover:text-ink',
+                category === (item.slug ?? String(item.id)) || category === String(item.id)
+                  ? 'border-brass-500 text-ink'
+                  : 'border-transparent text-ink/40 hover:text-ink',
               )}
             >
               {item.name} <span className="text-ink/25">({item.service_count})</span>
@@ -550,7 +571,7 @@ export function ServicesPage() {
         </div>
       </section>
 
-      <section className="bg-paper-light py-12 lg:py-16">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell">
           {loading ? (
             <LoadingBlock />
@@ -574,10 +595,18 @@ export function ServicesPage() {
 }
 
 export function ServiceCategoryPage() {
-  const { id } = useParams();
-  const { data, loading, error } = useApi<Service[]>(`/services?category=${id}`, [id]);
+  const { categorySlug: key } = useParams();
+  const navigate = useNavigate();
+  const { data, loading, error } = useApi<Service[]>(`/services?category=${encodeURIComponent(key ?? '')}`, [key]);
   const categories = useApi<Category[]>('/service-categories');
-  const category = (categories.data ?? []).find((item) => String(item.id) === id);
+  const category = (categories.data ?? []).find((item) => item.slug === key || String(item.id) === key);
+
+  // Canonicalise the old numeric category address once the category loads.
+  useEffect(() => {
+    if (category?.slug && key !== category.slug) {
+      navigate(`/services/${category.slug}`, { replace: true });
+    }
+  }, [category, key, navigate]);
 
   return (
     <div>
@@ -591,7 +620,7 @@ export function ServiceCategoryPage() {
         aside={<ArrowLink to="/services" tone="paper">All advisory services</ArrowLink>}
       />
 
-      <section className="bg-paper-light py-12 lg:py-16">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell">
           {loading ? (
             <LoadingBlock />
@@ -623,13 +652,23 @@ export function ServiceCategoryPage() {
 }
 
 export function ServiceDetailPage() {
-  const { id } = useParams();
-  const { data: service, loading, error } = useApi<Service>(`/services/${id}`);
+  const { id, categorySlug, serviceSlug } = useParams();
+  const navigate = useNavigate();
+  const key = serviceSlug ?? id;
+  const path = key
+    ? `/services/${encodeURIComponent(key)}${categorySlug ? `?category=${encodeURIComponent(categorySlug)}` : ''}`
+    : null;
+  const { data: service, loading, error } = useApi<Service>(path);
+
+  // Old /services/detail/:id links move to the readable canonical address.
+  useEffect(() => {
+    if (id && service?.url) navigate(service.url, { replace: true });
+  }, [id, service?.url, navigate]);
 
   if (loading) return <LoadingBlock className="min-h-[50vh]" />;
   if (error || !service) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-16">
+      <div className="mx-auto max-w-3xl px-6 py-10">
         <ErrorBlock message={error ?? 'Service not found.'} />
       </div>
     );
@@ -639,13 +678,19 @@ export function ServiceDetailPage() {
     <div>
       <section className="relative overflow-hidden bg-ink text-paper">
         <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-60" aria-hidden="true" />
-        <div className="shell relative py-10 lg:py-14">
+        <div className="shell relative py-8 lg:py-10">
           <nav className="eyebrow flex items-center gap-2 text-paper/40" aria-label="Breadcrumb">
             <Link to="/services" className="transition hover:text-paper">
               Advisory services
             </Link>
             <span aria-hidden="true">/</span>
-            <span className="text-paper/60">{service.category?.name ?? 'Service'}</span>
+            {service.category?.slug ? (
+              <Link to={`/services/${service.category.slug}`} className="transition hover:text-paper">
+                {service.category.name}
+              </Link>
+            ) : (
+              <span className="text-paper/60">{service.category?.name ?? 'Service'}</span>
+            )}
           </nav>
 
           <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-12">
@@ -697,7 +742,7 @@ export function ServiceDetailPage() {
         </div>
       </section>
 
-      <section className="bg-paper-light py-14 lg:py-20">
+      <section className="bg-paper-light py-9 lg:py-12">
         <div className="shell grid gap-12 lg:grid-cols-12">
           <div className="space-y-12 lg:col-span-8">
             <div>
@@ -764,6 +809,15 @@ export function ProductsPage() {
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
   const [search, setSearch] = useState(q);
+  const debouncedSearch = useDebounced(search, 350);
+
+  useEffect(() => {
+    const next = debouncedSearch.trim();
+    if (next === q) return;
+    setParams({ ...(category ? { category } : {}), ...(next ? { q: next } : {}) }, { replace: true });
+  }, [debouncedSearch, q, category, setParams]);
+  useEffect(() => setSearch(q), [q]);
+
   const path = `/products${queryString({ q, category })}`;
   const { data, loading, error, reload } = useApi<{ items: Product[]; categories: string[] }>(path, [path]);
   const { lines, total, count, setQuantity, remove } = useCart();
@@ -790,7 +844,7 @@ export function ProductsPage() {
         />
       </PageHero>
 
-      <section className="bg-paper-light py-10 lg:py-14">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell grid gap-10 lg:grid-cols-[1fr_20rem] xl:grid-cols-[1fr_22rem]">
           <div>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-ink/10 pb-4">
@@ -903,6 +957,15 @@ export function PublicationsPage() {
   const q = params.get('q') ?? '';
   const category = params.get('category') ?? '';
   const [search, setSearch] = useState(q);
+  const debouncedSearch = useDebounced(search, 350);
+
+  useEffect(() => {
+    const next = debouncedSearch.trim();
+    if (next === q) return;
+    setParams({ ...(category ? { category } : {}), ...(next ? { q: next } : {}), page: '1' }, { replace: true });
+  }, [debouncedSearch, q, category, setParams]);
+  useEffect(() => setSearch(q), [q]);
+
   const path = `/publications${queryString({ q, category, page, per_page: 9 })}`;
   const { data, loading, error, reload } = useApi<Paginated<Publication>>(path, [path]);
 
@@ -960,7 +1023,7 @@ export function PublicationsPage() {
         </div>
       </section>
 
-      <section className="bg-paper-light py-12 lg:py-16">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell">
           {loading ? (
             <LoadingBlock />
@@ -1029,7 +1092,7 @@ export function PublicationDetailPage() {
   if (loading) return <LoadingBlock className="min-h-[50vh]" />;
   if (error || !publication) {
     return (
-      <div className="mx-auto max-w-3xl px-6 py-16">
+      <div className="mx-auto max-w-3xl px-6 py-10">
         <ErrorBlock message={error ?? 'Publication not found.'} />
       </div>
     );
@@ -1044,7 +1107,7 @@ export function PublicationDetailPage() {
     <article>
       <header className="relative overflow-hidden border-b border-ink/10 bg-paper">
         <div className="pointer-events-none absolute inset-0 blueprint opacity-60" aria-hidden="true" />
-        <div className="shell-narrow relative py-10 lg:py-14">
+        <div className="shell-narrow relative py-8 lg:py-10">
           <Link to="/publications" className="eyebrow inline-flex items-center gap-2 text-ink/45 transition hover:text-ink">
             <ArrowLeft className="h-3.5 w-3.5" /> All publications
           </Link>
@@ -1110,7 +1173,7 @@ export function PublicationDetailPage() {
       </div>
 
       {(publication.related ?? []).length > 0 ? (
-        <div className="border-t border-ink/10 bg-paper-light py-12 lg:py-16">
+        <div className="border-t border-ink/10 bg-paper-light py-8 lg:py-10">
           <div className="shell">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -1188,7 +1251,7 @@ export function RequestServicePage() {
         aside={<ArrowLink to="/services" tone="paper">Review advisory services</ArrowLink>}
       />
 
-      <section className="bg-paper-light py-12 lg:py-16">
+      <section className="bg-paper-light py-8 lg:py-10">
         <div className="shell grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-8">
             {!user ? (

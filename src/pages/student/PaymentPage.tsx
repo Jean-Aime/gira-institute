@@ -5,6 +5,7 @@ import { ArrowLeft, CheckCircle2, Clock3, Wallet } from 'lucide-react';
 import { ApiError, api } from '../../lib/api';
 import { currency, formatDate, titleCase } from '../../lib/format';
 import { useApi } from '../../lib/hooks';
+import { orderInvoicePath } from '../../lib/orderLinks';
 import type { Order } from '../../types';
 import { ErrorBlock, LoadingBlock, PageHeader, StatusBadge } from '../../components/common';
 import { Alert, Button, Card, Field, Input, Select, Textarea, useToast } from '../../components/ui';
@@ -23,12 +24,15 @@ const METHOD_LABELS: Record<string, string> = {
  * the transfer reference here. Access is only granted when staff confirm it.
  */
 export function PaymentPage() {
-  // The panel address names the course; a numeric order id is still accepted.
-  const { id } = useParams();
+  // The panel address names the course or service; a numeric order id is still accepted.
+  const { id: key } = useParams();
+  const id = key ?? '';
   const numericId = Number(id);
   const isNumeric = Number.isInteger(numericId) && numericId > 0;
   const orders = useApi<{ orders: Order[] }>(!isNumeric && id ? '/me/orders' : null);
-  const orderId = isNumeric ? numericId : orders.data?.orders.find((order) => order.course_slug === id)?.id;
+  const orderId = isNumeric
+    ? numericId
+    : orders.data?.orders.find((order) => order.course_slug === id || order.service_slug === id)?.id;
   const { data, loading, error, reload } = useApi<OrderDetail>(orderId ? `/me/orders/${orderId}` : null);
   const { push } = useToast();
   const [form, setForm] = useState({
@@ -120,7 +124,7 @@ export function PaymentPage() {
           <p className="mt-1 text-sm text-navy-500">Your enrolment is active and the course is waiting for you.</p>
           <div className="mt-4 flex justify-center gap-2">
             {data.course_id ? <Link to={`/learn/${data.course_slug ?? data.course_id}`}><Button>Start learning</Button></Link> : <Link to="/my-courses"><Button>My courses</Button></Link>}
-            <Link to={`/invoice/${data.id}`}><Button variant="secondary">Open invoice</Button></Link>
+            <Link to={orderInvoicePath(data)}><Button variant="secondary">Open invoice</Button></Link>
           </div>
         </Card>
       ) : (
