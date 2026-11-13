@@ -5,7 +5,7 @@ This project has two parts:
 - **Frontend:** React 18 + TypeScript + Vite, built to `dist/` and hosted on Vercel.
 - **Backend:** PHP 8 + MySQL, hosted on Namecheap.
 
-Vercel proxies `/api` and `/media` to the Namecheap backend. The browser therefore sees one origin, so PHP session cookies and CSRF protection keep working without CORS.
+Vercel routes `/api` and `/media` through a Node.js function to the Namecheap backend. The browser therefore sees one origin, so PHP session cookies and CSRF protection keep working without CORS.
 
 ```text
 Browser
@@ -170,34 +170,11 @@ The API endpoints should return JSON. The media URL should return an image, not 
 
 ## 2. Frontend on Vercel
 
-### 2.1 Replace the backend host
+### 2.1 Configure the backend proxy
 
-Open `vercel.json` and replace:
+The Vercel function in `api/[...path].js` forwards API and media requests to the Namecheap backend. If the backend hostname changes, update `BACKEND_ORIGIN` in that file. The `/media/*` rewrite in `vercel.json` routes media requests through the same function.
 
-```text
-https://api.example.com
-```
-
-with the real backend origin, for example:
-
-```text
-https://api.yourdomain.com
-```
-
-Keep the `/api/:path*` and `/media/:path*` suffixes unchanged.
-
-The resulting rules should look like:
-
-```json
-{
-  "source": "/api/:path*",
-  "destination": "https://api.yourdomain.com/api/:path*"
-},
-{
-  "source": "/media/:path*",
-  "destination": "https://api.yourdomain.com/media/:path*"
-}
-```
+No Vercel environment variable is required. The function forwards cookies, request origin, query strings, and response cookies so PHP sessions and CSRF checks continue to work.
 
 ### 2.2 Import the project in Vercel
 
@@ -208,7 +185,7 @@ The resulting rules should look like:
 5. Output directory: `dist`.
 6. Deploy.
 
-No frontend environment variables are required: the frontend calls `/api` and `/media` on its own Vercel origin, and `vercel.json` proxies those paths.
+No frontend environment variables are required: the frontend calls `/api` and `/media` on its own Vercel origin, and the Vercel function proxies those paths.
 
 ### 2.3 Point the backend at the Vercel URL
 
@@ -254,14 +231,14 @@ Because Vercel proxies the API, you should **not** need CORS or a separate `VITE
 ### Login succeeds but immediately returns to sign-in
 
 - Confirm `SESSION_SECURE=true` and that the site is on HTTPS.
-- Confirm `/api` is proxied by `vercel.json`, not called on a different domain.
+- Confirm the Vercel function handles `/api` and `/media`, not calls from the browser to a different domain.
 - Clear the old `gira_session` cookie and retry.
 
 ### API returns 404 on Vercel
 
-- Check the backend URL in `vercel.json`.
+- Check `BACKEND_ORIGIN` in `api/[...path].js`.
 - Confirm `https://api.yourdomain.com/api/site` works directly.
-- Redeploy Vercel after editing `vercel.json`.
+- Redeploy Vercel after editing the proxy function or `vercel.json`.
 
 ### Product images are missing
 

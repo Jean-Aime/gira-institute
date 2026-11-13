@@ -4,12 +4,8 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/api/:path*",
-      "destination": "https://api.kinyamupira.com/api/:path*"
-    },
-    {
       "source": "/media/:path*",
-      "destination": "https://api.kinyamupira.com/media/:path*"
+      "destination": "/api/media/:path*"
     },
     {
       "source": "/(.*)",
