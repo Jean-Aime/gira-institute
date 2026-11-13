@@ -21,10 +21,8 @@ export const config = {
 };
 
 function getBackendPath(pathname) {
-  if (pathname === '/api') return '/api';
-  if (pathname === '/api/media') return '/media';
-  if (pathname.startsWith('/api/media/')) return pathname.slice('/api'.length);
-  if (pathname.startsWith('/api/')) return pathname;
+  if (pathname === '/api' || pathname.startsWith('/api/')) return pathname;
+  if (pathname === '/media' || pathname.startsWith('/media/')) return pathname;
   return null;
 }
 
@@ -53,7 +51,9 @@ function sendUnavailable(res) {
 
 export default async function handler(req, res) {
   const requestUrl = new URL(req.url || '/', 'https://vercel.local');
-  const backendPath = getBackendPath(requestUrl.pathname);
+  const query = new URLSearchParams(requestUrl.search);
+  const proxyPaths = query.getAll('__proxy_path');
+  const backendPath = getBackendPath(proxyPaths[0]);
 
   if (!backendPath) {
     res.statusCode = 404;
@@ -62,7 +62,10 @@ export default async function handler(req, res) {
     return;
   }
 
-  const backendUrl = new URL(`${backendPath}${requestUrl.search}`, BACKEND_ORIGIN);
+  query.delete('__proxy_path');
+  proxyPaths.slice(1).forEach((value) => query.append('__proxy_path', value));
+  const backendUrl = new URL(backendPath, BACKEND_ORIGIN);
+  backendUrl.search = query.toString();
   const init = {
     method: req.method,
     headers: copyRequestHeaders(req.headers),

@@ -172,7 +172,7 @@ The API endpoints should return JSON. The media URL should return an image, not 
 
 ### 2.1 Configure the backend proxy
 
-The Vercel function in `api/[...path].js` forwards API and media requests to the Namecheap backend. If the backend hostname changes, update `BACKEND_ORIGIN` in that file. The `/media/*` rewrite in `vercel.json` routes media requests through the same function.
+The Vercel function in `api/proxy.js` forwards API and media requests to the Namecheap backend. If the backend hostname changes, update `BACKEND_ORIGIN` in that file. The rewrites in `vercel.json` route both request paths through the function.
 
 No Vercel environment variable is required. The function forwards cookies, request origin, query strings, and response cookies so PHP sessions and CSRF checks continue to work.
 
@@ -236,7 +236,7 @@ Because Vercel proxies the API, you should **not** need CORS or a separate `VITE
 
 ### API returns 404 on Vercel
 
-- Check `BACKEND_ORIGIN` in `api/[...path].js`.
+- Check `BACKEND_ORIGIN` in `api/proxy.js`.
 - Confirm `https://api.yourdomain.com/api/site` works directly.
 - Redeploy Vercel after editing the proxy function or `vercel.json`.
 
