@@ -5,11 +5,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://api.example.com/api/:path*"
+      "destination": "https://api.kinyamupira.com/api/:path*"
     },
     {
       "source": "/media/:path*",
-      "destination": "https://api.example.com/media/:path*"
+      "destination": "https://api.kinyamupira.com/media/:path*"
     },
     {
       "source": "/(.*)",
