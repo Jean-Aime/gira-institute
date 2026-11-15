@@ -1174,6 +1174,10 @@ export function FocusAreasPage() {
 export function ContactPage() {
   const { site } = useSite();
   const settings = site?.settings ?? {};
+  const contactAddress = settings.contact_address?.trim() || 'KK 554 St, KK 15 Rd, Kigali, Rwanda';
+  const officeMapPoint = '-1.9857408,30.1006848';
+  const mapEmbedUrl = `https://www.google.com/maps?q=${officeMapPoint}&z=17&output=embed`;
+  const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(officeMapPoint)}`;
   const [form, setForm] = useState({ name: '', email: '', subject: '', message: '' });
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -1327,6 +1331,34 @@ export function ContactPage() {
                 </form>
               )}
             </div>
+          </div>
+        </div>
+
+        <div className="shell mt-12">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-t border-ink/15 pt-6">
+            <div>
+              <Eyebrow className="text-brass-600">Visit the institute</Eyebrow>
+              <h2 className="mt-2 font-display text-2xl text-ink">Find us in Kigali.</h2>
+              <p className="mt-2 text-sm text-ink/60">{contactAddress}</p>
+            </div>
+            <a
+              href={directionsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 text-sm font-semibold text-ink transition hover:text-brass-700"
+            >
+              Open directions <ArrowUpRight className="h-4 w-4" />
+            </a>
+          </div>
+          <div className="mt-5 aspect-[16/7] min-h-64 overflow-hidden border border-ink/15 bg-paper-dark">
+            <iframe
+              src={mapEmbedUrl}
+              title="Google Map showing the GLOBAL Institute office in Kigali"
+              className="h-full w-full border-0"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              allowFullScreen
+            />
           </div>
         </div>
       </section>

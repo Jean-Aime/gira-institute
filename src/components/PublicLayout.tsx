@@ -295,20 +295,7 @@ export function PublicLayout() {
                 {settings.institution_full_name ?? 'Global Institute of Research & Advisory'} — professional education,
                 evidence-led research and institutional advisory services.
               </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  to="/contact"
-                  className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-xs font-medium text-paper transition hover:bg-brass-400 hover:text-ink"
-                >
-                  Start a conversation <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-                <Link
-                  to="/request-service"
-                  className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-xs font-medium text-paper transition hover:bg-brass-400 hover:text-ink"
-                >
-                  Request a brief
-                </Link>
-              </div>
+              <SocialLinks settings={settings} title="Follow us" className="mt-8" />
             </div>
 
             <div className="grid gap-10 sm:grid-cols-3 lg:col-span-7">
@@ -360,7 +347,6 @@ export function PublicLayout() {
                     </Link>
                   </li>
                 </ul>
-                <SocialLinks settings={settings} title="Social" className="mt-6" />
               </div>
             </div>
           </div>

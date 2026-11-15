@@ -14,6 +14,14 @@ const SOCIAL_LINKS = [
   ['Facebook', 'social_facebook', Facebook],
 ] as const;
 
+const DEFAULT_SOCIAL_URLS: Record<(typeof SOCIAL_LINKS)[number][1], string> = {
+  social_youtube: 'https://www.youtube.com/@globalinstitute250',
+  social_linkedin: 'https://www.linkedin.com/in/gira-institute-4bb9513ba/',
+  social_x: 'https://x.com/Girainstitute1',
+  social_instagram: 'https://www.instagram.com/global_institute__/',
+  social_facebook: 'https://www.facebook.com/girasporttv/',
+};
+
 export function Logo({ compact = false, light = false, name = 'GLOBAL' }: { compact?: boolean; light?: boolean; name?: string }) {
   return (
     <Link to="/" className="flex items-center gap-2.5" aria-label={`${name} Institute home`}>
@@ -42,7 +50,9 @@ export function SocialLinks({
   className?: string;
 }) {
   const links = SOCIAL_LINKS.flatMap(([label, key, Icon]) => {
-    const href = settings[key]?.trim();
+    const href = Object.prototype.hasOwnProperty.call(settings, key)
+      ? settings[key]?.trim()
+      : DEFAULT_SOCIAL_URLS[key];
     return href && /^https?:\/\//i.test(href) ? [{ label, href, Icon }] : [];
   });
 
