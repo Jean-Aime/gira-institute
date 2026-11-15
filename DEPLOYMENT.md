@@ -1,24 +1,68 @@
-# Deploying GIRA Institute: Vercel frontend + Namecheap backend
+# Deploying GIRA Institute
 
 This project has two parts:
 
-- **Frontend:** React 18 + TypeScript + Vite, built to `dist/` and hosted on Vercel.
-- **Backend:** PHP 8 + MySQL, hosted on Namecheap.
+- **Frontend:** React 18 + TypeScript + Vite, built to `dist/`.
+- **Backend:** PHP 8 + MySQL.
 
-Vercel routes `/api` and `/media` through a Node.js function to the Namecheap backend. The browser therefore sees one origin, so PHP session cookies and CSRF protection keep working without CORS.
-
-```text
-Browser
-  https://gira.vercel.app
-        |  /api/* and /media/* are proxied by Vercel
-        v
-  https://api.yourdomain.com  (Namecheap)
-        |
-        v
-  MySQL database
-```
+The entire site can run on Namecheap, or the frontend can run on Vercel while Namecheap hosts the backend.
 
 ---
+
+## Entire site on Namecheap
+
+This layout serves the frontend and API from the same HTTPS origin. It keeps the existing `/api` and `/media` client paths and avoids cross-origin session and CSRF issues.
+
+### Hosting layout
+
+Keep the PHP source and `.env` outside the public web root. The `backend` directory must be a sibling of `public_html`:
+
+```text
+/home/CPANEL_USER/
+  backend/                 # PHP source, storage, database, and private .env
+  public_html/              # contents of dist/
+    index.html
+    .htaccess
+    api/index.php            # included from dist/
+    media/index.php          # included from dist/
+```
+
+The API and media gateway files and Apache rewrite rules are in `public/`; Vite copies them into `dist/` during the build. The gateway expects the backend at `/home/CPANEL_USER/backend`.
+
+### Deployment steps
+
+1. In cPanel, select PHP **8.1 or newer**, enable SSL/AutoSSL, and create the MySQL database and user.
+2. Back up the current database and uploads. Upload the **contents** of the repository's `backend/` directory to `/home/CPANEL_USER/backend/`, not under `public_html`. Preserve `backend/storage/uploads/`.
+3. Create `/home/CPANEL_USER/backend/.env` using the variables in `backend/.env.example`. Set the production database credentials, `APP_ENV=production`, `SESSION_SECURE=true`, and `APP_URL` to the exact public website origin, for example `https://yourdomain.com` with no trailing slash. Never put `.env` in `public_html` or commit it.
+4. Configure SMTP in that server-side `.env`. Use cPanel's **Secure SSL/TLS Settings** for the mailbox: the outgoing server is `SMTP_HOST`, port `465` uses `SMTP_ENCRYPTION=ssl`, and the complete mailbox address is both `SMTP_USER` and `SMTP_FROM`. Set `SMTP_PASS` to the mailbox password. Alternatively, use the exact SMTP settings cPanel lists for the account.
+5. Import the full existing database if this is a new database; migrations do not create the institution's base schema. After backing up, inspect and apply migrations from the private backend directory:
+
+   ```sh
+   cd ~/backend
+   php database/migrate.php --status
+   php database/migrate.php
+   ```
+
+   If `--status` lists older migrations you do not expect, pause and verify the database migration history before applying them.
+
+6. Build the frontend with `npm run build`. Upload the **contents** of `dist/` into `public_html/` so `index.html` is directly inside the document root. Do not upload the `dist` directory as an extra nested folder, and do not overwrite existing live files without a backup.
+7. Make `backend/storage/` writable by PHP (`755` or `775`, not `777`). Keep the backend source and `.env` outside the public document root.
+8. Test before changing DNS: `https://yourdomain.com/api/site` should return JSON, direct frontend routes such as `/contact` should load, and a test signup and password reset should receive email codes. Change the domain's website DNS only after these checks pass.
+
+### Namecheap test URLs
+
+```text
+https://yourdomain.com/
+https://yourdomain.com/contact
+https://yourdomain.com/api/site
+https://yourdomain.com/media/public/uploads/products/693a6079ae29e.webp
+```
+
+Use the paths under `/api` and `/media` on the same origin; the supplied gateways route them to the private PHP application. The Apache rules also allow React Router URLs to load directly and permit the Google Maps contact-page embed.
+
+---
+
+## Alternative: Vercel frontend + Namecheap backend
 
 ## 1. Backend on Namecheap
 
