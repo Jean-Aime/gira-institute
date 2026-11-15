@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS `platform_settings` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 INSERT INTO `platform_settings` (`setting_key`, `setting_value`) VALUES
-  ('institution_name', 'GIRA Institute'),
+  ('institution_name', 'GLOBAL Institute'),
   ('institution_full_name', 'Global Institute of Research & Advisory'),
   ('tagline', 'Research, advisory, and professional education for institutions that need evidence they can act on.'),
   ('contact_email', 'info@gira-institute.rw'),

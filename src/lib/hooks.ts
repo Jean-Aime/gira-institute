@@ -91,6 +91,6 @@ export function useDebounced<T>(value: T, delay = 350): T {
 
 export function usePageTitle(title: string): void {
   useEffect(() => {
-    document.title = `${title} | GIRA Institute`;
+    document.title = `${title} | GLOBAL Institute`;
   }, [title]);
 }

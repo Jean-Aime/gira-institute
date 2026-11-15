@@ -112,7 +112,7 @@ export function CookieConsent() {
         <button
           type="button"
           onClick={() => choose('declined')}
-          className="flex-1 border border-ink/20 px-3 py-2 text-xs font-semibold text-ink transition hover:border-ink/60 hover:bg-paper"
+          className="flex-1 bg-ink px-3 py-2 text-xs font-semibold text-paper transition hover:bg-brass-400 hover:text-ink"
         >
           Decline
         </button>

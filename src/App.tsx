@@ -27,7 +27,6 @@ import {
   RequestServicePage,
   ServiceCategoryPage,
   ServiceDetailPage,
-  ServicesPage,
 } from './pages/public/CatalogPages';
 
 /**
@@ -137,7 +136,7 @@ const ManagerSettingsPage = lazy(() =>
 
 function RouteFallback() {
   return (
-    <div className="flex min-h-[60vh] items-center justify-center bg-[#fbfaf6] font-mono text-[10px] uppercase tracking-[0.18em] text-ink/40">
+    <div className="flex min-h-[60vh] items-center justify-center bg-white font-mono text-[10px] uppercase tracking-[0.18em] text-ink/40">
       Opening the portal…
     </div>
   );
@@ -155,7 +154,7 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="about" element={<AboutPage />} />
           <Route path="focus-areas" element={<FocusAreasPage />} />
-          <Route path="services" element={<ServicesPage />} />
+          <Route path="services" element={<Navigate to="/services/researchservices" replace />} />
           <Route path="services/detail/:id" element={<ServiceDetailPage />} />
           <Route path="services/:categorySlug/:serviceSlug" element={<ServiceDetailPage />} />
           <Route path="services/:categorySlug" element={<ServiceCategoryPage />} />

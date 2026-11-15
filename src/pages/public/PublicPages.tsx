@@ -93,22 +93,29 @@ export function HomePage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-ink text-paper">
-        <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-70" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-56 -top-56 h-[42rem] w-[42rem] rounded-full border border-paper/10" aria-hidden="true" />
-        <div className="pointer-events-none absolute -right-24 top-16 h-[24rem] w-[24rem] rounded-full border border-brass-400/20" aria-hidden="true" />
+      <section className="relative flex min-h-[calc(100vh-4rem)] flex-col overflow-hidden bg-paper text-ink md:min-h-[calc(100vh-6.25rem)] lg:min-h-[calc(100vh-7.25rem)]">
+        <img
+          src="/PIC.png"
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/90 via-white/70 to-white/35"
+          aria-hidden="true"
+        />
 
-        <div className="shell relative">
-          <div className="grid gap-10 pb-10 pt-8 lg:grid-cols-12 lg:gap-10 lg:pb-14 lg:pt-12">
+        <div className="shell relative z-10 flex flex-1 flex-col justify-center">
+          <div className="grid gap-10 py-8 lg:grid-cols-12 lg:gap-10 lg:py-12">
             <div className="lg:col-span-7">
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[10px] uppercase tracking-[0.22em] text-paper/50">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[10px] uppercase tracking-[0.22em] text-ink/55">
                 <span className="h-1.5 w-1.5 rounded-full bg-brass-400" aria-hidden="true" />
                 <span>{settings.contact_address ?? 'Kigali, Rwanda'}</span>
-                <span className="h-px w-10 bg-paper/25" aria-hidden="true" />
+                <span className="h-px w-10 bg-ink/25" aria-hidden="true" />
                 <span>Research · Education · Advisory</span>
               </div>
 
-              <h1 className="mt-8 display-1 text-paper">
+              <h1 className="mt-8 display-1 text-ink">
                 <span className="hero-line">
                   <span style={{ '--d': '60ms' } as React.CSSProperties}>Where evidence</span>
                 </span>
@@ -116,28 +123,28 @@ export function HomePage() {
                   <span style={{ '--d': '170ms' } as React.CSSProperties}>becomes</span>
                 </span>
                 <span className="hero-line">
-                  <span style={{ '--d': '290ms' } as React.CSSProperties} className="italic text-brass-300">
+                  <span style={{ '--d': '290ms' } as React.CSSProperties} className="italic text-ink">
                     institutional practice.
                   </span>
                 </span>
               </h1>
 
-              <p className="mt-7 max-w-xl text-[15px] leading-relaxed text-paper/65">
+              <p className="mt-7 max-w-xl text-[15px] leading-relaxed text-ink/65">
                 {settings.tagline ??
-                  'GIRA Institute equips professionals, organisations and public institutions with the research, advisory support and professional training needed to act with confidence.'}
+                  'GLOBAL Institute equips professionals, organisations and public institutions with the research, advisory support and professional training needed to act with confidence.'}
               </p>
 
               <div className="mt-9 flex flex-wrap items-center gap-3">
                 <Link
                   to="/courses"
-                  className="group inline-flex items-center gap-3 bg-brass-400 px-6 py-3.5 text-sm font-medium text-ink transition hover:bg-brass-300"
+                  className="group inline-flex items-center gap-3 bg-ink px-6 py-3.5 text-sm font-medium text-paper transition hover:bg-brass-400 hover:text-ink"
                 >
                   Explore programmes
                   <ArrowRight className="h-4 w-4 transition-transform duration-500 ease-editorial group-hover:translate-x-1" strokeWidth={1.75} />
                 </Link>
                 <Link
-                  to="/services"
-                  className="group inline-flex items-center gap-3 border border-paper/25 px-6 py-3.5 text-sm text-paper transition hover:border-paper/60 hover:bg-paper/5"
+                  to="/services/advisoryservices"
+                  className="group inline-flex items-center gap-3 bg-ink px-6 py-3.5 text-sm text-paper transition hover:bg-brass-400 hover:text-ink"
                 >
                   Advisory services
                   <ArrowUpRight className="h-4 w-4 transition-transform duration-500 ease-editorial group-hover:-translate-y-0.5 group-hover:translate-x-0.5" strokeWidth={1.75} />
@@ -145,11 +152,11 @@ export function HomePage() {
               </div>
 
               {stats.length > 0 ? (
-                <dl className="mt-12 grid max-w-xl grid-cols-2 gap-x-8 gap-y-6 border-t border-paper/15 pt-6 sm:grid-cols-4">
+                <dl className="mt-12 grid max-w-xl grid-cols-2 gap-x-8 gap-y-6 border-t border-ink/15 pt-6 sm:grid-cols-4">
                   {stats.map((stat, index) => (
                     <Reveal key={stat.key} delay={index * 80}>
-                      <dt className="eyebrow text-paper/40">{stat.label}</dt>
-                      <dd className="mt-1 font-display text-3xl text-paper">
+                      <dt className="eyebrow text-ink/45">{stat.label}</dt>
+                      <dd className="mt-1 font-display text-3xl text-ink">
                         <Counter value={stat.value} />
                       </dd>
                     </Reveal>
@@ -158,43 +165,8 @@ export function HomePage() {
               ) : null}
             </div>
 
-            <div className="lg:col-span-5 lg:flex lg:flex-col lg:justify-center">
-              <figure className="relative mx-auto max-w-md lg:ml-auto">
-                <div className="absolute -left-3 -top-3 h-full w-full border border-brass-400/30" aria-hidden="true" />
-                <div className="relative flex aspect-[4/3] flex-col justify-between border border-paper/15 bg-ink-800/60 p-6">
-                  <div className="flex items-start justify-between">
-                    <span className="eyebrow text-brass-300">Institutional file</span>
-                    <span className="font-mono text-[10px] text-paper/35">GIRA / 01</span>
-                  </div>
-                  <div className="relative mx-auto flex h-28 w-28 items-center justify-center">
-                    <span className="absolute inset-0 rounded-full border border-paper/15" aria-hidden="true" />
-                    <span className="absolute inset-4 rounded-full border border-brass-400/30" aria-hidden="true" />
-                    <img src="/logo-512.png" alt="" className="h-12 w-12 object-contain opacity-90" />
-                  </div>
-                  <div>
-                    <p className="font-display text-xl leading-tight text-paper">
-                      {settings.institution_full_name ?? 'Global Institute of Research & Advisory'}
-                    </p>
-                    <div className="mt-4 flex items-end justify-between gap-4 border-t border-paper/15 pt-4">
-                      <p className="max-w-[12rem] text-xs leading-relaxed text-paper/50">
-                        Evidence, capability and advisory for institutions that intend to act.
-                      </p>
-                      <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.2em] text-paper/30">Kigali · RW</span>
-                    </div>
-                  </div>
-                </div>
-              </figure>
-            </div>
           </div>
 
-          <div className="flex items-center justify-between gap-4 border-t border-paper/15 py-4">
-            <a href="#mandate" className="eyebrow inline-flex items-center gap-3 text-paper/45 transition hover:text-paper">
-              Scroll to explore <span className="h-px w-10 bg-paper/30" aria-hidden="true" />
-            </a>
-            <p className="hidden font-mono text-[9px] uppercase tracking-[0.2em] text-paper/25 sm:block">
-              Global Institute of Research &amp; Advisory
-            </p>
-          </div>
         </div>
       </section>
 
@@ -212,7 +184,7 @@ export function HomePage() {
             </div>
             <Reveal delay={120} className="lg:col-span-4 lg:col-start-9">
               <p className="text-sm leading-relaxed text-ink/60">
-                A short film on how GIRA connects research, professional education and advisory practice for the
+                A short film on how GLOBAL connects research, professional education and advisory practice for the
                 institutions it serves.
               </p>
             </Reveal>
@@ -232,7 +204,7 @@ export function HomePage() {
                     allowFullScreen
                   />
                   <span className="pointer-events-none absolute left-0 top-0 bg-ink/90 px-3 py-1.5 font-mono text-[9px] uppercase tracking-[0.16em] text-paper/75">
-                    GIRA / Film 01
+                    GLOBAL / Film 01
                   </span>
                 </div>
                 <div className="mt-5 flex flex-col gap-5 border-t border-ink/15 pt-4 sm:flex-row sm:items-start sm:justify-between">
@@ -378,7 +350,7 @@ export function HomePage() {
                 </div>
                 <div className="relative max-w-sm">
                   <p className="font-display text-2xl leading-tight">{advertBanner?.title ?? 'Advertise with the institute'}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-paper/65">{advertBanner?.subtitle ?? 'Reach researchers, institutions and professionals across the GIRA network.'}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-paper/65">{advertBanner?.subtitle ?? 'Reach researchers, institutions and professionals across the GLOBAL network.'}</p>
                   <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-brass-200">Read the notice <ArrowRight className="h-3.5 w-3.5" /></span>
                 </div>
               </Link>
@@ -394,7 +366,7 @@ export function HomePage() {
                 </div>
                 <div className="relative max-w-sm">
                   <p className="font-display text-2xl leading-tight">{advertBanner?.title ?? 'Advertise with the institute'}</p>
-                  <p className="mt-2 text-sm leading-relaxed text-paper/65">{advertBanner?.subtitle ?? 'Reach researchers, institutions and professionals across the GIRA network.'}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-paper/65">{advertBanner?.subtitle ?? 'Reach researchers, institutions and professionals across the GLOBAL network.'}</p>
                   <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-brass-200">Read the notice <ArrowUpRight className="h-3.5 w-3.5" /></span>
                 </div>
               </a>
@@ -402,12 +374,12 @@ export function HomePage() {
               <Link to="/contact" className="group relative flex min-h-[22rem] flex-col justify-between overflow-hidden bg-ink p-7 text-paper">
                 <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-50" aria-hidden="true" />
                 <div className="relative flex items-center justify-between gap-4">
-                  <span className="eyebrow text-brass-300">Advertise with GIRA</span>
+                  <span className="eyebrow text-brass-300">Advertise with GLOBAL</span>
                   <span className="font-mono text-[9px] uppercase tracking-[0.18em] text-paper/35">AD / 02</span>
                 </div>
                 <div className="relative max-w-sm">
                   <p className="font-display text-2xl leading-tight">Put your work in front of an evidence-led audience.</p>
-                  <p className="mt-2 text-sm leading-relaxed text-paper/65">Reach researchers, institutions and professionals across the GIRA network.</p>
+                  <p className="mt-2 text-sm leading-relaxed text-paper/65">Reach researchers, institutions and professionals across the GLOBAL network.</p>
                   <span className="mt-5 inline-flex items-center gap-2 text-xs font-semibold text-brass-200">Start a conversation <ArrowRight className="h-3.5 w-3.5" /></span>
                 </div>
               </Link>
@@ -430,7 +402,7 @@ export function HomePage() {
             <Reveal>
               <h2 className="max-w-4xl font-display text-[clamp(1.7rem,3.2vw,2.85rem)] font-light leading-[1.16] tracking-[-0.025em] text-ink">
                 {settings.about_intro ??
-                  'GIRA Institute connects rigorous research with practical institutional support across education, governance and enterprise.'}
+                  'GLOBAL Institute connects rigorous research with practical institutional support across education, governance and enterprise.'}
               </h2>
             </Reveal>
             <div className="mt-10 grid gap-8 border-t border-ink/10 pt-8 sm:grid-cols-2">
@@ -458,7 +430,7 @@ export function HomePage() {
         <div className="shell grid gap-10 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-5">
             <Reveal>
-              <Eyebrow className="text-brass-600">02 — The GIRA method</Eyebrow>
+              <Eyebrow className="text-brass-600">02 — The GLOBAL method</Eyebrow>
             </Reveal>
             <Reveal delay={70}>
               <h2 className="mt-4 display-2 max-w-lg text-ink">We do not stop at the report.</h2>
@@ -624,7 +596,7 @@ export function HomePage() {
             eyebrow="Research & advisory"
             title="Where evidence meets institutional practice"
             description="Our advisory work spans governance, monitoring and evaluation, digital transformation, and institutional strengthening."
-            action={<ArrowLink to="/services">All advisory services</ArrowLink>}
+            action={<ArrowLink to="/services/advisoryservices">Advisory services</ArrowLink>}
           />
 
           {site.focus_areas.length === 0 ? (
@@ -704,9 +676,11 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-ink py-10 text-paper grain grain-light lg:py-14">
+      <section className="relative isolate overflow-hidden bg-ink py-10 text-paper grain grain-light lg:py-14">
+        <img src="/three.png" alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full object-cover" />
+        <div className="pointer-events-none absolute inset-0 bg-ink/75" aria-hidden="true" />
         <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-50" aria-hidden="true" />
-        <div className="shell relative">
+        <div className="shell relative z-10">
           <SectionHead
             index="05"
             eyebrow="The platform"
@@ -730,7 +704,7 @@ export function HomePage() {
                 number: '02',
                 title: 'Advisory desk',
                 text: 'Submit a brief, follow scope and deliverables, and keep the institutional record of an engagement together.',
-                link: '/services',
+                link: '/services/advisoryservices',
                 action: 'Explore advisory',
                 icon: Building2,
               },
@@ -887,14 +861,14 @@ export function HomePage() {
             <div className="mt-6 flex flex-col gap-3">
               <Link
                 to="/request-service"
-                className="group inline-flex items-center justify-between gap-4 bg-ink px-5 py-3.5 text-sm font-medium text-paper transition hover:bg-ink-800"
+                className="group inline-flex items-center justify-between gap-4 bg-ink px-5 py-3.5 text-sm font-medium text-paper transition hover:bg-brass-400 hover:text-ink"
               >
                 Request a service
                 <ArrowRight className="h-4 w-4 transition-transform duration-500 group-hover:translate-x-1" />
               </Link>
               <Link
                 to="/contact"
-                className="inline-flex items-center justify-between gap-4 border border-ink/30 px-5 py-3.5 text-sm font-medium transition hover:border-ink/70"
+                className="inline-flex items-center justify-between gap-4 bg-ink px-5 py-3.5 text-sm font-medium text-paper transition hover:bg-brass-400 hover:text-ink"
               >
                 Contact the institute <ArrowUpRight className="h-4 w-4" />
               </Link>
@@ -924,12 +898,12 @@ export function AboutPage() {
         eyebrow="The institute"
         title={
           <>
-            A research and advisory institute <em className="italic text-brass-500">built for application.</em>
+            A research and advisory institute <em className="italic text-ink">built for application.</em>
           </>
         }
         lead={
           settings.about_intro ??
-          'GIRA Institute connects rigorous research with practical institutional support across education, governance and enterprise.'
+          'GLOBAL Institute connects rigorous research with practical institutional support across education, governance and enterprise.'
         }
         meta={[
           { label: 'Legal name', value: settings.institution_full_name ?? 'Global Institute of Research & Advisory' },
@@ -1022,7 +996,7 @@ export function AboutPage() {
       <section className="border-y border-ink/10 bg-paper-light">
         <div className="shell grid gap-10 py-9 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-4">
-            <img src="/logo-512.png" alt="GIRA Institute" className="h-16 w-16 object-contain" />
+            <img src="/logo-512.png" alt="Global Institute logo" className="h-16 w-16 object-contain" />
             <h2 className="mt-5 display-2 text-ink">Institutional profile</h2>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-ink/50">
               Institutional policies, registration details and accreditation statements are maintained by the
@@ -1108,7 +1082,7 @@ export function FocusAreasPage() {
         eyebrow="Institutional focus"
         title={
           <>
-            Research and advisory <em className="italic text-brass-500">focus areas.</em>
+            Research and advisory <em className="italic text-ink">focus areas.</em>
           </>
         }
         lead="Our service portfolio is organised around the institutional systems that determine whether evidence becomes action."
@@ -1254,7 +1228,7 @@ export function ContactPage() {
         eyebrow="Contact"
         title={
           <>
-            Speak with <em className="italic text-brass-500">the institute.</em>
+            Speak with <em className="italic text-ink">the institute.</em>
           </>
         }
         lead="Enquiries about training, research partnerships, advisory mandates or institutional collaboration are welcome."
@@ -1402,11 +1376,11 @@ export function SupportPage({ technical = false }: { technical?: boolean }) {
         title={
           technical ? (
             <>
-              Technical <em className="italic text-brass-500">support.</em>
+              Technical <em className="italic text-ink">support.</em>
             </>
           ) : (
             <>
-              Student and client <em className="italic text-brass-500">support.</em>
+              Student and client <em className="italic text-ink">support.</em>
             </>
           )
         }
@@ -1564,7 +1538,7 @@ export function SearchPage() {
         variant="compact"
         title={
           <>
-            Find <em className="italic text-brass-500">institute content.</em>
+            Find <em className="italic text-ink">institute content.</em>
           </>
         }
         lead="Search published courses, advisory services, products and institutional publications."
@@ -1727,7 +1701,7 @@ export function LegalPage({ path }: { path: 'privacy' | 'terms' | 'cookies' }) {
   const content = {
     privacy: {
       title: 'Privacy policy',
-      intro: 'This policy explains how GIRA Institute handles personal information collected through this platform.',
+      intro: 'This policy explains how GLOBAL Institute handles personal information collected through this platform.',
       sections: [
         ['Information we collect', 'Account details (name, email, telephone), enrollment and order records, service requests, uploaded documents, assessment results, and technical logs required to operate the platform securely.'],
         ['How information is used', 'To deliver training and advisory services, process payments and enrollments, issue certificates and invoices, respond to support requests, and maintain institutional records.'],
@@ -1738,7 +1712,7 @@ export function LegalPage({ path }: { path: 'privacy' | 'terms' | 'cookies' }) {
     },
     terms: {
       title: 'Terms of use',
-      intro: 'By using this platform you agree to these institutional terms. They should be read together with the policies published by GIRA Institute.',
+      intro: 'By using this platform you agree to these institutional terms. They should be read together with the policies published by GLOBAL Institute.',
       sections: [
         ['Accounts', 'You are responsible for the accuracy of your account information and for keeping your credentials confidential. Accounts are personal and may not be shared.'],
         ['Learning content', 'Course materials are provided for the enrolled learner’s personal study. Redistribution, resale or public reproduction is not permitted without written authorisation.'],
@@ -2042,7 +2016,7 @@ export function NotFoundPage() {
               The address may have changed, or the record you are looking for is no longer published.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/" className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-sm font-medium text-paper transition hover:bg-ink-800">
+              <Link to="/" className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-sm font-medium text-paper transition hover:bg-brass-400 hover:text-ink">
                 Return home <ArrowRight className="h-4 w-4" />
               </Link>
               <Link to="/courses" className="inline-flex items-center gap-2 border border-ink/20 px-5 py-3 text-sm font-medium text-ink transition hover:border-ink/60">
@@ -2054,7 +2028,7 @@ export function NotFoundPage() {
             <p className="eyebrow text-ink/35">Useful routes</p>
             <ul className="mt-4 space-y-2 text-sm text-ink/55">
               <li><Link className="link-underline hover:text-ink" to="/about">About the institute</Link></li>
-              <li><Link className="link-underline hover:text-ink" to="/services">Advisory services</Link></li>
+              <li><Link className="link-underline hover:text-ink" to="/services/advisoryservices">Services</Link></li>
               <li><Link className="link-underline hover:text-ink" to="/publications">Publications</Link></li>
               <li><Link className="link-underline hover:text-ink" to="/contact">Contact</Link></li>
             </ul>
@@ -2091,10 +2065,10 @@ export function CertificateVerifyPage() {
         variant="compact"
         title={
           <>
-            Certificate <em className="italic text-brass-500">verification.</em>
+            Certificate <em className="italic text-ink">verification.</em>
           </>
         }
-        lead="Confirm that a certificate is recorded in the GIRA Institute register."
+        lead="Confirm that a certificate is recorded in the GLOBAL Institute register."
       />
 
       <section className="bg-paper-light py-8 lg:py-10">
@@ -2122,7 +2096,7 @@ export function CertificateVerifyPage() {
                     <h1 className="mt-1 font-display text-2xl leading-tight text-ink">Certificate in good standing</h1>
                   </div>
                 </div>
-                <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-ink/35">GIRA register</p>
+                <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-ink/35">GLOBAL register</p>
               </div>
               <dl className="p-6 sm:p-8">
                 {records
@@ -2201,7 +2175,7 @@ function AuthShell({
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-10 left-1/2 -translate-x-1/2 select-none font-display text-[clamp(8rem,22vw,24rem)] leading-none tracking-[-0.06em] text-paper/[0.035]"
       >
-        GIRA
+        GLOBAL
       </p>
 
       <div className="shell relative flex min-h-[calc(100vh-13rem)] items-center">
@@ -2214,10 +2188,10 @@ function AuthShell({
                 <div className="pointer-events-none absolute -bottom-24 -left-24 h-56 w-56 rounded-full border border-paper/10" aria-hidden="true" />
 
                 <div className="relative flex h-full flex-col justify-between">
-                  <Link to="/" aria-label="GIRA Institute home" className="inline-flex items-center gap-3">
+                  <Link to="/" aria-label="GLOBAL Institute home" className="inline-flex items-center gap-3">
                     <img src="/logo-512.png" alt="" className="h-11 w-11 object-contain" />
                     <span className="leading-tight">
-                      <span className="block font-display text-lg text-paper">GIRA Institute</span>
+                      <span className="block font-display text-lg text-paper">GLOBAL Institute</span>
                       <span className="block font-mono text-[9px] font-semibold uppercase tracking-[0.16em] text-paper/55">
                         Research &amp; Advisory
                       </span>
@@ -2262,7 +2236,7 @@ function AuthShell({
             </div>
 
             <div className="flex flex-col justify-between gap-2 border-t border-ink/10 bg-paper px-5 py-3 font-mono text-[8px] uppercase tracking-[0.16em] text-ink/40 sm:flex-row sm:items-center sm:px-7">
-              <span>GIRA / Institute portal</span>
+              <span>GLOBAL / Institute portal</span>
               <span>Encrypted session · Kigali, Rwanda</span>
             </div>
           </div>

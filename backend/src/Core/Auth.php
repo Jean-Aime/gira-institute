@@ -123,7 +123,7 @@ final class Auth
             'id' => (int) $row['id'],
             'username' => (string) $row['username'],
             'email' => (string) $row['email'],
-            'full_name' => $fullName !== '' ? $fullName : 'GIRA member',
+            'full_name' => $fullName !== '' ? $fullName : 'GLOBAL member',
             'first_name' => $row['first_name'] !== null ? (string) $row['first_name'] : null,
             'last_name' => $row['last_name'] !== null ? (string) $row['last_name'] : null,
             'phone' => $row['phone'] !== null ? (string) $row['phone'] : null,

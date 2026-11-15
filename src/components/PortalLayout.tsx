@@ -190,7 +190,7 @@ export function PortalLayout() {
         <Link to="/" className="flex items-center gap-2.5">
           <img src="/logo-512.png" alt="" className="h-9 w-9 rounded-full" />
           <span>
-            <span className="block font-serif text-base font-semibold text-white">GIRA Institute</span>
+            <span className="block font-serif text-base font-semibold text-white">GLOBAL Institute</span>
             <span className="block text-[10px] uppercase tracking-[0.16em] text-white/50">{roleLabel} portal</span>
           </span>
         </Link>

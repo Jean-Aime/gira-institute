@@ -31,9 +31,15 @@ const NAV: NavGroup[] = [
     ],
   },
   {
-    label: 'Advisory',
+    label: 'Services',
     items: [
-      { to: '/services', label: 'Advisory services', description: 'Research, evaluation and institutional strategy.' },
+      { to: '/services/researchservices', label: 'Research Services (16)', description: 'Research design, field studies and evidence generation.' },
+      { to: '/services/dataanalytics', label: 'Data Analytics (17)', description: 'Data management, statistical and quantitative analysis.' },
+      { to: '/services/monitoringevaluationlearning', label: 'Monitoring, Evaluation&Learning (19)', description: 'Monitoring, evaluation, learning and performance measurement.' },
+      { to: '/services/advisoryservices', label: 'Advisory Services (20)', description: 'Strategy, governance and institutional advisory.' },
+      { to: '/services/editorialservices', label: 'Editorial Services (14)', description: 'Editing, review and editorial preparation.' },
+      { to: '/services/writingservices', label: 'Writing Services (17)', description: 'Research, technical and institutional writing.' },
+      { to: '/services/publicationsupport', label: 'Publication Support (10)', description: 'Manuscript preparation and publication readiness.' },
       { to: '/request-service', label: 'Request a project brief', description: 'Start an engagement with the advisory office.' },
     ],
   },
@@ -49,7 +55,7 @@ const EXPLORE = [
 
 const STUDY = [
   ['Professional training', '/courses'],
-  ['Advisory services', '/services'],
+  ['Services', '/services/researchservices'],
   ['Institutional store', '/products'],
   ['Learner support', '/support'],
 ] as const;
@@ -139,7 +145,7 @@ export function PublicLayout() {
         )}
       >
         <div className="shell flex h-16 items-center justify-between gap-4 lg:h-20">
-          <Logo />
+          <Logo name="GLOBAL" />
 
           <nav className="hidden items-center gap-8 lg:flex" aria-label="Main navigation">
             {NAV.map((group) =>
@@ -164,7 +170,7 @@ export function PublicLayout() {
                     )}
                     aria-expanded={openMenu === group.label}
                     aria-haspopup="true"
-                    onClick={() => setOpenMenu(openMenu === group.label ? null : group.label)}
+                    onClick={() => setOpenMenu(group.label)}
                   >
                     {group.label}
                     <ChevronDown
@@ -174,8 +180,8 @@ export function PublicLayout() {
                   </button>
 
                   {openMenu === group.label ? (
-                    <div className="absolute left-1/2 top-full w-[24rem] -translate-x-1/2 pt-3">
-                      <div className="border border-ink/10 bg-paper-light p-2 shadow-lift">
+                    <div className="absolute left-1/2 top-full w-[52rem] max-w-[calc(100vw-2rem)] -translate-x-1/2 pt-3">
+                      <div className="grid grid-cols-2 gap-1 border border-ink/10 bg-paper-light p-2 shadow-lift">
                         {group.items.map((item, index) => (
                           <Link
                             key={item.to}
@@ -231,7 +237,7 @@ export function PublicLayout() {
             {user ? (
               <Link
                 to={homePath}
-                className="ml-2 hidden items-center gap-2 border border-ink/20 px-4 py-2.5 text-xs font-medium text-ink transition hover:border-ink/60 sm:inline-flex"
+                className="ml-2 hidden items-center gap-2 bg-ink px-4 py-2.5 text-xs font-medium text-paper transition hover:bg-brass-400 hover:text-ink sm:inline-flex"
               >
                 My portal <ArrowRight className="h-3.5 w-3.5" />
               </Link>
@@ -268,25 +274,25 @@ export function PublicLayout() {
         </div>
       </main>
 
-      <footer className="relative overflow-hidden bg-ink text-paper grain grain-light">
+      <footer className="relative overflow-hidden border-t border-ink/10 bg-paper text-ink grain">
         <div className="shell relative">
-          <div className="grid gap-12 border-b border-paper/15 py-14 lg:grid-cols-12 lg:py-16">
+          <div className="grid gap-12 border-b border-ink/15 py-14 lg:grid-cols-12 lg:py-16">
             <div className="lg:col-span-5">
-              <Logo light />
-              <p className="mt-6 max-w-sm text-sm leading-relaxed text-paper/55">
+              <Logo />
+              <p className="mt-6 max-w-sm text-sm leading-relaxed text-ink/65">
                 {settings.institution_full_name ?? 'Global Institute of Research & Advisory'} — professional education,
                 evidence-led research and institutional advisory services.
               </p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
                   to="/contact"
-                  className="inline-flex items-center gap-2 bg-brass-400 px-5 py-3 text-xs font-medium text-ink transition hover:bg-brass-300"
+                  className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-xs font-medium text-paper transition hover:bg-brass-400 hover:text-ink"
                 >
                   Start a conversation <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
                 <Link
                   to="/request-service"
-                  className="inline-flex items-center gap-2 border border-paper/25 px-5 py-3 text-xs font-medium text-paper transition hover:border-paper/60 hover:bg-paper/5"
+                  className="inline-flex items-center gap-2 bg-ink px-5 py-3 text-xs font-medium text-paper transition hover:bg-brass-400 hover:text-ink"
                 >
                   Request a brief
                 </Link>
@@ -295,11 +301,11 @@ export function PublicLayout() {
 
             <div className="grid gap-10 sm:grid-cols-3 lg:col-span-7">
               <div>
-                <p className="eyebrow text-brass-300">Explore</p>
-                <ul className="mt-4 space-y-3 text-sm text-paper/60">
+                <p className="eyebrow text-brass-700">Explore</p>
+                <ul className="mt-4 space-y-3 text-sm text-ink/70">
                   {EXPLORE.map(([label, to]) => (
                     <li key={to}>
-                      <Link to={to} className="link-underline transition hover:text-paper">
+                      <Link to={to} className="link-underline transition hover:text-ink">
                         {label}
                       </Link>
                     </li>
@@ -307,11 +313,11 @@ export function PublicLayout() {
                 </ul>
               </div>
               <div>
-                <p className="eyebrow text-brass-300">Study &amp; engage</p>
-                <ul className="mt-4 space-y-3 text-sm text-paper/60">
+                <p className="eyebrow text-brass-700">Study &amp; engage</p>
+                <ul className="mt-4 space-y-3 text-sm text-ink/70">
                   {STUDY.map(([label, to]) => (
                     <li key={to}>
-                      <Link to={to} className="link-underline transition hover:text-paper">
+                      <Link to={to} className="link-underline transition hover:text-ink">
                         {label}
                       </Link>
                     </li>
@@ -319,25 +325,25 @@ export function PublicLayout() {
                 </ul>
               </div>
               <div>
-                <p className="eyebrow text-brass-300">Institute</p>
-                <ul className="mt-4 space-y-3 text-sm text-paper/60">
+                <p className="eyebrow text-brass-700">Institute</p>
+                <ul className="mt-4 space-y-3 text-sm text-ink/70">
                   {settings.contact_address ? <li className="leading-relaxed">{settings.contact_address}</li> : null}
                   {settings.contact_email ? (
                     <li>
-                      <a href={`mailto:${settings.contact_email}`} className="link-underline transition hover:text-paper">
+                      <a href={`mailto:${settings.contact_email}`} className="link-underline transition hover:text-ink">
                         {settings.contact_email}
                       </a>
                     </li>
                   ) : null}
                   {settings.contact_phone ? (
                     <li>
-                      <a href={`tel:${settings.contact_phone}`} className="link-underline transition hover:text-paper">
+                      <a href={`tel:${settings.contact_phone}`} className="link-underline transition hover:text-ink">
                         {settings.contact_phone}
                       </a>
                     </li>
                   ) : null}
                   <li>
-                    <Link to="/technical-support" className="link-underline transition hover:text-paper">
+                    <Link to="/technical-support" className="link-underline transition hover:text-ink">
                       Technical support
                     </Link>
                   </li>
@@ -349,35 +355,35 @@ export function PublicLayout() {
           <div className="relative overflow-hidden py-10">
             <p
               aria-hidden="true"
-              className="flex select-none items-baseline justify-between gap-4 font-display text-[clamp(2.6rem,10vw,9rem)] leading-[0.8] tracking-[-0.045em] text-paper/10"
+              className="flex select-none items-baseline justify-between gap-4 font-display text-[clamp(2.6rem,10vw,9rem)] leading-[0.8] tracking-[-0.045em] text-ink/10"
             >
-              <span>GIRA</span>
-              <span className="italic">Institute</span>
+              <span>GLOBAL</span>
+              <span className="italic">INSTITUTE</span>
             </p>
-            <p className="mt-4 text-center font-mono text-[10px] tracking-[0.18em] text-paper/40">
+            <p className="mt-4 text-center font-mono text-[10px] tracking-[0.18em] text-ink/55">
               {settings.institution_full_name ?? 'Global Institute of Research & Advisory'}
             </p>
           </div>
 
-          <div className="flex flex-col justify-between gap-4 border-t border-paper/15 py-5 font-mono text-[9px] uppercase tracking-[0.18em] text-paper/40 sm:flex-row sm:items-center">
+          <div className="flex flex-col justify-between gap-4 border-t border-ink/15 py-5 font-mono text-[9px] uppercase tracking-[0.18em] text-ink/55 sm:flex-row sm:items-center">
             <p>
-              © {new Date().getFullYear()} GIRA Institute · {settings.contact_address ?? 'Kigali, Rwanda'}
+              © {new Date().getFullYear()} GLOBAL INSTITUTE · {settings.contact_address ?? 'Kigali, Rwanda'}
             </p>
             <div className="flex flex-wrap gap-5">
-              <Link to="/privacy-policy" className="transition hover:text-paper">
+              <Link to="/privacy-policy" className="transition hover:text-ink">
                 Privacy
               </Link>
-              <Link to="/terms" className="transition hover:text-paper">
+              <Link to="/terms" className="transition hover:text-ink">
                 Terms
               </Link>
-              <Link to="/cookies" className="transition hover:text-paper">
+              <Link to="/cookies" className="transition hover:text-ink">
                 Cookies
               </Link>
               <button
                 type="button"
                 onClick={openCookieConsent}
                 aria-haspopup="dialog"
-                className="transition hover:text-paper"
+                className="transition hover:text-ink"
               >
                 Cookie settings
               </button>
@@ -389,7 +395,7 @@ export function PublicLayout() {
       {open ? (
         <div className="fixed inset-0 z-[60] flex flex-col bg-ink text-paper lg:hidden" role="dialog" aria-modal="true" aria-label="Site menu">
           <div className="shell flex h-16 shrink-0 items-center justify-between border-b border-paper/15">
-            <Logo light />
+            <Logo light name="GLOBAL" />
             <button
               type="button"
               onClick={() => setOpen(false)}
@@ -444,7 +450,7 @@ export function PublicLayout() {
                 <Link
                   to={homePath}
                   onClick={() => setOpen(false)}
-                  className="flex flex-1 items-center justify-center gap-2 bg-brass-400 px-4 py-3 text-sm font-medium text-ink"
+                  className="flex flex-1 items-center justify-center gap-2 bg-ink px-4 py-3 text-sm font-medium text-paper transition hover:bg-brass-400 hover:text-ink"
                 >
                   Open my portal <ArrowRight className="h-4 w-4" />
                 </Link>
@@ -452,14 +458,14 @@ export function PublicLayout() {
                 <Link
                   to="/get-started"
                   onClick={() => setOpen(false)}
-                  className="flex w-full items-center justify-center gap-2 bg-brass-400 px-4 py-3 text-sm font-bold text-ink"
+                  className="flex w-full items-center justify-center gap-2 bg-ink px-4 py-3 text-sm font-bold text-paper transition hover:bg-brass-400 hover:text-ink"
                 >
                   Get started <ArrowRight className="h-4 w-4" />
                 </Link>
               )}
             </div>
             <p className="mt-4 font-mono text-[9px] uppercase tracking-[0.18em] text-paper/35">
-              {settings.contact_email ?? 'GIRA Institute'} · {settings.contact_phone ?? 'Kigali, Rwanda'}
+              {settings.contact_email ?? 'Global Institute'} · {settings.contact_phone ?? 'Kigali, Rwanda'}
             </p>
           </div>
         </div>

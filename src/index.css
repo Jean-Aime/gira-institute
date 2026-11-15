@@ -6,11 +6,11 @@
   :root {
     --ink: #0a1826;
     --ink-soft: #17304a;
-    --paper: #f6f1e6;
-    --paper-light: #fbf8f1;
-    --brass: #b98c35;
+    --paper: #ffffff;
+    --paper-light: #ffffff;
+    --brass: #ffce1b;
     --rule: rgba(10, 24, 38, 0.12);
-    --rule-light: rgba(246, 241, 230, 0.16);
+    --rule-light: rgba(255, 255, 255, 0.16);
   }
 
   html {
@@ -25,7 +25,7 @@
   }
 
   body {
-    @apply bg-[#fbfaf6] font-sans text-ink antialiased;
+    @apply bg-white font-sans text-ink antialiased;
     line-height: 1.55;
     font-feature-settings: 'ss01' 1, 'cv11' 1;
   }
@@ -42,8 +42,8 @@
   }
 
   ::selection {
-    background: #e9d4a6;
-    color: #0a1826;
+    background: #ffec99;
+    color: var(--ink);
   }
 
   :focus-visible {
@@ -128,8 +128,8 @@
 
   .blueprint-dark {
     background-image:
-      linear-gradient(to right, rgba(246, 241, 230, 0.07) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(246, 241, 230, 0.07) 1px, transparent 1px);
+      linear-gradient(to right, rgba(255, 255, 255, 0.07) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
     background-size: 76px 76px;
   }
 
@@ -294,8 +294,8 @@
   .auth-rule {
     background-image: repeating-linear-gradient(
       90deg,
-      rgba(246, 241, 230, 0.22) 0,
-      rgba(246, 241, 230, 0.22) 1px,
+      rgba(255, 255, 255, 0.22) 0,
+      rgba(255, 255, 255, 0.22) 1px,
       transparent 1px,
       transparent 10px
     );
@@ -322,12 +322,12 @@
     font-size: 3.9em;
     line-height: 0.78;
     padding: 0.08em 0.14em 0 0;
-    color: #9a7228;
+    color: #765900;
     font-weight: 400;
   }
 
   .prose-editorial a {
-    color: #1a3ab0;
+    color: #1d1dcc;
     text-decoration: underline;
     text-underline-offset: 2px;
   }

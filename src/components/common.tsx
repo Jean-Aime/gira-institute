@@ -5,14 +5,14 @@ import { assetUrl } from '../lib/api';
 import { initials, statusTone } from '../lib/format';
 import { Badge, Card, cn } from './ui';
 
-export function Logo({ compact = false, light = false }: { compact?: boolean; light?: boolean }) {
+export function Logo({ compact = false, light = false, name = 'GLOBAL' }: { compact?: boolean; light?: boolean; name?: string }) {
   return (
-    <Link to="/" className="flex items-center gap-2.5" aria-label="GIRA Institute home">
-      <img src="/logo-512.png" alt="GIRA Institute" className="h-10 w-10 rounded-full object-contain" />
+    <Link to="/" className="flex items-center gap-2.5" aria-label={`${name} Institute home`}>
+      <img src="/logo-512.png" alt="Global Institute logo" className="h-10 w-10 rounded-full object-contain" />
       {!compact ? (
         <span className="leading-tight">
           <span className={cn('block font-serif text-lg font-bold tracking-tight', light ? 'text-white' : 'text-navy-950')}>
-            GIRA Institute
+            {name} INSTITUTE
           </span>
           <span className={cn('block text-[10px] font-semibold uppercase tracking-[0.16em]', light ? 'text-white/75' : 'text-navy-600')}>
             Research &amp; Advisory
@@ -48,7 +48,7 @@ export function AssetImage({
         <span className="relative font-display text-[clamp(0.95rem,2.2vw,2.4rem)] font-light tracking-wide text-brass-200/80">
           {fallbackLabel ?? initials(alt)}
         </span>
-        <span className="absolute bottom-2 right-2 font-mono text-[8px] uppercase tracking-[0.18em] text-paper/25">GIRA</span>
+        <span className="absolute bottom-2 right-2 font-mono text-[8px] uppercase tracking-[0.18em] text-paper/25">GLOBAL</span>
       </div>
     );
   }

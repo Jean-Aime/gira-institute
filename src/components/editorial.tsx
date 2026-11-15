@@ -66,7 +66,7 @@ export function PageHero({
       <div className="shell relative">
         <div className={cn('flex items-center justify-between gap-6 border-b py-4', ink ? 'border-paper/15' : 'border-ink/10')}>
           <p className={cn('eyebrow', ink ? 'text-paper/55' : 'text-ink/45')}>{eyebrow}</p>
-          <p className={cn('eyebrow hidden sm:block', ink ? 'text-paper/30' : 'text-ink/30')}>{index ?? 'GIRA Institute'}</p>
+          <p className={cn('eyebrow hidden sm:block', ink ? 'text-paper/30' : 'text-ink/30')}>{index ?? 'GLOBAL Institute'}</p>
         </div>
 
         <div className={cn('grid gap-6 py-8 lg:gap-10 lg:py-10', variant === 'split' && 'lg:grid-cols-12')}>

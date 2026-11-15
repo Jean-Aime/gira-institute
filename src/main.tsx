@@ -16,7 +16,7 @@ document.documentElement.dataset.motion = 'on';
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AppErrorBoundary>
-      <BrowserRouter>
+      <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
         <SiteProvider>
           <AuthProvider>
             <CartProvider>

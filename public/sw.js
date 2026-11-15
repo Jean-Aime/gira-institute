@@ -1,6 +1,6 @@
-/* GIRA Institute service worker: caches static application assets only.
+/* GLOBAL Institute service worker: caches static application assets only.
    API responses and documents are never cached as shared public content. */
-const CACHE = 'gira-static-v1';
+const CACHE = 'global-static-v2';
 const ASSETS = ['/', '/index.html', '/manifest.webmanifest', '/logo-512.png'];
 
 self.addEventListener('install', (event) => {

@@ -35,6 +35,10 @@ function servicePrice(service: Service): string {
   return 'Fee on assessment';
 }
 
+function normalizeServiceCategory(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
 function CatalogSearch({
   value,
   onChange,
@@ -194,7 +198,7 @@ export function CoursesPage() {
         eyebrow="Professional training"
         title={
           <>
-            Professional <em className="italic text-brass-500">programmes.</em>
+            Professional <em className="italic text-ink">programmes.</em>
           </>
         }
         lead="Accredited short courses for professionals and institutions, delivered online or in person."
@@ -329,18 +333,18 @@ export function CourseDetailPage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-ink text-paper">
-        <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-60" aria-hidden="true" />
+      <section className="relative overflow-hidden bg-sky-500 text-ink">
+        <div className="pointer-events-none absolute inset-0 blueprint opacity-30" aria-hidden="true" />
         <div className="shell relative py-8 lg:py-10">
-          <Link to="/courses" className="eyebrow inline-flex items-center gap-2 text-paper/50 transition hover:text-paper">
+          <Link to="/courses" className="eyebrow inline-flex items-center gap-2 text-ink/80 transition hover:text-ink">
             <ArrowLeft className="h-3.5 w-3.5" /> All programmes
           </Link>
 
           <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-8">
-              <p className="eyebrow text-brass-300">{course.category?.name ?? 'Professional training'}</p>
-              <h1 className="mt-4 display-1 max-w-3xl text-paper">{course.title}</h1>
-              <p className="mt-5 max-w-2xl lead text-paper/65">{course.summary}</p>
+              <p className="eyebrow text-ink/80">{course.category?.name ?? 'Professional training'}</p>
+              <h1 className="mt-4 display-1 max-w-3xl text-ink">{course.title}</h1>
+              <p className="mt-5 max-w-2xl lead text-ink">{course.summary}</p>
             </div>
 
             <div className="lg:col-span-4">
@@ -523,7 +527,7 @@ export function ServicesPage() {
         eyebrow="Advisory"
         title={
           <>
-            Research and advisory <em className="italic text-brass-500">services.</em>
+            Research and advisory <em className="italic text-ink">services.</em>
           </>
         }
         lead="Institutional research, evaluation, strategy and capacity support delivered by senior practitioners."
@@ -597,27 +601,38 @@ export function ServicesPage() {
 export function ServiceCategoryPage() {
   const { categorySlug: key } = useParams();
   const navigate = useNavigate();
-  const { data, loading, error } = useApi<Service[]>(`/services?category=${encodeURIComponent(key ?? '')}`, [key]);
   const categories = useApi<Category[]>('/service-categories');
-  const category = (categories.data ?? []).find((item) => item.slug === key || String(item.id) === key);
+  const routeKey = key ?? '';
+  const normalizedKey = normalizeServiceCategory(routeKey);
+  const category = (categories.data ?? []).find(
+    (item) =>
+      normalizeServiceCategory(item.name) === normalizedKey ||
+      normalizeServiceCategory(item.slug ?? '') === normalizedKey ||
+      String(item.id) === routeKey,
+  );
+  const serviceCategory = category ? normalizeServiceCategory(category.name) : routeKey;
+  const { data, loading, error } = useApi<Service[]>(
+    `/services?category=${encodeURIComponent(serviceCategory)}`,
+    [serviceCategory],
+  );
 
-  // Canonicalise the old numeric category address once the category loads.
   useEffect(() => {
-    if (category?.slug && key !== category.slug) {
-      navigate(`/services/${category.slug}`, { replace: true });
+    const canonicalSlug = category ? normalizeServiceCategory(category.name) : '';
+    if (canonicalSlug && routeKey !== canonicalSlug) {
+      navigate(`/services/${canonicalSlug}`, { replace: true });
     }
-  }, [category, key, navigate]);
+  }, [category, navigate, routeKey]);
 
   return (
     <div>
       <PageHero
-        tone="ink"
+        tone="paper"
         index="Advisory / Focus area"
         eyebrow="Focus area"
         title={category?.name ?? 'Advisory services'}
         lead={category?.description ?? 'Services in this institutional focus area.'}
         meta={[{ label: 'Services', value: `${data?.length ?? 0} published` }]}
-        aside={<ArrowLink to="/services" tone="paper">All advisory services</ArrowLink>}
+        aside={<ArrowLink to="/services/advisoryservices">Advisory services</ArrowLink>}
       />
 
       <section className="bg-paper-light py-8 lg:py-10">
@@ -676,39 +691,39 @@ export function ServiceDetailPage() {
 
   return (
     <div>
-      <section className="relative overflow-hidden bg-ink text-paper">
-        <div className="pointer-events-none absolute inset-0 blueprint-dark opacity-60" aria-hidden="true" />
+      <section className="relative overflow-hidden bg-paper text-ink">
+        <div className="pointer-events-none absolute inset-0 blueprint opacity-70" aria-hidden="true" />
         <div className="shell relative py-8 lg:py-10">
-          <nav className="eyebrow flex items-center gap-2 text-paper/40" aria-label="Breadcrumb">
-            <Link to="/services" className="transition hover:text-paper">
-              Advisory services
+          <nav className="eyebrow flex items-center gap-2 text-ink/80" aria-label="Breadcrumb">
+            <Link to="/services/researchservices" className="transition hover:text-ink">
+              Services
             </Link>
             <span aria-hidden="true">/</span>
             {service.category?.slug ? (
-              <Link to={`/services/${service.category.slug}`} className="transition hover:text-paper">
+              <Link to={`/services/${normalizeServiceCategory(service.category.name)}`} className="transition hover:text-ink">
                 {service.category.name}
               </Link>
             ) : (
-              <span className="text-paper/60">{service.category?.name ?? 'Service'}</span>
+              <span className="text-ink">{service.category?.name ?? 'Service'}</span>
             )}
           </nav>
 
           <div className="mt-8 grid gap-10 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-8">
-              <p className="eyebrow text-brass-300">{service.category?.name ?? 'Advisory'}</p>
-              <h1 className="mt-4 display-1 max-w-3xl text-paper">{service.title}</h1>
-              <p className="mt-5 max-w-2xl lead text-paper/65">{service.summary}</p>
+              <p className="eyebrow text-ink/80">{service.category?.name ?? 'Advisory'}</p>
+              <h1 className="mt-4 display-1 max-w-3xl text-ink">{service.title}</h1>
+              <p className="mt-5 max-w-2xl lead text-ink">{service.summary}</p>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
                   to={`/request-service?service=${service.id}`}
-                  className="group inline-flex items-center gap-3 bg-brass-400 px-6 py-3.5 text-sm font-medium text-ink transition hover:bg-brass-300"
+                  className="group inline-flex items-center gap-3 bg-ink px-6 py-3.5 text-sm font-medium text-paper transition hover:bg-brass-400 hover:text-ink"
                 >
                   Request this service
                   <ArrowRight className="h-4 w-4 transition-transform duration-500 group-hover:translate-x-1" />
                 </Link>
                 <Link
                   to="/contact"
-                  className="inline-flex items-center gap-3 border border-paper/25 px-6 py-3.5 text-sm text-paper transition hover:border-paper/60"
+                  className="inline-flex items-center gap-3 border border-ink/30 px-6 py-3.5 text-sm text-ink transition hover:border-ink/60 hover:bg-ink/5"
                 >
                   Discuss a mandate <ArrowUpRight className="h-4 w-4" />
                 </Link>
@@ -716,24 +731,24 @@ export function ServiceDetailPage() {
             </div>
 
             <div className="lg:col-span-4">
-              <div className="border border-paper/20 p-6">
-                <p className="eyebrow text-paper/40">Indicative fee</p>
-                <p className="mt-2 font-display text-3xl text-paper">{servicePrice(service)}</p>
-                <p className="mt-2 text-xs leading-relaxed text-paper/45">
+              <div className="border border-ink/20 p-6">
+                <p className="eyebrow text-ink/70">Indicative fee</p>
+                <p className="mt-2 font-display text-3xl text-ink">{servicePrice(service)}</p>
+                <p className="mt-2 text-xs leading-relaxed text-ink">
                   {service.pricing_notes ?? 'Final scope and fee are confirmed after review of your brief.'}
                 </p>
-                <dl className="mt-5 space-y-3 border-t border-paper/15 pt-4 text-sm">
+                <dl className="mt-5 space-y-3 border-t border-ink/20 pt-4 text-sm">
                   <div className="flex justify-between gap-3">
-                    <dt className="text-paper/40">Duration</dt>
-                    <dd className="text-right text-paper/80">{service.duration ?? 'To be agreed'}</dd>
+                    <dt className="text-ink/70">Duration</dt>
+                    <dd className="text-right text-ink">{service.duration ?? 'To be agreed'}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-paper/40">Delivery</dt>
-                    <dd className="text-right capitalize text-paper/80">{service.delivery_method ?? 'Hybrid'}</dd>
+                    <dt className="text-ink/70">Delivery</dt>
+                    <dd className="text-right capitalize text-ink">{service.delivery_method ?? 'Hybrid'}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
-                    <dt className="text-paper/40">Unit</dt>
-                    <dd className="text-right capitalize text-paper/80">{service.pricing_unit ?? 'Project'}</dd>
+                    <dt className="text-ink/70">Unit</dt>
+                    <dd className="text-right capitalize text-ink">{service.pricing_unit ?? 'Project'}</dd>
                   </div>
                 </dl>
               </div>
@@ -829,7 +844,7 @@ export function ProductsPage() {
         eyebrow="Institutional store"
         title={
           <>
-            Books, tools and <em className="italic text-brass-500">learning materials.</em>
+            Books, tools and <em className="italic text-ink">learning materials.</em>
           </>
         }
         lead="Curated publications and professional supplies for students, researchers and institutions."
@@ -980,10 +995,10 @@ export function PublicationsPage() {
         eyebrow="Knowledge"
         title={
           <>
-            Research, news and <em className="italic text-brass-500">commentary.</em>
+            Research, news and <em className="italic text-ink">commentary.</em>
           </>
         }
-        lead="Institutional publications, research briefs, event records and analysis from GIRA faculty."
+        lead="Institutional publications, research briefs, event records and analysis from GLOBAL faculty."
         meta={[{ label: 'Published', value: `${data?.meta.total ?? 0} entries` }]}
       >
         <CatalogSearch
@@ -1051,7 +1066,7 @@ export function PublicationsPage() {
                     </h2>
                     <p className="mt-4 line-clamp-4 text-sm leading-relaxed text-ink/55">{lead.excerpt}</p>
                     <p className="mt-5 font-mono text-[9px] uppercase tracking-[0.16em] text-ink/35">
-                      {lead.author ?? 'GIRA Institute'} · {lead.views_count} views
+                      {lead.author ?? 'GLOBAL Institute'} · {lead.views_count} views
                     </p>
                     <div className="mt-5">
                       <ArrowLink to={`/publications/${lead.id}`}>Read publication</ArrowLink>
@@ -1116,7 +1131,7 @@ export function PublicationDetailPage() {
             <span aria-hidden="true">·</span>
             <span>{formatDate(publication.published_at)}</span>
             <span aria-hidden="true">·</span>
-            <span>{publication.author ?? 'GIRA Institute'}</span>
+            <span>{publication.author ?? 'GLOBAL Institute'}</span>
           </div>
           <h1 className="mt-4 display-1 max-w-4xl text-ink">{publication.title}</h1>
           <p className="mt-5 max-w-2xl lead text-ink/60">{publication.excerpt}</p>
@@ -1146,7 +1161,7 @@ export function PublicationDetailPage() {
               </div>
               <div>
                 <dt className="eyebrow text-ink/30">Author</dt>
-                <dd className="mt-1 text-ink/70">{publication.author ?? 'GIRA Institute'}</dd>
+                <dd className="mt-1 text-ink/70">{publication.author ?? 'GLOBAL Institute'}</dd>
               </div>
               <div>
                 <dt className="eyebrow text-ink/30">Record views</dt>
@@ -1239,16 +1254,16 @@ export function RequestServicePage() {
   return (
     <div>
       <PageHero
-        tone="ink"
+        tone="paper"
         index="Advisory / Brief"
         eyebrow="Advisory"
         title={
           <>
-            Submit a <em className="italic text-brass-300">project brief.</em>
+            Submit a <em className="italic text-ink">project brief.</em>
           </>
         }
         lead="Tell us what your institution needs. The advisory office reviews every brief and responds with scope and fee guidance."
-        aside={<ArrowLink to="/services" tone="paper">Review advisory services</ArrowLink>}
+        aside={<ArrowLink to="/services/advisoryservices" tone="paper">Review advisory services</ArrowLink>}
       />
 
       <section className="bg-paper-light py-8 lg:py-10">

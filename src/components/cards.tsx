@@ -160,7 +160,7 @@ export function PublicationCard({ publication }: { publication: Publication }) {
         </h3>
         <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink/55">{publication.excerpt}</p>
         <div className="mt-auto flex items-center justify-between gap-3 pt-4 text-[11px] text-ink/40">
-          <span>{publication.author ?? 'GIRA Institute'}</span>
+          <span>{publication.author ?? 'GLOBAL Institute'}</span>
           <span className="inline-flex items-center gap-1">
             <Users className="h-3 w-3" /> {publication.views_count} views
           </span>

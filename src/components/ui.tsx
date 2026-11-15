@@ -21,13 +21,15 @@ export function cn(...values: (string | false | null | undefined)[]): string {
 const buttonBase =
   'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
 
+const buttonColor = 'bg-ink text-paper hover:bg-brass-400 hover:text-ink focus-visible:outline-ink';
+
 const buttonVariants = {
-  primary: 'bg-ink text-paper hover:bg-ink-800 focus-visible:outline-ink',
-  secondary: 'border border-ink/20 bg-white text-ink hover:border-brass-400 hover:text-brass-700',
-  gold: 'bg-brass-400 text-ink hover:bg-brass-300',
-  ghost: 'text-navy-700 hover:bg-navy-50',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
-  subtle: 'bg-royal-50 text-royal-700 hover:bg-royal-100',
+  primary: buttonColor,
+  secondary: buttonColor,
+  gold: buttonColor,
+  ghost: buttonColor,
+  danger: `${buttonColor} ring-1 ring-red-500`,
+  subtle: buttonColor,
 } as const;
 
 const buttonSizes = {

@@ -337,7 +337,7 @@ export function InvoicePage() {
         <div className="flex items-start justify-between gap-4 border-b border-navy-100 pb-4">
           <div className="flex items-center gap-3">
             <img src="/logo-512.png" alt="" className="h-10 w-10" />
-            <div><p className="font-serif font-semibold">GIRA Institute</p><p className="text-xs text-navy-400">Global Institute of Research & Advisory</p></div>
+            <div><p className="font-serif font-semibold">GLOBAL Institute</p><p className="text-xs text-navy-400">Global Institute of Research & Advisory</p></div>
           </div>
           <StatusBadge value={data.payment_status} />
         </div>
