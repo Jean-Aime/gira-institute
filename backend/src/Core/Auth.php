@@ -92,7 +92,14 @@ final class Auth
              FROM users WHERE id = ? LIMIT 1',
             [(int) $id]
         );
-        if (!$row || (int) $row['is_active'] !== 1) {
+        if (
+            !$row
+            || (int) $row['is_active'] !== 1
+            || (
+                $row['role'] === self::ROLE_STUDENT
+                && (int) $row['email_verified'] !== 1
+            )
+        ) {
             unset($_SESSION['user_id']);
             return self::$user = null;
         }
@@ -157,6 +164,14 @@ final class Auth
         if ((int) $row['is_active'] !== 1) {
             RateLimiter::recordLoginAttempt($email, $ip, false);
             Response::error('This account is inactive. Please contact the institute.', 403);
+        }
+        if ($row['role'] === self::ROLE_STUDENT && (int) $row['email_verified'] !== 1) {
+            RateLimiter::recordLoginAttempt($email, $ip, false);
+            Response::error(
+                'Please verify your email address before signing in.',
+                403,
+                ['email' => 'Request a verification code if you need a new one.']
+            );
         }
 
         RateLimiter::recordLoginAttempt($email, $ip, true);

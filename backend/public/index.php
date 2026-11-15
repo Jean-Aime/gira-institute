@@ -138,6 +138,10 @@ $router->get('/api/publications/{id}', [\Gira\Controllers\CatalogController::cla
 // ---------------------------------------------------------------------------
 $router->post('/api/auth/register', [\Gira\Controllers\AuthController::class, 'register']);
 $router->post('/api/auth/login', [\Gira\Controllers\AuthController::class, 'login']);
+$router->post('/api/auth/verify-email', [\Gira\Controllers\AuthController::class, 'verifyEmail']);
+$router->post('/api/auth/resend-verification', [\Gira\Controllers\AuthController::class, 'resendVerification']);
+$router->post('/api/auth/forgot-password', [\Gira\Controllers\AuthController::class, 'forgotPassword']);
+$router->post('/api/auth/reset-password', [\Gira\Controllers\AuthController::class, 'resetPassword']);
 $router->post('/api/auth/logout', [\Gira\Controllers\AuthController::class, 'logout']);
 $router->get('/api/auth/me', [\Gira\Controllers\AuthController::class, 'me']);
 $router->post('/api/auth/password', [\Gira\Controllers\AuthController::class, 'changePassword']);

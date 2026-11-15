@@ -1870,7 +1870,9 @@ export function GetStartedPage({ initialMode = 'signin', standalone = false }: {
           registerForm.password,
           registerForm.confirmation,
         );
-        navigate(safeNext ?? '/dashboard', { replace: true });
+        const verificationParams = new URLSearchParams({ email: registerForm.email.trim() });
+        if (safeNext) verificationParams.set('next', safeNext);
+        navigate(`/verify-email?${verificationParams.toString()}`, { replace: true });
       }
     } catch (err) {
       if (err instanceof ApiError) {
@@ -1926,6 +1928,9 @@ export function GetStartedPage({ initialMode = 'signin', standalone = false }: {
         {mode === 'signin' && params.get('expired') ? (
           <Alert tone="warning">Your session expired. Sign in again to continue where you left off.</Alert>
         ) : null}
+        {mode === 'signin' && params.get('verified') === '1' ? (
+          <Alert tone="success">Your email is verified. You can now sign in.</Alert>
+        ) : null}
         {error ? <Alert tone="danger">{error}</Alert> : null}
 
         {mode === 'signin' ? (
@@ -1950,6 +1955,19 @@ export function GetStartedPage({ initialMode = 'signin', standalone = false }: {
                 className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
               />
             </Field>
+            <div className="-mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <Link to="/forgot-password" className="font-semibold text-brass-700 underline underline-offset-4 hover:text-ink">
+                Forgot your password?
+              </Link>
+              {error?.toLowerCase().includes('verify') && loginForm.email.trim() ? (
+                <Link
+                  to={`/verify-email?email=${encodeURIComponent(loginForm.email.trim())}`}
+                  className="font-semibold text-brass-700 underline underline-offset-4 hover:text-ink"
+                >
+                  Verify your email
+                </Link>
+              ) : null}
+            </div>
           </>
         ) : (
           <>
@@ -2032,6 +2050,263 @@ export function LoginPage() {
   return <GetStartedPage initialMode="signin" standalone />;
 }
 
+export function VerifyEmailPage() {
+  const [params] = useSearchParams();
+  const [email, setEmail] = useState(params.get('email') ?? '');
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [verified, setVerified] = useState(false);
+  const requestedNext = params.get('next');
+  const safeNext = requestedNext && requestedNext.startsWith('/') && !requestedNext.startsWith('//') ? requestedNext : null;
+  const loginParams = new URLSearchParams({ verified: '1' });
+  if (safeNext) loginParams.set('next', safeNext);
+  const loginUrl = `/login?${loginParams.toString()}`;
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api.post<{ verified: boolean }>('/auth/verify-email', { email: email.trim(), code: code.trim() });
+      setVerified(true);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Email verification could not be completed.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resend = async () => {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const result = await api.post<{ message: string }>('/auth/resend-verification', { email: email.trim() });
+      setNotice(result.message);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'A verification code could not be sent.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell
+      standalone
+      scrollable
+      title="Verify your email."
+      subtitle="Enter the six-digit code sent to your email address to activate your account."
+    >
+      {verified ? (
+        <div className="space-y-5">
+          <Alert tone="success">Your email address has been verified.</Alert>
+          <Link to={loginUrl} className="inline-flex items-center gap-2 text-sm font-semibold text-brass-700 hover:text-ink">
+            Continue to sign in <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          {error ? <Alert tone="danger">{error}</Alert> : null}
+          {notice ? <Alert tone="success">{notice}</Alert> : null}
+          <Field label="Email address" required>
+            <Input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+            />
+          </Field>
+          <Field label="Verification code" required hint="The code expires after 15 minutes.">
+            <Input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              pattern="[0-9]{6}"
+              value={code}
+              onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              required
+              className="!rounded-none border-ink/20 bg-white px-4 py-3.5 font-mono tracking-[0.3em] focus:border-brass-500 focus:ring-brass-200/40"
+            />
+          </Field>
+          <Button type="submit" loading={busy} className="w-full !rounded-none px-5 py-3.5 text-sm font-semibold shadow-none">
+            Verify email <ArrowRight className="h-4 w-4" />
+          </Button>
+          <button type="button" onClick={resend} disabled={busy || !email.trim()} className="w-full text-center text-xs font-semibold text-brass-700 underline underline-offset-4 disabled:opacity-50">
+            Resend verification code
+          </button>
+          <p className="text-center text-xs text-ink/55">
+            <Link to="/login" className="underline underline-offset-4 hover:text-ink">Return to sign in</Link>
+          </p>
+        </form>
+      )}
+    </AuthShell>
+  );
+}
+
+export function ForgotPasswordPage() {
+  const navigate = useNavigate();
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post<{ message: string }>('/auth/forgot-password', { email: email.trim() });
+      navigate(`/reset-password?email=${encodeURIComponent(email.trim())}&requested=1`, { replace: true });
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'A password reset code could not be requested.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell
+      standalone
+      scrollable
+      title="Reset your password."
+      subtitle="We’ll send a one-time reset code to the email address on your account."
+    >
+      <form onSubmit={submit} className="space-y-4">
+        {error ? <Alert tone="danger">{error}</Alert> : null}
+        <Field label="Email address" required>
+          <Input
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+            className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+          />
+        </Field>
+        <Button type="submit" loading={busy} className="w-full !rounded-none px-5 py-3.5 text-sm font-semibold shadow-none">
+          Send reset code <ArrowRight className="h-4 w-4" />
+        </Button>
+        <p className="text-center text-xs text-ink/55">
+          <Link to="/login" className="underline underline-offset-4 hover:text-ink">Return to sign in</Link>
+        </p>
+      </form>
+    </AuthShell>
+  );
+}
+
+export function ResetPasswordPage() {
+  const [params] = useSearchParams();
+  const [email, setEmail] = useState(params.get('email') ?? '');
+  const [code, setCode] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [fields, setFields] = useState<Record<string, string>>({});
+  const [reset, setReset] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    setFields({});
+    try {
+      await api.post<{ password_reset: boolean }>('/auth/reset-password', {
+        email: email.trim(),
+        code: code.trim(),
+        password,
+        password_confirmation: confirmation,
+      });
+      setReset(true);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+        setFields(err.fields);
+      } else {
+        setError('The password could not be reset.');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AuthShell
+      standalone
+      scrollable
+      title="Choose a new password."
+      subtitle="Use the six-digit code emailed to you to set a new password."
+    >
+      {reset ? (
+        <div className="space-y-5">
+          <Alert tone="success">Your password has been reset. You can sign in with the new password.</Alert>
+          <Link to="/login" className="inline-flex items-center gap-2 text-sm font-semibold text-brass-700 hover:text-ink">
+            Continue to sign in <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      ) : (
+        <form onSubmit={submit} className="space-y-4">
+          {params.get('requested') === '1' ? (
+            <Alert tone="info">If an account exists for this address, we’ll send a reset code. Check your inbox and spam folder; if no email arrives, contact the institute.</Alert>
+          ) : null}
+          {error ? <Alert tone="danger">{error}</Alert> : null}
+          <Field label="Email address" required>
+            <Input
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+            />
+          </Field>
+          <Field label="Reset code" required error={fields.code}>
+            <Input
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              pattern="[0-9]{6}"
+              value={code}
+              onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+              required
+              className="!rounded-none border-ink/20 bg-white px-4 py-3.5 font-mono tracking-[0.3em] focus:border-brass-500 focus:ring-brass-200/40"
+            />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="New password" required hint="At least 8 characters." error={fields.password}>
+              <Input
+                type="password"
+                autoComplete="new-password"
+                minLength={8}
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+              />
+            </Field>
+            <Field label="Confirm password" required error={fields.password_confirmation}>
+              <Input
+                type="password"
+                autoComplete="new-password"
+                value={confirmation}
+                onChange={(event) => setConfirmation(event.target.value)}
+                required
+                className="!rounded-none border-ink/20 bg-white px-4 py-3.5 focus:border-brass-500 focus:ring-brass-200/40"
+              />
+            </Field>
+          </div>
+          <Button type="submit" loading={busy} className="w-full !rounded-none px-5 py-3.5 text-sm font-semibold shadow-none">
+            Reset password <ArrowRight className="h-4 w-4" />
+          </Button>
+        </form>
+      )}
+    </AuthShell>
+  );
+}
 export function RegisterPage() {
   return <GetStartedPage initialMode="register" />;
 }

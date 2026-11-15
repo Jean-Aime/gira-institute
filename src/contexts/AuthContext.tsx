@@ -6,7 +6,7 @@ interface AuthValue {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<User>;
-  register: (fullName: string, email: string, password: string, confirmation: string) => Promise<User>;
+  register: (fullName: string, email: string, password: string, confirmation: string) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   can: (permission: string) => boolean;
@@ -92,16 +92,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const register = useCallback(async (fullName: string, email: string, password: string, confirmation: string) => {
-    const result = await api.post<{ user: User; csrf_token: string }>('/auth/register', {
+    await api.post<{ verification_required: true; email: string }>('/auth/register', {
       full_name: fullName,
       email,
       password,
       password_confirmation: confirmation,
     });
-    setCsrfToken(result.csrf_token);
-    setSessionExpired(false);
-    setUser(result.user);
-    return result.user;
   }, []);
 
   const logout = useCallback(async () => {
