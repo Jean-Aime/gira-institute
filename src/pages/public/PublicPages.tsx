@@ -1205,7 +1205,7 @@ export function ContactPage() {
       icon: <Phone className="h-4 w-4" strokeWidth={1.5} />,
       label: 'Telephone',
       value: settings.contact_phone ?? '—',
-      href: settings.contact_phone ? `tel:${settings.contact_phone}` : undefined,
+      href: settings.contact_phone ? `tel:${settings.contact_phone.replace(/\s+/g, '')}` : undefined,
     },
     {
       icon: <MapPin className="h-4 w-4" strokeWidth={1.5} />,

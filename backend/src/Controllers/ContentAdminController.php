@@ -133,7 +133,10 @@ final class ContentAdminController
                 'content' => ['type' => 'textarea', 'required' => true],
                 'excerpt' => ['type' => 'textarea'],
                 'featured_image' => ['type' => 'text'],
-                'category' => ['type' => 'select', 'options' => ['news', 'events', 'research', 'blog']],
+                'category' => ['type' => 'select', 'options' => [
+                    'trade-briefs', 'research-tips', 'legal-tips', 'articles', 'blog',
+                    'news', 'events', 'research',
+                ]],
                 'author' => ['type' => 'text'],
                 'is_published' => ['type' => 'bool'],
                 'is_featured' => ['type' => 'bool'],

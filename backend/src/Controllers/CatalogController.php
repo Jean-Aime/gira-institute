@@ -271,7 +271,10 @@ final class CatalogController
             array_push($params, $like, $like, $like);
         }
         $category = Request::query('category');
-        if (in_array($category, ['news', 'events', 'research', 'blog'], true)) {
+        if (in_array($category, [
+            'news', 'events', 'research', 'blog',
+            'trade-briefs', 'research-tips', 'legal-tips', 'articles',
+        ], true)) {
             $where[] = 'category = ?';
             $params[] = $category;
         }

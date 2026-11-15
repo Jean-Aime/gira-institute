@@ -19,15 +19,6 @@ const NAV: NavGroup[] = [
     items: [
       { to: '/about', label: 'About the institute', description: 'Identity, mission, principles and faculty.' },
       { to: '/focus-areas', label: 'Focus areas', description: 'Where our research and advisory work concentrates.' },
-      { to: '/publications', label: 'Publications', description: 'Research, commentary and institutional updates.' },
-    ],
-  },
-  {
-    label: 'Study',
-    items: [
-      { to: '/courses', label: 'Professional training', description: 'Accredited short courses and full programmes.' },
-      { to: '/products', label: 'Institutional store', description: 'Books, tools and learning materials.' },
-      { to: '/support', label: 'Learner support', description: 'Help with access, assessments and payments.' },
     ],
   },
   {
@@ -43,6 +34,24 @@ const NAV: NavGroup[] = [
       { to: '/request-service', label: 'Request a project brief', description: 'Start an engagement with the advisory office.' },
     ],
   },
+  {
+    label: 'Training',
+    items: [
+      { to: '/courses', label: 'Professional training', description: 'Accredited short courses and full programmes.' },
+      { to: '/support', label: 'Learner support', description: 'Help with access, assessments and payments.' },
+    ],
+  },
+  { label: 'Products', to: '/products' },
+  {
+    label: 'Resources',
+    items: [
+      { to: '/publications?category=trade-briefs', label: 'Trade Briefs', description: 'Practical briefs on trade and institutional development.' },
+      { to: '/publications?category=research-tips', label: 'Research Tips', description: 'Guidance for planning and conducting rigorous research.' },
+      { to: '/publications?category=legal-tips', label: 'Legal Tips', description: 'Accessible legal insights and practical guidance.' },
+      { to: '/publications?category=articles', label: 'Published Articles', description: 'Analysis and commentary from GLOBAL contributors.' },
+      { to: '/publications?category=blog', label: 'Blog', description: 'Updates, ideas and perspectives from the institute.' },
+    ],
+  },
   { label: 'Contact', to: '/contact' },
 ];
 
@@ -56,7 +65,7 @@ const EXPLORE = [
 const STUDY = [
   ['Professional training', '/courses'],
   ['Services', '/services/researchservices'],
-  ['Institutional store', '/products'],
+  ['Products', '/products'],
   ['Learner support', '/support'],
 ] as const;
 
@@ -103,7 +112,10 @@ export function PublicLayout() {
   const isGroupActive = (group: NavGroup) => {
     if (group.to) return location.pathname === group.to;
     return (group.items ?? []).some(
-      (item) => location.pathname === item.to || location.pathname.startsWith(`${item.to}/`),
+      (item) => {
+        const path = item.to.split('?')[0];
+        return location.pathname === path || location.pathname.startsWith(`${path}/`);
+      },
     );
   };
 
@@ -130,7 +142,7 @@ export function PublicLayout() {
               </a>
             ) : null}
             {settings.contact_phone ? (
-              <a href={`tel:${settings.contact_phone}`} className="inline-flex items-center gap-2 transition hover:text-paper">
+              <a href={`tel:${settings.contact_phone.replace(/\s+/g, '')}`} className="inline-flex items-center gap-2 transition hover:text-paper">
                 <Phone className="h-3 w-3" strokeWidth={1.5} /> {settings.contact_phone}
               </a>
             ) : null}
@@ -313,7 +325,7 @@ export function PublicLayout() {
                 </ul>
               </div>
               <div>
-                <p className="eyebrow text-brass-700">Study &amp; engage</p>
+                <p className="eyebrow text-brass-700">Training &amp; engage</p>
                 <ul className="mt-4 space-y-3 text-sm text-ink/70">
                   {STUDY.map(([label, to]) => (
                     <li key={to}>
@@ -337,7 +349,7 @@ export function PublicLayout() {
                   ) : null}
                   {settings.contact_phone ? (
                     <li>
-                      <a href={`tel:${settings.contact_phone}`} className="link-underline transition hover:text-ink">
+                      <a href={`tel:${settings.contact_phone.replace(/\s+/g, '')}`} className="link-underline transition hover:text-ink">
                         {settings.contact_phone}
                       </a>
                     </li>

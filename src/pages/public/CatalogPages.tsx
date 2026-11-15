@@ -1022,7 +1022,16 @@ export function PublicationsPage() {
           >
             All
           </button>
-          {['news', 'events', 'research', 'blog'].map((kind) => (
+          {[
+            ['News', 'news'],
+            ['Events', 'events'],
+            ['Research', 'research'],
+            ['Blog', 'blog'],
+            ['Trade Briefs', 'trade-briefs'],
+            ['Research Tips', 'research-tips'],
+            ['Legal Tips', 'legal-tips'],
+            ['Articles', 'articles'],
+          ].map(([label, kind]) => (
             <button
               key={kind}
               type="button"
@@ -1032,7 +1041,7 @@ export function PublicationsPage() {
                 category === kind ? 'border-brass-500 text-ink' : 'border-transparent text-ink/40 hover:text-ink',
               )}
             >
-              {kind}
+              {label}
             </button>
           ))}
         </div>
