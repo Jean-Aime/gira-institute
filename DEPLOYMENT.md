@@ -58,7 +58,7 @@ https://yourdomain.com/api/site
 https://yourdomain.com/media/public/uploads/products/693a6079ae29e.webp
 ```
 
-Use the paths under `/api` and `/media` on the same origin; the supplied gateways route them to the private PHP application. The Apache rules also allow React Router URLs to load directly and permit the Google Maps contact-page embed.
+Use the paths under `/api` and `/media` on the same origin; the supplied gateways route them to the private PHP application. The Apache rules also allow React Router URLs to load directly and permit the Google Maps contact-page embed plus the allowlisted YouTube and Vimeo video embeds.
 
 ---
 
