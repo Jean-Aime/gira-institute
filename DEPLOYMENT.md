@@ -139,6 +139,14 @@ SESSION_LIFETIME=7200
 SESSION_SECURE=true
 
 UPLOAD_MAX_MB=10
+
+SMTP_HOST=mail.yourdomain.com
+SMTP_PORT=587
+SMTP_ENCRYPTION=tls
+SMTP_USER=your-mailbox@yourdomain.com
+SMTP_PASS=your-mailbox-password
+SMTP_FROM=your-mailbox@yourdomain.com
+SMTP_FROM_NAME=GLOBAL Institute
 ```
 
 Important:
@@ -146,6 +154,8 @@ Important:
 - `APP_URL` must be the **exact Vercel production URL**, with no trailing slash. It is used by the CSRF origin check.
 - Namecheap normally uses `localhost` for `DB_HOST`.
 - `SESSION_SECURE=true` requires HTTPS. Enable AutoSSL for the subdomain first.
+- Create a mailbox in Namecheap/cPanel, then use the values shown under **Set Up Mail Client**. Use `tls` with port `587`, or `ssl` with port `465`; the sender address should be the mailbox or an authorized sender.
+- SMTP is required for account registration verification and password-reset codes. Do not commit the mailbox password.
 - Never commit `backend/.env`.
 
 ### 1.6 Make storage writable
@@ -155,6 +165,14 @@ Make `backend/storage/` writable by PHP (`755` or `775` in most cPanel setups). 
 ### 1.7 Enable SSL and test the backend
 
 In cPanel, run **SSL/TLS Status → AutoSSL** for `api.yourdomain.com`.
+
+After uploading a new release, apply the additive authentication-code migration using the same production database configuration:
+
+```text
+php backend/database/migrate.php
+```
+
+Registration will not create accounts until SMTP is configured. Verification and reset codes expire after 15 minutes; requests and incorrect code attempts are rate-limited.
 
 Test:
 

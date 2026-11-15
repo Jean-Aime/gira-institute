@@ -86,9 +86,10 @@ The pre-existing administrator `admin@gira.com` is not modified and its password
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASS` | MySQL connection |
 | `SESSION_NAME`, `SESSION_LIFETIME`, `SESSION_SECURE` | PHP session cookie settings |
 | `UPLOAD_MAX_MB` | Upload size ceiling |
-| `SMTP_*` | Reserved for mail delivery; when blank, notifications are stored in the database |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_ENCRYPTION`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`, `SMTP_FROM_NAME` | SMTP delivery for account verification and password-reset codes |
 
 Set `SESSION_SECURE=true` and `APP_ENV=production` on HTTPS deployments.
+Email verification and password recovery require a working SMTP account; registration is disabled when SMTP is not configured.
 
 ---
 
@@ -96,6 +97,7 @@ Set `SESSION_SECURE=true` and `APP_ENV=production` on HTTPS deployments.
 
 - All JSON endpoints live under `/api`. Success responses are `{ "data": ... }`; errors are `{ "error": { "message": "...", "fields": {...} } }` with appropriate HTTP status codes.
 - Authentication is a PHP session. Non-GET requests require the session-bound CSRF token in `X-CSRF-Token`.
+- New student registrations require a one-time email verification code before sign-in. Forgot-password requests send a separate one-time reset code; both expire after 15 minutes and are rate-limited.
 - The frontend API client fetches `/api/csrf`, retries once on a stale-token 403, and never trusts client-side prices, statuses, ownership or permissions.
 - Money is stored and recalculated in PHP. Course price and product price/stock are re-read inside the checkout transaction.
 - Roles are `student`, `manager`, `admin` (matching the existing database). Managers receive permissions from `managers.permissions`; administrators bypass permission checks.
@@ -206,7 +208,7 @@ For the split frontend-on-Vercel + backend-on-Namecheap deployment, follow [`DEP
 5. Ensure `backend/storage/uploads` and `backend/storage/logs` are writable by PHP and not directly browsable.
 6. Configure the Vercel proxy function to forward `/api` and `/media` to the PHP API so session cookies remain same-origin.
 7. Add HTTPS, HSTS, and a strict Content-Security-Policy at the web server.
-8. Configure SMTP if outbound email is required. Without SMTP, in-app notifications still work and mail delivery is not claimed.
+8. Configure SMTP for account verification and password-reset codes. In-app notifications work independently of SMTP.
 9. Schedule backups of the database and `backend/storage/uploads`; test restoration.
 10. Keep `backend/.env`, uploads, logs, `node_modules` and `dist` out of version control (see `.gitignore`).
 
@@ -226,7 +228,7 @@ location /media/ { fastcgi_pass unix:/run/php/php8.2-fpm.sock; include fastcgi_p
 - Payments are confirmed manually by staff; there is no automated gateway, webhook or card processing.
 - Document import supports text-based PDF and DOCX files with dependency-free PHP extraction (no Composer packages). Scanned PDFs and password-protected files are rejected with an explicit message; OCR is not configured.
 - An imported structure is a proposal. Chapters are only created after an administrator reviews and confirms the structure.
-- Email delivery requires SMTP configuration. In-app notifications are implemented.
+- Account verification and password reset use one-time email codes; both require SMTP configuration. In-app notifications are implemented independently.
 - Website analytics records page views and search events in `site_analytics`; optional external analytics is not enabled.
 - The legacy `supabase/` folder is unused. It could not be moved automatically because a file in it was locked; delete it once no process holds it.
 - Legacy `uploads/...` records are normalized to `/media/public/...`. Public media is served from `backend/storage/uploads/public`; sixteen recovered banner, team, course and publication images were restored from the institute's archived public site and repository history. One banner and three course covers remain unavailable and still use the monogram fallback. Three oversized recovered images were re-encoded for delivery while retaining their legacy filenames.

@@ -8,6 +8,7 @@ import {
   AboutPage,
   CertificateVerifyPage,
   ContactPage,
+  ForgotPasswordPage,
   FocusAreasPage,
   GetStartedPage,
   HomePage,
@@ -15,8 +16,10 @@ import {
   LoginPage,
   NotFoundPage,
   RegisterPage,
+  ResetPasswordPage,
   SearchPage,
   SupportPage,
+  VerifyEmailPage,
 } from './pages/public/PublicPages';
 import {
   CourseDetailPage,
@@ -149,6 +152,9 @@ export default function App() {
         <Routes>
         <Route path="get-started" element={<GetStartedPage standalone />} />
         <Route path="login" element={<LoginPage />} />
+        <Route path="verify-email" element={<VerifyEmailPage />} />
+        <Route path="forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="reset-password" element={<ResetPasswordPage />} />
 
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
