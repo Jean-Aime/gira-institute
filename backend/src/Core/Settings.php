@@ -24,10 +24,12 @@ final class Settings
         'about_mission',
         'about_vision',
         'about_values',
+        'social_youtube',
         'social_linkedin',
         'social_facebook',
         'social_instagram',
         'social_x',
+        'social_tiktok',
         'analytics_enabled',
         'certificate_prefix',
     ];

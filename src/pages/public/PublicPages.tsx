@@ -21,7 +21,7 @@ import { ApiError, api } from '../../lib/api';
 import { formatDate, titleCase } from '../../lib/format';
 import { useApi, useDebounced } from '../../lib/hooks';
 import type { Course, Product, Publication, Service } from '../../types';
-import { AssetImage, EmptyBlock, ErrorBlock, LoadingBlock } from '../../components/common';
+import { AssetImage, EmptyBlock, ErrorBlock, LoadingBlock, SocialLinks } from '../../components/common';
 import { Alert, Button, Field, Input, Select, Textarea, cn } from '../../components/ui';
 import { ArrowLink, Eyebrow, PageHero, SectionHead } from '../../components/editorial';
 import { Counter, Reveal } from '../../components/motion';
@@ -1261,6 +1261,8 @@ export function ContactPage() {
                 </div>
               ))}
             </dl>
+
+            <SocialLinks settings={settings} title="Follow us" className="mt-8 border-t border-ink/15 pt-5" />
 
             <div className="mt-10 bg-ink p-6 text-paper">
               <p className="eyebrow text-brass-300">Support desk</p>

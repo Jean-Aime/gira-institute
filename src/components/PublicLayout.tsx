@@ -6,7 +6,7 @@ import { useCart } from '../contexts/CartContext';
 import { useSite } from '../contexts/SiteContext';
 import { api } from '../lib/api';
 import { hasAnalyticsConsent, openCookieConsent } from './CookieConsent';
-import { Logo } from './common';
+import { Logo, SocialLinks } from './common';
 import { ScrollProgress } from './motion';
 import { cn } from './ui';
 
@@ -360,6 +360,7 @@ export function PublicLayout() {
                     </Link>
                   </li>
                 </ul>
+                <SocialLinks settings={settings} title="Social" className="mt-6" />
               </div>
             </div>
           </div>

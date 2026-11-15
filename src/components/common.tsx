@@ -1,25 +1,73 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Facebook, Instagram, Linkedin, Loader2, X, Youtube } from 'lucide-react';
 import { assetUrl } from '../lib/api';
 import { initials, statusTone } from '../lib/format';
+import type { SettingMap } from '../types';
 import { Badge, Card, cn } from './ui';
+
+const SOCIAL_LINKS = [
+  ['YouTube', 'social_youtube', Youtube],
+  ['LinkedIn', 'social_linkedin', Linkedin],
+  ['X', 'social_x', X],
+  ['Instagram', 'social_instagram', Instagram],
+  ['Facebook', 'social_facebook', Facebook],
+] as const;
 
 export function Logo({ compact = false, light = false, name = 'GLOBAL' }: { compact?: boolean; light?: boolean; name?: string }) {
   return (
     <Link to="/" className="flex items-center gap-2.5" aria-label={`${name} Institute home`}>
       <img src="/logo-512.png" alt="Global Institute logo" className="h-10 w-10 rounded-full object-contain" />
       {!compact ? (
-        <span className="leading-tight">
-          <span className={cn('block font-serif text-lg font-bold tracking-tight', light ? 'text-white' : 'text-navy-950')}>
+        <span className="w-[11.25rem] shrink-0 leading-tight">
+          <span className={cn('block whitespace-nowrap font-serif text-lg font-bold tracking-tight', light ? 'text-white' : 'text-navy-950')}>
             {name} INSTITUTE
           </span>
-          <span className={cn('block text-[10px] font-semibold uppercase tracking-[0.16em]', light ? 'text-white/75' : 'text-navy-600')}>
+          <span className={cn('block whitespace-nowrap text-[10px] font-semibold uppercase tracking-[0.37em]', light ? 'text-white/75' : 'text-navy-600')}>
             Research &amp; Advisory
           </span>
         </span>
       ) : null}
     </Link>
+  );
+}
+
+export function SocialLinks({
+  settings,
+  title,
+  className,
+}: {
+  settings: SettingMap;
+  title: string;
+  className?: string;
+}) {
+  const links = SOCIAL_LINKS.flatMap(([label, key, Icon]) => {
+    const href = settings[key]?.trim();
+    return href && /^https?:\/\//i.test(href) ? [{ label, href, Icon }] : [];
+  });
+
+  if (links.length === 0) return null;
+
+  return (
+    <div className={className}>
+      <p className="eyebrow text-brass-700">{title}</p>
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-ink/65" aria-label="Social media links">
+        {links.map(({ label, href, Icon }) => (
+          <li key={label}>
+            <a
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Visit GLOBAL on ${label}`}
+              title={label}
+              className="inline-flex items-center justify-center text-current transition hover:text-brass-700"
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
