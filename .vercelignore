@@ -1,0 +1,7 @@
+backend/
+dist/
+node_modules/
+.tmp/
+.freebuff/
+supabase/
+*.tsbuildinfo

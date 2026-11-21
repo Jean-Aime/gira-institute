@@ -1,0 +1,17 @@
+{
+  "name": "GLOBAL Institute",
+  "short_name": "GLOBAL",
+  "description": "Global Institute of Research & Advisory — professional education, research and advisory services.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#0b1d36",
+  "icons": [
+    {
+      "src": "/logo-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

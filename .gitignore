@@ -1,0 +1,23 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+.DS_Store
+Thumbs.db
+
+# Local environment and secrets
+backend/.env
+.env
+.env.local
+
+# Runtime storage (uploads, logs, sessions)
+backend/storage/
+backend/public/uploads
+
+# Editor / tooling
+.idea/
+.vscode/
+
+# Local tool and agent state
+.freebuff/
+.tmp/
