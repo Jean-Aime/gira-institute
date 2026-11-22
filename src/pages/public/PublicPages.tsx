@@ -2105,7 +2105,7 @@ export function VerifyEmailPage() {
       standalone
       scrollable
       title="Verify your email."
-      subtitle="Enter the six-digit code sent to your email address to activate your account."
+      subtitle="The six-digit code is sent to the email address shown below. It comes from the institute’s no-reply sender."
     >
       {verified ? (
         <div className="space-y-5">
@@ -2246,7 +2246,7 @@ export function ResetPasswordPage() {
       standalone
       scrollable
       title="Choose a new password."
-      subtitle="Use the six-digit code emailed to you to set a new password."
+      subtitle="Use the six-digit code sent to the email address you entered. It comes from the institute’s no-reply sender."
     >
       {reset ? (
         <div className="space-y-5">
@@ -2258,7 +2258,7 @@ export function ResetPasswordPage() {
       ) : (
         <form onSubmit={submit} className="space-y-4">
           {params.get('requested') === '1' ? (
-            <Alert tone="info">If an account exists for this address, we’ll send a reset code. Check your inbox and spam folder; if no email arrives, contact the institute.</Alert>
+            <Alert tone="info">If an account exists for this address, a reset code will be sent to it from the institute’s no-reply sender. Check your inbox and spam folder. If you have requested several codes, wait before trying again.</Alert>
           ) : null}
           {error ? <Alert tone="danger">{error}</Alert> : null}
           <Field label="Email address" required>

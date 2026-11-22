@@ -144,7 +144,7 @@ final class AuthController
         Validator::abortIfInvalid(Validator::check($data, ['email' => 'required|email|max:255']));
         $email = strtolower(trim((string) $data['email']));
         if (!$this->allowCodeRequest($email, 'email_verification')) {
-            Response::json(['message' => 'If this address belongs to an unverified account, a code has been sent.']);
+            Response::error('Too many verification requests. Please wait before requesting another code.', 429);
         }
         if (!Mailer::isConfigured()) {
             Response::error('Email delivery is unavailable because SMTP is not configured.', 503);
@@ -170,7 +170,7 @@ final class AuthController
         Validator::abortIfInvalid(Validator::check($data, ['email' => 'required|email|max:255']));
         $email = strtolower(trim((string) $data['email']));
         if (!$this->allowCodeRequest($email, 'password_reset')) {
-            Response::json(['message' => 'If an account exists for this address, a reset code has been sent.']);
+            Response::error('Too many reset requests. Please wait before requesting another code.', 429);
         }
         if (!Mailer::isConfigured()) {
             Response::error('Password reset email is unavailable because SMTP is not configured.', 503);
